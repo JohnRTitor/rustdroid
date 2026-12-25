@@ -1,0 +1,33 @@
+[package]
+name = "rustdroid-toolchain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "On-device Rust toolchain management of RustDroid"
+
+[dependencies]
+rustdroid-runtime.workspace = true
+anyhow.workspace = true
+backon.workspace = true
+headers.workspace = true
+hex.workspace = true
+infer.workspace = true
+lzma-rust2.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+sha2.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "process", "rt", "sync", "time"] }
+tracing.workspace = true
+walkdir.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+rustdroid-runtime = { workspace = true, features = ["test-support"] }
+# The tests build tar.xz archives, the app only decodes them.
+lzma-rust2 = { workspace = true, features = ["encoder"] }
+
+[lints]
+workspace = true

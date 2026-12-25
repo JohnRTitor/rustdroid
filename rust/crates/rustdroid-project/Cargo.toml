@@ -1,0 +1,26 @@
+[package]
+name = "rustdroid-project"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Project creation, templates, Cargo.toml editing, and archive export for RustDroid"
+
+[dependencies]
+rustdroid-git.workspace = true
+rustdroid-runtime.workspace = true
+anyhow.workspace = true
+cargo_toml.workspace = true
+chrono.workspace = true
+ignore.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+tracing.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

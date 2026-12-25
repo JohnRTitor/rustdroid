@@ -1,0 +1,3 @@
+# Proper nouns that the pedantic `doc_markdown` lint would otherwise ask to
+# wrap in backticks. The ".." appends these to Clippy's built-in list.
+doc-valid-idents = ["RustDroid", "CMake", ".."]

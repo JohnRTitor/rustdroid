@@ -1,0 +1,30 @@
+[package]
+name = "rustdroid_exec"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+# The raw aarch64 syscall layer: `no_std`, pure inline `asm!`, no libc calls.
+# Scoped to the same architecture as the `interpose`/`syscall` modules, so
+# hosts of other architectures build the `rewrite.rs` unit tests without it.
+[target.'cfg(target_arch = "aarch64")'.dependencies]
+syscalls = { version = "0.8", default-features = false, features = ["aarch64"] }
+
+# The interposer is mapped into every process that is started by the IDE: a
+# panic must abort (there is no unwinding machinery in a no_std shim) and the
+# library must be as small and as fast to load as possible.
+[profile.release]
+panic = "abort"
+lto = true
+strip = true
+opt-level = "z"
+codegen-units = 1
+
+[lints.clippy]
+# The pedantic group is enforced: the FFI marshalling that needs an exception
+# documents it at the site.
+pedantic = { level = "warn", priority = -1 }
+# Every unsafe block states the invariant that makes it sound.
+undocumented_unsafe_blocks = "warn"

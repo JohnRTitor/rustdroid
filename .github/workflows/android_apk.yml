@@ -1,0 +1,114 @@
+name: Android APK
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Format
+        working-directory: rust
+        run: cargo fmt --all --check
+      - name: Clippy
+        working-directory: rust
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        working-directory: rust
+        run: cargo test --workspace
+      - name: Format the exec shim
+        working-directory: rust/exec_shim
+        run: cargo fmt --check
+      - name: Clippy the exec shim
+        working-directory: rust/exec_shim
+        run: cargo clippy --tests -- -D warnings
+      - name: Clippy the exec shim for Android
+        working-directory: rust/exec_shim
+        run: cargo clippy --release --target aarch64-linux-android -- -D warnings
+      - name: Test the exec shim
+        working-directory: rust/exec_shim
+        run: cargo test
+
+  flutter:
+    name: Flutter app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Test
+        run: flutter test
+
+  apk:
+    name: ARM64 release APK
+    runs-on: ubuntu-latest
+    needs: [rust, flutter]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Accept the SDK licenses and install the NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;28.2.13676358" > /dev/null
+      - name: Build the exec interposer
+        # The interposer is packaged into jniLibs by the script and is not
+        # tracked by Git: the APK of a fresh checkout only has it when it is
+        # built here. Without it the LD_PRELOAD injection is silently skipped.
+        run: ./scripts/build_exec_shim.sh
+      - run: flutter pub get
+      - name: Build the release APK
+        env:
+          # The secrets of a signed release come from the repository secrets;
+          # without them the debug key signs the APK.
+          RUSTDROID_KEYSTORE_PATH: ${{ secrets.RUSTDROID_KEYSTORE_PATH }}
+          RUSTDROID_KEYSTORE_PASSWORD: ${{ secrets.RUSTDROID_KEYSTORE_PASSWORD }}
+          RUSTDROID_KEY_ALIAS: ${{ secrets.RUSTDROID_KEY_ALIAS }}
+          RUSTDROID_KEY_PASSWORD: ${{ secrets.RUSTDROID_KEY_PASSWORD }}
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Verify the exec interposer is packaged
+        # A release without the interposer still installs, but the W^X and
+        # shebang rewriting silently stops working: fail the build instead.
+        run: unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q 'lib/arm64-v8a/librustdroid_exec.so'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustdroid-arm64-apk
+          path: build/app/outputs/flutter-apk/app-release.apk

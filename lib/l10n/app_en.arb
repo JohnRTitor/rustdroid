@@ -1,0 +1,51 @@
+{
+  "@@locale": "en",
+  "appTitle": "RustDroid",
+  "@appTitle": {
+    "description": "The name of the application"
+  },
+  "homeTitle": "RustDroid IDE",
+  "@homeTitle": {
+    "description": "The title of the home screen"
+  },
+  "projects": "Projects",
+  "@projects": {
+    "description": "The projects section"
+  },
+  "templates": "Templates",
+  "@templates": {
+    "description": "The template hub section"
+  },
+  "terminal": "Terminal",
+  "@terminal": {
+    "description": "The terminal section"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "The settings section"
+  },
+  "github": "GitHub",
+  "@github": {
+    "description": "The GitHub section"
+  },
+  "toolchain": "Toolchain",
+  "@toolchain": {
+    "description": "The toolchain section"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "The cancel action of a dialog"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "The save action of a dialog"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "The retry action of an error"
+  },
+  "errorGeneric": "Something went wrong.",
+  "@errorGeneric": {
+    "description": "The fallback message of an unexpected error"
+  }
+}

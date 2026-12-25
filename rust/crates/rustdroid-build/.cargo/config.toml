@@ -1,0 +1,7 @@
+[target.aarch64-linux-android]
+linker = "clang"
+rustflags = ["-C", "link-arg=-fuse-ld=lld"]
+
+[target.armv7-linux-androideabi]
+linker = "clang"
+rustflags = ["-C", "link-arg=-fuse-ld=lld"]

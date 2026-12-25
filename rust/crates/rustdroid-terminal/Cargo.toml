@@ -1,0 +1,28 @@
+[package]
+name = "rustdroid-terminal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "PTY and SSH terminal session management for RustDroid"
+
+[dependencies]
+rustdroid-git.workspace = true
+rustdroid-runtime.workspace = true
+anyhow.workspace = true
+parking_lot.workspace = true
+pty-process.workspace = true
+russh.workspace = true
+serde.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt", "rt-multi-thread", "sync", "time"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+rustdroid-runtime = { workspace = true, features = ["test-support"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

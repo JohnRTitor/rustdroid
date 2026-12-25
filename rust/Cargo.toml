@@ -1,0 +1,178 @@
+[package]
+name = "rustdroid_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[workspace]
+resolver = "3"
+# `exec_shim` is deliberately NOT a workspace member: it is a `no_std`
+# interposer that needs `panic = "abort"`, and Cargo only honors
+# `[profile.*]` at the workspace root. `rustdroid_core` must keep unwinding
+# panics so flutter_rust_bridge turns them into Dart errors.
+members = [
+  "crates/rustdroid-runtime",
+  "crates/rustdroid-git",
+  "crates/rustdroid-toolchain",
+  "crates/rustdroid-lsp-client",
+  "crates/rustdroid-terminal",
+  "crates/rustdroid-project",
+  "crates/rustdroid-search",
+  "crates/rustdroid-build",
+]
+# A plain `cargo build`/`cargo test` in `rust/` covers the root package and
+# every member; `-p <crate>` still checks one crate in isolation.
+default-members = [
+  ".",
+  "crates/rustdroid-runtime",
+  "crates/rustdroid-git",
+  "crates/rustdroid-toolchain",
+  "crates/rustdroid-lsp-client",
+  "crates/rustdroid-terminal",
+  "crates/rustdroid-project",
+  "crates/rustdroid-search",
+  "crates/rustdroid-build",
+]
+exclude = ["exec_shim"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# The code uses DropGuard (1.100); notify 9 needs 1.91.
+rust-version = "1.100"
+
+[workspace.dependencies]
+# The workspace members themselves. A member that uses another inherits it
+# from here, so the path is written once.
+rustdroid-runtime = { path = "crates/rustdroid-runtime" }
+rustdroid-git = { path = "crates/rustdroid-git" }
+rustdroid-toolchain = { path = "crates/rustdroid-toolchain" }
+rustdroid-lsp-client = { path = "crates/rustdroid-lsp-client" }
+rustdroid-terminal = { path = "crates/rustdroid-terminal" }
+rustdroid-project = { path = "crates/rustdroid-project" }
+rustdroid-search = { path = "crates/rustdroid-search" }
+rustdroid-build = { path = "crates/rustdroid-build" }
+
+anyhow = "1.0"
+backon = { version = "1", default-features = false, features = ["std"] }
+bytes = "1"
+cargo_metadata = "0.23"
+cargo_toml = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+headers = "0.4"
+hex = "0.4"
+git2 = { version = "0.22.0", features = ["vendored-libgit2", "vendored-openssl", "https"] }
+grep-matcher = "0.1"
+grep-regex = "0.1"
+grep-searcher = "0.1"
+ignore = "0.4"
+infer = { version = "0.22", default-features = false }
+libc = "0.2"
+lsp-types = "0.97"
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz"] }
+notify = "9"
+notify-debouncer-full = "0.8"
+nucleo-matcher = "0.3"
+parking_lot = "0.13"
+pty-process = { version = "0.5.4", features = ["async"] }
+pulldown-cmark = "0.13"
+# Held on 0.12: 0.13's `rustls` feature uses rustls-platform-verifier, which
+# on Android rejects the bundled CA roots (`add_root_certificate`) and needs a
+# verifier component the app does not ship.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json", "http2"] }
+russh = { version = "0.67.1", default-features = false, features = [
+  # `ring` keeps the C surface small and cross-compiles cleanly to Android
+  # (the default `aws-lc-rs` backend needs its own cmake build).
+  "ring",
+  "flate2",
+  "cipher-aes-cbc",
+  "cipher-aes-ctr",
+  "cipher-aes-gcm",
+  "kex-dh",
+  "kex-ecdh",
+  "key-ecdsa",
+  "key-rsa",
+  "key-encryption",
+  "hash-sha1",
+] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.11"
+similar = { version = "3", features = ["inline"] }
+tar = { version = "0.4", default-features = false }
+tempfile = "3.10"
+thiserror = "2"
+tokio = "1"
+tokio-util = { version = "0.7", features = ["codec"] }
+toml = "1"
+toml_edit = "0.25"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+# The logcat layer of Android. It enables the default features of
+# tracing-subscriber, so the minimization below is overridden on Android (the
+# only target that builds the subscriber).
+tracing-android = "0.2"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+url = "2"
+walkdir = "3"
+which = "8"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(frb_expand)"] }
+
+[workspace.lints.clippy]
+# The pedantic group is enforced, with documented exceptions below.
+pedantic = { level = "warn", priority = -1 }
+# Every unsafe block states the invariant that makes it sound.
+undocumented_unsafe_blocks = "warn"
+# `assert!(value.is_empty())` reads better than the suggested
+# `assert_eq!(value, [] as [u8; 0])`.
+assert_is_empty = "allow"
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+# The workspace crates are always linked: their modules are part of the IDE
+# and fast isolated checks use `-p <crate>` instead of a Cargo feature.
+rustdroid-build.workspace = true
+rustdroid-git.workspace = true
+rustdroid-lsp-client.workspace = true
+rustdroid-project.workspace = true
+rustdroid-runtime.workspace = true
+rustdroid-search.workspace = true
+rustdroid-terminal.workspace = true
+rustdroid-toolchain.workspace = true
+anyhow.workspace = true
+parking_lot.workspace = true
+pulldown-cmark.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "rt", "rt-multi-thread", "sync", "time"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+# The logcat layer only exists on Android.
+[target.'cfg(target_os = "android")'.dependencies]
+tracing-android.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+rustdroid-runtime = { workspace = true, features = ["test-support"] }
+tempfile.workspace = true
+
+# The release profile of the Rust core: the library is shipped inside the
+# APK, so size and dead-code elimination matter. A panic still unwinds:
+# flutter_rust_bridge turns it into a Dart error instead of killing the whole
+# IDE process.
+[profile.release]
+lto = true
+strip = true
+opt-level = "z"
+codegen-units = 1
+
+[lints]
+workspace = true

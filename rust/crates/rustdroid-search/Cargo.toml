@@ -1,0 +1,24 @@
+[package]
+name = "rustdroid-search"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Fast project file walking, fuzzy matching, grep, and debounced filesystem watching for RustDroid"
+
+[dependencies]
+grep-matcher.workspace = true
+grep-regex.workspace = true
+grep-searcher.workspace = true
+ignore.workspace = true
+notify.workspace = true
+notify-debouncer-full.workspace = true
+nucleo-matcher.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
+tokio-util.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

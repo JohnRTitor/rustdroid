@@ -1,0 +1,25 @@
+[package]
+name = "rustdroid-build"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Cargo build execution, streaming JSON output, diagnostics parsing, and target detection for RustDroid"
+
+[dependencies]
+rustdroid-project.workspace = true
+rustdroid-runtime.workspace = true
+anyhow.workspace = true
+cargo_metadata.workspace = true
+cargo_toml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "process", "rt", "sync", "time"] }
+tokio-util.workspace = true
+
+[dev-dependencies]
+rustdroid-runtime = { workspace = true, features = ["test-support"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

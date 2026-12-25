@@ -1,0 +1,19 @@
+[package]
+name = "rustdroid-git"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Git operations and structured diffs of RustDroid"
+
+[dependencies]
+anyhow.workspace = true
+git2.workspace = true
+serde.workspace = true
+similar.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

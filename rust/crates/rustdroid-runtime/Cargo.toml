@@ -1,0 +1,21 @@
+[package]
+name = "rustdroid-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Runtime paths, environment and settings of RustDroid"
+
+[dependencies]
+parking_lot.workspace = true
+serde.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+
+[features]
+# Exposes the test helpers (`EnvGuard`, `lock_env`, `sample_paths`, ...) to
+# the tests of the sibling crates.
+test-support = []
+
+[lints]
+workspace = true

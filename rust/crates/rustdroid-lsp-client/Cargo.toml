@@ -1,0 +1,27 @@
+[package]
+name = "rustdroid-lsp-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Asynchronous LSP client, hardened Content-Length codec, and dual-layer diagnostics hub for RustDroid"
+
+[dependencies]
+rustdroid-runtime.workspace = true
+anyhow.workspace = true
+bytes.workspace = true
+lsp-types.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "process", "rt", "rt-multi-thread", "sync", "time"] }
+tokio-util.workspace = true
+tracing.workspace = true
+url.workspace = true
+which.workspace = true
+
+[dev-dependencies]
+rustdroid-runtime = { workspace = true, features = ["test-support"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

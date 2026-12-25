@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The directories the FileProvider of the app exposes.
+
+     Only the copies in `cache/shared` are shared with other apps (opening a
+     PDF with a viewer, for example): the projects and the settings are never
+     reachable through a content URI. -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+</paths>
