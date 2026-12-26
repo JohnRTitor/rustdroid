@@ -91,7 +91,7 @@ final class EditorControllerProvider
   }
 }
 
-String _$editorControllerHash() => r'6635bb6b55d9dd49d14297e5e72a43aa99a57e7a';
+String _$editorControllerHash() => r'cb67a8c2d8c36e2316cbec0c9264440b946a84c4';
 
 /// State and logic controller for the RustDroid CodeForge Code Editor
 /// subsystem.

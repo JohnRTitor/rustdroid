@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
+import '../../../core/services/seasonal_effects.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui/ui.dart';
 import '../../../src/rust/api/runtime.dart' as runtime_api;
@@ -37,6 +38,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ref.read(toolchainControllerProvider.notifier).loadToolchainInfo();
       }
     });
+  }
+
+  int _versionTapCount = 0;
+
+  void _onVersionEasterEggTap() {
+    _versionTapCount++;
+    if (_versionTapCount < 7) return;
+    _versionTapCount = 0;
+    final next = ref.read(seasonalOverrideProvider.notifier).cycle();
+    final label = switch (next) {
+      null => 'Seasonal effects: Auto (calendar)',
+      SeasonalOverride.winter => '❄ Seasonal preview: Winter snow',
+      SeasonalOverride.autumn => '❦ Seasonal preview: Autumn leaves',
+      SeasonalOverride.spring => '❀ Seasonal preview: Spring blossoms',
+      SeasonalOverride.summer => '✦ Seasonal preview: Summer sparkles',
+      SeasonalOverride.off => 'Seasonal effects: Off',
+    };
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(label)));
   }
 
   Future<void> _push(Widget page) async {
@@ -209,21 +230,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: 24),
           Center(
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                Text(
-                  _appVersionLabel(),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+            child: GestureDetector(
+              onTap: _onVersionEasterEggTap,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      _appVersionLabel(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const AppStatusBadge('STABLE', tone: AppBadgeTone.info),
+                  ],
                 ),
-                const AppStatusBadge('STABLE', tone: AppBadgeTone.info),
-              ],
+              ),
             ),
           ),
         ],

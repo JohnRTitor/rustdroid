@@ -1,9 +1,9 @@
 import 'package:code_forge/code_forge.dart';
-import 'package:flutter/services.dart';
 import 'package:re_highlight/re_highlight.dart';
 
 import '../../../core/services/app_logger.dart';
 import '../utils/editor_languages.dart';
+import '../controllers/rustdroid_code_forge_controller.dart';
 
 final Logger _log = appLogger('editor.tab');
 
@@ -37,11 +37,8 @@ class EditorTab {
        _initialContent = content {
     if (_controller == null) {
       try {
-        final ctrl = CodeForgeController(lspConfig: lspConfig);
-        ctrl.text = content;
-        // `code_forge` puts the caret at EOF when `text` is assigned; reset to
-        // start so the first keystroke matches the Ln 1, Col 1 status bar.
-        ctrl.selection = const TextSelection.collapsed(offset: 0);
+        final ctrl = RustDroidCodeForgeController(lspConfig: lspConfig);
+        ctrl.loadDocument(content);
         _controller = ctrl;
       } catch (_) {
         // Native flutter_rust_bridge not initialized in headless unit test
@@ -58,9 +55,8 @@ class EditorTab {
   CodeForgeController get controller {
     if (_controller == null) {
       try {
-        final ctrl = CodeForgeController();
-        ctrl.text = _initialContent;
-        ctrl.selection = const TextSelection.collapsed(offset: 0);
+        final ctrl = RustDroidCodeForgeController();
+        ctrl.loadDocument(_initialContent);
         _controller = ctrl;
       } catch (e) {
         throw StateError(

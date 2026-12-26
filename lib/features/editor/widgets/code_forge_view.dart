@@ -8,6 +8,8 @@ import '../../../../src/rust/api/lsp.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/widgets/material_ui_localizations.dart';
 import '../controllers/editor_controller.dart';
+import '../controllers/rustdroid_code_forge_controller.dart';
+import '../../settings/controllers/settings_providers.dart';
 import '../models/diagnostic_item.dart';
 import '../models/editor_tab.dart';
 import '../utils/editor_languages.dart';
@@ -38,6 +40,12 @@ class CodeForgeView extends ConsumerStatefulWidget {
 class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     with AutomaticKeepAliveClientMixin {
   double _initialFontSize = 14.0;
+  double? _initialPinchDistance;
+  bool _isPinching = false;
+  bool _showZoomBadge = false;
+  Timer? _zoomBadgeTimer;
+  final Map<int, Offset> _activePointers = <int, Offset>{};
+  final Set<int> _pinchPointerIds = <int>{};
   Offset? _lastTapLocal;
   Offset? _popoverAnchorLocal;
   List<DiagnosticItem> _popoverDiagnostics = const <DiagnosticItem>[];
@@ -85,14 +93,83 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     return (line, safe - lastNl);
   }
 
-  Future<void> _handlePointerUp(PointerUpEvent event) async {
+  @override
+  void dispose() {
+    _zoomBadgeTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onPointerDown(PointerDownEvent event, double currentFontSize) {
+    _activePointers[event.pointer] = event.position;
+    if (_activePointers.length == 2) {
+      final pts = _activePointers.values.toList(growable: false);
+      final dist = (pts[0] - pts[1]).distance;
+      if (dist > 0) {
+        _initialPinchDistance = dist;
+        _initialFontSize = currentFontSize;
+        _zoomBadgeTimer?.cancel();
+        _pinchPointerIds.addAll(_activePointers.keys);
+        setState(() {
+          _isPinching = true;
+          _showZoomBadge = true;
+        });
+      }
+    } else if (_isPinching) {
+      _pinchPointerIds.add(event.pointer);
+    }
+  }
+
+  void _onPointerMove(PointerMoveEvent event, EditorController controller) {
+    if (!_activePointers.containsKey(event.pointer)) return;
+    _activePointers[event.pointer] = event.position;
+    if (!_isPinching ||
+        _activePointers.length != 2 ||
+        _initialPinchDistance == null ||
+        _initialPinchDistance! <= 0) {
+      return;
+    }
+    final pts = _activePointers.values.toList(growable: false);
+    final dist = (pts[0] - pts[1]).distance;
+    final rawSize = _initialFontSize * (dist / _initialPinchDistance!);
+    // Snap to 0.5 pt increments to prevent sub-pixel thrashing while zooming.
+    final snapped = ((rawSize * 2).round() / 2).clamp(10.0, 36.0);
+    if ((snapped - controller.fontSize).abs() >= 0.5) {
+      controller.setFontSize(snapped);
+    }
+  }
+
+  void _endPointer(int pointer, EditorController controller) {
+    _activePointers.remove(pointer);
+    if (_isPinching && _activePointers.length < 2) {
+      _initialPinchDistance = null;
+      final finalSize = controller.fontSize;
+      setState(() => _isPinching = false);
+      _zoomBadgeTimer?.cancel();
+      _zoomBadgeTimer = Timer(const Duration(milliseconds: 650), () {
+        if (mounted) setState(() => _showZoomBadge = false);
+      });
+      try {
+        ref
+            .read(appearanceSettingsProvider.notifier)
+            .setEditorFontSize(finalSize);
+      } catch (_) {
+        // Standalone widget tests may not mount settingsStoreProvider.
+      }
+    }
+  }
+
+  Future<void> _handlePointerUp(
+    PointerUpEvent event,
+    EditorController controller,
+  ) async {
+    final wasPinchPointer = _pinchPointerIds.remove(event.pointer);
+    _endPointer(event.pointer, controller);
+    if (wasPinchPointer) return;
+
     final local = event.localPosition;
     _lastTapLocal = local;
     if (!widget.tab.isRust || !widget.tab.hasController) return;
     final ctrl = widget.tab.controller;
-    final controller = ref.read(
-      editorControllerProvider(widget.projectRoot).notifier,
-    );
 
     // Wait one microtask so `code_forge` finishes updating `selection` if
     // the tap moved the caret.
@@ -290,16 +367,31 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     final enableSuggestions = state.features['autocompletion'] ?? true;
     final bracketMatching = state.features['bracketMatching'] ?? true;
     final activeLine = state.features['activeLine'] ?? true;
-    // Persisted and exposed in settings; code_forge 12.x currently auto-closes
-    // pairs inside its controller with no public disable hook, so this toggle is
-    // wired end-to-end for forward compatibility but may not suppress pairing on
-    // older embedded code_forge versions.
-    final _ = state.features['autoCloseBrackets'] ?? true;
+    final autoCloseBrackets = state.features['autoCloseBrackets'] ?? true;
+    final lspReady = widget.tab.isRust && state.lspStatus.isReady;
+    if (widget.tab.hasController &&
+        widget.tab.controller is RustDroidCodeForgeController) {
+      final rdCtrl = widget.tab.controller as RustDroidCodeForgeController;
+      rdCtrl
+        ..autoCloseBrackets = autoCloseBrackets
+        ..onSaveRequested = () {
+          unawaited(controller.saveCurrentFile());
+        }
+        ..onCompletionsRequested = widget.tab.isRust
+            ? () {
+                unawaited(controller.triggerCompletionsAtCursor());
+              }
+            : null
+        ..onCodeActionRequested = widget.tab.isRust
+            ? () {
+                unawaited(_handleLongPress());
+              }
+            : null;
+    }
     // Rust tabs use rust-analyzer completions pushed via `suggestionsNotifier`.
     // Disabling `code_forge`'s local word-bag scraper stops it from
     // suggesting typos typed in the buffer (e.g. `prfintln!`).
     final enableLocalWordBag = enableSuggestions && !widget.tab.isRust;
-    final lspReady = widget.tab.isRust && state.lspStatus.isReady;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -316,24 +408,16 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
           children: [
             Listener(
               behavior: HitTestBehavior.translucent,
-              onPointerUp: _handlePointerUp,
+              onPointerDown: (e) => _onPointerDown(e, state.fontSize),
+              onPointerMove: (e) => _onPointerMove(e, controller),
+              onPointerUp: (e) => _handlePointerUp(e, controller),
+              onPointerCancel: (e) {
+                _pinchPointerIds.remove(e.pointer);
+                _endPointer(e.pointer, controller);
+              },
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
                 onLongPress: _handleLongPress,
-                onScaleStart: (details) {
-                  if (details.pointerCount == 2) {
-                    _initialFontSize = state.fontSize;
-                  }
-                },
-                onScaleUpdate: (details) {
-                  if (details.pointerCount == 2) {
-                    final newSize = (_initialFontSize * details.scale).clamp(
-                      10.0,
-                      36.0,
-                    );
-                    controller.setFontSize(newSize);
-                  }
-                },
                 child: ColoredBox(
                   color: EditorThemes.getBackgroundColor(state.currentTheme),
                   child: MaterialUiLocalizations(
@@ -347,6 +431,9 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                       language: languageMode,
                       customCodeSnippets: widget.tab.customSnippets,
                       tabSize: 4,
+                      verticalScrollPhysics: _isPinching
+                          ? const NeverScrollableScrollPhysics()
+                          : const ClampingScrollPhysics(),
                       codeForgeFeatures: CodeForgeFeatures(
                         lineWrap: lineWrap,
                         enableFolding: enableFolding,
@@ -363,9 +450,7 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                         enableBracketPairMatching: bracketMatching,
                       ),
                       lspSuggestionBuilder: (context, item, isSelected) {
-                        final rawLabel =
-                            item.completionItem['rawLabel'] as String? ??
-                            item.label;
+                        final displayLabel = item.label;
                         final detail = item.completionItem['detail'] as String?;
                         final fg = isSelected
                             ? Colors.white
@@ -380,7 +465,7 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                             Expanded(
                               flex: 3,
                               child: Text(
-                                rawLabel,
+                                displayLabel,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: monoStyle(fontSize: 12, color: fg),
@@ -427,6 +512,10 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                           ),
                           cursorBubbleColor: colorScheme.primary,
                         ),
+                        bracketPairStyle: EditorThemes.getBracketPairStyle(
+                          state.currentTheme,
+                          accentColor: colorScheme.primary,
+                        ),
                         matchedWordStyle: const MatchedWordStyle(
                           currentMatchStyle: TextStyle(
                             backgroundColor: Color(0xFFFFA726),
@@ -442,6 +531,40 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                           onClose: () {},
                         );
                       },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 12,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Center(
+                  child: AnimatedOpacity(
+                    opacity: _showZoomBadge ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.92,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: colorScheme.outlineVariant),
+                      ),
+                      child: Text(
+                        '${state.fontSize.toStringAsFixed(state.fontSize.truncateToDouble() == state.fontSize ? 0 : 1)} pt',
+                        style: monoStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
                     ),
                   ),
                 ),

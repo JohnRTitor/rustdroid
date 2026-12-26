@@ -220,9 +220,12 @@ void main() {
       final filtered = EditorController.buildCodeForgeCompletions(items, 'pr');
       expect(
         filtered.map((c) => c.label),
+        equals(['print!(…)', 'println!(…)', 'eprintln!(…)']),
+      );
+      expect(
+        filtered.map((c) => c.completionItem['insertText']),
         equals(['print!()', 'println!()', 'eprintln!()']),
       );
-      expect(filtered[1].completionItem['rawLabel'], 'println!(…)');
       expect(filtered[1].completionItem['detail'], 'macro_rules! println');
 
       final cleaned = EditorController.cleanCompletionInsertText(

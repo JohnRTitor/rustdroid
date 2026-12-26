@@ -432,6 +432,42 @@ void main() {
 
       expect(find.text('Status & Commits'), findsNothing);
     });
+
+    testWidgets('exposes hidden files toggle and collapse all button', (
+      tester,
+    ) async {
+      final Directory project = Directory.systemTemp.createTempSync(
+        'rustdroid_drawer_controls',
+      );
+      addTearDown(() => project.deleteSync(recursive: true));
+
+      final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              key: scaffoldKey,
+              drawer: FileTreeDrawer(
+                projectRoot: project.path,
+                projectName: 'very_long_rust_workspace_name',
+              ),
+              body: const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+
+      scaffoldKey.currentState!.openDrawer();
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Show hidden files'), findsOneWidget);
+      expect(find.byTooltip('Collapse all folders'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Show hidden files'));
+      await tester.pump();
+      expect(find.byTooltip('Hide hidden files'), findsOneWidget);
+      expect(find.text('FILES · HIDDEN SHOWN'), findsOneWidget);
+    });
   });
 
   group('DiffViewerModal Tests', () {

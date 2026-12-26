@@ -39,7 +39,7 @@ ToolchainInfo _toolchain({
 
 void main() {
   testWidgets(
-    'HomePage renders compact welcome banner, quick actions, and recent projects',
+    'HomePage renders greeting card without duplicate branding or dismiss icon',
     (tester) async {
       final controller = MockProjectsController([
         const ProjectInfo(
@@ -65,18 +65,26 @@ void main() {
             settingsStoreProvider.overrideWithValue(store),
             projectsControllerProvider.overrideWith(() => controller),
           ],
-          child: MaterialApp(
-            theme: AppThemes.buildTheme(AppThemes.githubDark),
-            home: const HomePage(),
+          child: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              theme: AppThemes.buildTheme(AppThemes.githubDark),
+              home: const HomePage(),
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
+      // App name appears exactly once (AppBar only, never duplicated in hero).
       expect(find.text('RustDroid'), findsOneWidget);
-      expect(find.text('Welcome to RustDroid'), findsOneWidget);
-      expect(find.text('1 project'), findsOneWidget);
-      expect(find.text('Browse Templates'), findsOneWidget);
+      expect(find.text('Welcome to RustDroid'), findsNothing);
+      expect(find.byTooltip('Hide welcome banner'), findsNothing);
+
+      expect(find.text('~/crates \$'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('project'), findsOneWidget);
+      expect(find.text('Templates'), findsOneWidget);
       expect(find.text('QUICK ACTIONS'), findsOneWidget);
       expect(find.text('New'), findsOneWidget);
       expect(find.text('Terminal'), findsOneWidget);
@@ -85,12 +93,13 @@ void main() {
       expect(find.text('RECENT PROJECTS'), findsOneWidget);
       expect(find.text('recent_crate'), findsOneWidget);
 
-      // Dismissing the banner persists the preference and shows the compact strip.
-      await tester.tap(find.byTooltip('Hide welcome banner'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Welcome to RustDroid'), findsNothing);
-      expect(store.showWelcomeBanner, isFalse);
+      // Secret 5-tap easter egg on the greeting prompt area.
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.text('~/crates \$'));
+        await tester.pump();
+      }
+      await tester.pump();
+      expect(find.byType(SnackBar), findsOneWidget);
     },
   );
 
@@ -110,9 +119,12 @@ void main() {
             (ref) => ({String? customPath}) async => _toolchain(analyzer: false),
           ),
         ],
-        child: MaterialApp(
-          theme: AppThemes.buildTheme(AppThemes.githubDark),
-          home: const HomePage(),
+        child: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppThemes.buildTheme(AppThemes.githubDark),
+            home: const HomePage(),
+          ),
         ),
       ),
     );
@@ -141,9 +153,12 @@ void main() {
             (ref) => ({String? customPath}) => completer.future,
           ),
         ],
-        child: MaterialApp(
-          theme: AppThemes.buildTheme(AppThemes.githubDark),
-          home: const HomePage(),
+        child: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppThemes.buildTheme(AppThemes.githubDark),
+            home: const HomePage(),
+          ),
         ),
       ),
     );

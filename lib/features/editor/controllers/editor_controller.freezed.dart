@@ -37,7 +37,8 @@ mixin _$EditorState implements DiagnosticableTreeMixin {
 ///
 /// It is part of the persisted workspace session, so a project reopens with
 /// the same folders expanded.
- Set<String> get expandedFolders;/// A counter that changes whenever the controller notifies its listeners
+ Set<String> get expandedFolders;/// Directories whose children are currently being fetched lazily.
+ Set<String> get loadingDirectories;/// A counter that changes whenever the controller notifies its listeners
 /// without changing a value.
 ///
 /// The tab entries of [openTabs] are mutable, so marking a tab dirty does
@@ -56,26 +57,26 @@ void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   final _this = this as EditorState;
   properties
     ..add(DiagnosticsProperty('type', 'EditorState'))
-    ..add(DiagnosticsProperty('fileTree', _this.fileTree))..add(DiagnosticsProperty('isLoadingTree', _this.isLoadingTree))..add(DiagnosticsProperty('openTabs', _this.openTabs))..add(DiagnosticsProperty('activeTabIndex', _this.activeTabIndex))..add(DiagnosticsProperty('canUndo', _this.canUndo))..add(DiagnosticsProperty('canRedo', _this.canRedo))..add(DiagnosticsProperty('cursorLine', _this.cursorLine))..add(DiagnosticsProperty('cursorCol', _this.cursorCol))..add(DiagnosticsProperty('diagnostics', _this.diagnostics))..add(DiagnosticsProperty('isMarkdownPreviewActive', _this.isMarkdownPreviewActive))..add(DiagnosticsProperty('currentTheme', _this.currentTheme))..add(DiagnosticsProperty('fontSize', _this.fontSize))..add(DiagnosticsProperty('fontFamily', _this.fontFamily))..add(DiagnosticsProperty('features', _this.features))..add(DiagnosticsProperty('lspStatus', _this.lspStatus))..add(DiagnosticsProperty('isRestartingLsp', _this.isRestartingLsp))..add(DiagnosticsProperty('lspErrorMessage', _this.lspErrorMessage))..add(DiagnosticsProperty('hideDotfiles', _this.hideDotfiles))..add(DiagnosticsProperty('expandedFolders', _this.expandedFolders))..add(DiagnosticsProperty('revision', _this.revision));
+    ..add(DiagnosticsProperty('fileTree', _this.fileTree))..add(DiagnosticsProperty('isLoadingTree', _this.isLoadingTree))..add(DiagnosticsProperty('openTabs', _this.openTabs))..add(DiagnosticsProperty('activeTabIndex', _this.activeTabIndex))..add(DiagnosticsProperty('canUndo', _this.canUndo))..add(DiagnosticsProperty('canRedo', _this.canRedo))..add(DiagnosticsProperty('cursorLine', _this.cursorLine))..add(DiagnosticsProperty('cursorCol', _this.cursorCol))..add(DiagnosticsProperty('diagnostics', _this.diagnostics))..add(DiagnosticsProperty('isMarkdownPreviewActive', _this.isMarkdownPreviewActive))..add(DiagnosticsProperty('currentTheme', _this.currentTheme))..add(DiagnosticsProperty('fontSize', _this.fontSize))..add(DiagnosticsProperty('fontFamily', _this.fontFamily))..add(DiagnosticsProperty('features', _this.features))..add(DiagnosticsProperty('lspStatus', _this.lspStatus))..add(DiagnosticsProperty('isRestartingLsp', _this.isRestartingLsp))..add(DiagnosticsProperty('lspErrorMessage', _this.lspErrorMessage))..add(DiagnosticsProperty('hideDotfiles', _this.hideDotfiles))..add(DiagnosticsProperty('expandedFolders', _this.expandedFolders))..add(DiagnosticsProperty('loadingDirectories', _this.loadingDirectories))..add(DiagnosticsProperty('revision', _this.revision));
 }
 
 @override
 bool operator ==(Object other) {
   final _this = this as EditorState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EditorState&&const DeepCollectionEquality().equals(other.fileTree, _this.fileTree)&&(identical(other.isLoadingTree, _this.isLoadingTree) || other.isLoadingTree == _this.isLoadingTree)&&const DeepCollectionEquality().equals(other.openTabs, _this.openTabs)&&(identical(other.activeTabIndex, _this.activeTabIndex) || other.activeTabIndex == _this.activeTabIndex)&&(identical(other.canUndo, _this.canUndo) || other.canUndo == _this.canUndo)&&(identical(other.canRedo, _this.canRedo) || other.canRedo == _this.canRedo)&&(identical(other.cursorLine, _this.cursorLine) || other.cursorLine == _this.cursorLine)&&(identical(other.cursorCol, _this.cursorCol) || other.cursorCol == _this.cursorCol)&&const DeepCollectionEquality().equals(other.diagnostics, _this.diagnostics)&&(identical(other.isMarkdownPreviewActive, _this.isMarkdownPreviewActive) || other.isMarkdownPreviewActive == _this.isMarkdownPreviewActive)&&(identical(other.currentTheme, _this.currentTheme) || other.currentTheme == _this.currentTheme)&&(identical(other.fontSize, _this.fontSize) || other.fontSize == _this.fontSize)&&(identical(other.fontFamily, _this.fontFamily) || other.fontFamily == _this.fontFamily)&&const DeepCollectionEquality().equals(other.features, _this.features)&&(identical(other.lspStatus, _this.lspStatus) || other.lspStatus == _this.lspStatus)&&(identical(other.isRestartingLsp, _this.isRestartingLsp) || other.isRestartingLsp == _this.isRestartingLsp)&&(identical(other.lspErrorMessage, _this.lspErrorMessage) || other.lspErrorMessage == _this.lspErrorMessage)&&(identical(other.hideDotfiles, _this.hideDotfiles) || other.hideDotfiles == _this.hideDotfiles)&&const DeepCollectionEquality().equals(other.expandedFolders, _this.expandedFolders)&&(identical(other.revision, _this.revision) || other.revision == _this.revision));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EditorState&&const DeepCollectionEquality().equals(other.fileTree, _this.fileTree)&&(identical(other.isLoadingTree, _this.isLoadingTree) || other.isLoadingTree == _this.isLoadingTree)&&const DeepCollectionEquality().equals(other.openTabs, _this.openTabs)&&(identical(other.activeTabIndex, _this.activeTabIndex) || other.activeTabIndex == _this.activeTabIndex)&&(identical(other.canUndo, _this.canUndo) || other.canUndo == _this.canUndo)&&(identical(other.canRedo, _this.canRedo) || other.canRedo == _this.canRedo)&&(identical(other.cursorLine, _this.cursorLine) || other.cursorLine == _this.cursorLine)&&(identical(other.cursorCol, _this.cursorCol) || other.cursorCol == _this.cursorCol)&&const DeepCollectionEquality().equals(other.diagnostics, _this.diagnostics)&&(identical(other.isMarkdownPreviewActive, _this.isMarkdownPreviewActive) || other.isMarkdownPreviewActive == _this.isMarkdownPreviewActive)&&(identical(other.currentTheme, _this.currentTheme) || other.currentTheme == _this.currentTheme)&&(identical(other.fontSize, _this.fontSize) || other.fontSize == _this.fontSize)&&(identical(other.fontFamily, _this.fontFamily) || other.fontFamily == _this.fontFamily)&&const DeepCollectionEquality().equals(other.features, _this.features)&&(identical(other.lspStatus, _this.lspStatus) || other.lspStatus == _this.lspStatus)&&(identical(other.isRestartingLsp, _this.isRestartingLsp) || other.isRestartingLsp == _this.isRestartingLsp)&&(identical(other.lspErrorMessage, _this.lspErrorMessage) || other.lspErrorMessage == _this.lspErrorMessage)&&(identical(other.hideDotfiles, _this.hideDotfiles) || other.hideDotfiles == _this.hideDotfiles)&&const DeepCollectionEquality().equals(other.expandedFolders, _this.expandedFolders)&&const DeepCollectionEquality().equals(other.loadingDirectories, _this.loadingDirectories)&&(identical(other.revision, _this.revision) || other.revision == _this.revision));
 }
 
 
 @override
 int get hashCode {
   final _this = this as EditorState;
-  return Object.hashAll([runtimeType,const DeepCollectionEquality().hash(_this.fileTree),_this.isLoadingTree,const DeepCollectionEquality().hash(_this.openTabs),_this.activeTabIndex,_this.canUndo,_this.canRedo,_this.cursorLine,_this.cursorCol,const DeepCollectionEquality().hash(_this.diagnostics),_this.isMarkdownPreviewActive,_this.currentTheme,_this.fontSize,_this.fontFamily,const DeepCollectionEquality().hash(_this.features),_this.lspStatus,_this.isRestartingLsp,_this.lspErrorMessage,_this.hideDotfiles,const DeepCollectionEquality().hash(_this.expandedFolders),_this.revision]);
+  return Object.hashAll([runtimeType,const DeepCollectionEquality().hash(_this.fileTree),_this.isLoadingTree,const DeepCollectionEquality().hash(_this.openTabs),_this.activeTabIndex,_this.canUndo,_this.canRedo,_this.cursorLine,_this.cursorCol,const DeepCollectionEquality().hash(_this.diagnostics),_this.isMarkdownPreviewActive,_this.currentTheme,_this.fontSize,_this.fontFamily,const DeepCollectionEquality().hash(_this.features),_this.lspStatus,_this.isRestartingLsp,_this.lspErrorMessage,_this.hideDotfiles,const DeepCollectionEquality().hash(_this.expandedFolders),const DeepCollectionEquality().hash(_this.loadingDirectories),_this.revision]);
 }
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as EditorState;
-  return 'EditorState(fileTree: ${_this.fileTree}, isLoadingTree: ${_this.isLoadingTree}, openTabs: ${_this.openTabs}, activeTabIndex: ${_this.activeTabIndex}, canUndo: ${_this.canUndo}, canRedo: ${_this.canRedo}, cursorLine: ${_this.cursorLine}, cursorCol: ${_this.cursorCol}, diagnostics: ${_this.diagnostics}, isMarkdownPreviewActive: ${_this.isMarkdownPreviewActive}, currentTheme: ${_this.currentTheme}, fontSize: ${_this.fontSize}, fontFamily: ${_this.fontFamily}, features: ${_this.features}, lspStatus: ${_this.lspStatus}, isRestartingLsp: ${_this.isRestartingLsp}, lspErrorMessage: ${_this.lspErrorMessage}, hideDotfiles: ${_this.hideDotfiles}, expandedFolders: ${_this.expandedFolders}, revision: ${_this.revision})';
+  return 'EditorState(fileTree: ${_this.fileTree}, isLoadingTree: ${_this.isLoadingTree}, openTabs: ${_this.openTabs}, activeTabIndex: ${_this.activeTabIndex}, canUndo: ${_this.canUndo}, canRedo: ${_this.canRedo}, cursorLine: ${_this.cursorLine}, cursorCol: ${_this.cursorCol}, diagnostics: ${_this.diagnostics}, isMarkdownPreviewActive: ${_this.isMarkdownPreviewActive}, currentTheme: ${_this.currentTheme}, fontSize: ${_this.fontSize}, fontFamily: ${_this.fontFamily}, features: ${_this.features}, lspStatus: ${_this.lspStatus}, isRestartingLsp: ${_this.isRestartingLsp}, lspErrorMessage: ${_this.lspErrorMessage}, hideDotfiles: ${_this.hideDotfiles}, expandedFolders: ${_this.expandedFolders}, loadingDirectories: ${_this.loadingDirectories}, revision: ${_this.revision})';
 }
 
 
@@ -86,7 +87,7 @@ abstract mixin class $EditorStateCopyWith<$Res>  {
   factory $EditorStateCopyWith(EditorState value, $Res Function(EditorState) _then) = _$EditorStateCopyWithImpl;
 @useResult
 $Res call({
- List<FileEntry> fileTree, bool isLoadingTree, List<EditorTab> openTabs, int activeTabIndex, bool canUndo, bool canRedo, int cursorLine, int cursorCol, List<DiagnosticItem> diagnostics, bool isMarkdownPreviewActive, String currentTheme, double fontSize, String fontFamily, Map<String, bool> features, LspStatus lspStatus, bool isRestartingLsp, String? lspErrorMessage, bool hideDotfiles, Set<String> expandedFolders, int revision
+ List<FileEntry> fileTree, bool isLoadingTree, List<EditorTab> openTabs, int activeTabIndex, bool canUndo, bool canRedo, int cursorLine, int cursorCol, List<DiagnosticItem> diagnostics, bool isMarkdownPreviewActive, String currentTheme, double fontSize, String fontFamily, Map<String, bool> features, LspStatus lspStatus, bool isRestartingLsp, String? lspErrorMessage, bool hideDotfiles, Set<String> expandedFolders, Set<String> loadingDirectories, int revision
 });
 
 
@@ -103,7 +104,7 @@ class _$EditorStateCopyWithImpl<$Res>
 
 /// Create a copy of EditorState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? fileTree = null,Object? isLoadingTree = null,Object? openTabs = null,Object? activeTabIndex = null,Object? canUndo = null,Object? canRedo = null,Object? cursorLine = null,Object? cursorCol = null,Object? diagnostics = null,Object? isMarkdownPreviewActive = null,Object? currentTheme = null,Object? fontSize = null,Object? fontFamily = null,Object? features = null,Object? lspStatus = null,Object? isRestartingLsp = null,Object? lspErrorMessage = freezed,Object? hideDotfiles = null,Object? expandedFolders = null,Object? revision = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fileTree = null,Object? isLoadingTree = null,Object? openTabs = null,Object? activeTabIndex = null,Object? canUndo = null,Object? canRedo = null,Object? cursorLine = null,Object? cursorCol = null,Object? diagnostics = null,Object? isMarkdownPreviewActive = null,Object? currentTheme = null,Object? fontSize = null,Object? fontFamily = null,Object? features = null,Object? lspStatus = null,Object? isRestartingLsp = null,Object? lspErrorMessage = freezed,Object? hideDotfiles = null,Object? expandedFolders = null,Object? loadingDirectories = null,Object? revision = null,}) {
   return _then(EditorState(
 fileTree: null == fileTree ? _self.fileTree : fileTree // ignore: cast_nullable_to_non_nullable
 as List<FileEntry>,isLoadingTree: null == isLoadingTree ? _self.isLoadingTree : isLoadingTree // ignore: cast_nullable_to_non_nullable
@@ -124,6 +125,7 @@ as LspStatus,isRestartingLsp: null == isRestartingLsp ? _self.isRestartingLsp : 
 as bool,lspErrorMessage: freezed == lspErrorMessage ? _self.lspErrorMessage : lspErrorMessage // ignore: cast_nullable_to_non_nullable
 as String?,hideDotfiles: null == hideDotfiles ? _self.hideDotfiles : hideDotfiles // ignore: cast_nullable_to_non_nullable
 as bool,expandedFolders: null == expandedFolders ? _self.expandedFolders : expandedFolders // ignore: cast_nullable_to_non_nullable
+as Set<String>,loadingDirectories: null == loadingDirectories ? _self.loadingDirectories : loadingDirectories // ignore: cast_nullable_to_non_nullable
 as Set<String>,revision: null == revision ? _self.revision : revision // ignore: cast_nullable_to_non_nullable
 as int,
   ));
@@ -210,10 +212,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<FileEntry> fileTree,  bool isLoadingTree,  List<EditorTab> openTabs,  int activeTabIndex,  bool canUndo,  bool canRedo,  int cursorLine,  int cursorCol,  List<DiagnosticItem> diagnostics,  bool isMarkdownPreviewActive,  String currentTheme,  double fontSize,  String fontFamily,  Map<String, bool> features,  LspStatus lspStatus,  bool isRestartingLsp,  String? lspErrorMessage,  bool hideDotfiles,  Set<String> expandedFolders,  int revision)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<FileEntry> fileTree,  bool isLoadingTree,  List<EditorTab> openTabs,  int activeTabIndex,  bool canUndo,  bool canRedo,  int cursorLine,  int cursorCol,  List<DiagnosticItem> diagnostics,  bool isMarkdownPreviewActive,  String currentTheme,  double fontSize,  String fontFamily,  Map<String, bool> features,  LspStatus lspStatus,  bool isRestartingLsp,  String? lspErrorMessage,  bool hideDotfiles,  Set<String> expandedFolders,  Set<String> loadingDirectories,  int revision)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EditorState() when $default != null:
-return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTabIndex,_that.canUndo,_that.canRedo,_that.cursorLine,_that.cursorCol,_that.diagnostics,_that.isMarkdownPreviewActive,_that.currentTheme,_that.fontSize,_that.fontFamily,_that.features,_that.lspStatus,_that.isRestartingLsp,_that.lspErrorMessage,_that.hideDotfiles,_that.expandedFolders,_that.revision);case _:
+return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTabIndex,_that.canUndo,_that.canRedo,_that.cursorLine,_that.cursorCol,_that.diagnostics,_that.isMarkdownPreviewActive,_that.currentTheme,_that.fontSize,_that.fontFamily,_that.features,_that.lspStatus,_that.isRestartingLsp,_that.lspErrorMessage,_that.hideDotfiles,_that.expandedFolders,_that.loadingDirectories,_that.revision);case _:
   return orElse();
 
 }
@@ -231,10 +233,10 @@ return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTa
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<FileEntry> fileTree,  bool isLoadingTree,  List<EditorTab> openTabs,  int activeTabIndex,  bool canUndo,  bool canRedo,  int cursorLine,  int cursorCol,  List<DiagnosticItem> diagnostics,  bool isMarkdownPreviewActive,  String currentTheme,  double fontSize,  String fontFamily,  Map<String, bool> features,  LspStatus lspStatus,  bool isRestartingLsp,  String? lspErrorMessage,  bool hideDotfiles,  Set<String> expandedFolders,  int revision)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<FileEntry> fileTree,  bool isLoadingTree,  List<EditorTab> openTabs,  int activeTabIndex,  bool canUndo,  bool canRedo,  int cursorLine,  int cursorCol,  List<DiagnosticItem> diagnostics,  bool isMarkdownPreviewActive,  String currentTheme,  double fontSize,  String fontFamily,  Map<String, bool> features,  LspStatus lspStatus,  bool isRestartingLsp,  String? lspErrorMessage,  bool hideDotfiles,  Set<String> expandedFolders,  Set<String> loadingDirectories,  int revision)  $default,) {final _that = this;
 switch (_that) {
 case _EditorState():
-return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTabIndex,_that.canUndo,_that.canRedo,_that.cursorLine,_that.cursorCol,_that.diagnostics,_that.isMarkdownPreviewActive,_that.currentTheme,_that.fontSize,_that.fontFamily,_that.features,_that.lspStatus,_that.isRestartingLsp,_that.lspErrorMessage,_that.hideDotfiles,_that.expandedFolders,_that.revision);case _:
+return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTabIndex,_that.canUndo,_that.canRedo,_that.cursorLine,_that.cursorCol,_that.diagnostics,_that.isMarkdownPreviewActive,_that.currentTheme,_that.fontSize,_that.fontFamily,_that.features,_that.lspStatus,_that.isRestartingLsp,_that.lspErrorMessage,_that.hideDotfiles,_that.expandedFolders,_that.loadingDirectories,_that.revision);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -251,10 +253,10 @@ return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTa
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<FileEntry> fileTree,  bool isLoadingTree,  List<EditorTab> openTabs,  int activeTabIndex,  bool canUndo,  bool canRedo,  int cursorLine,  int cursorCol,  List<DiagnosticItem> diagnostics,  bool isMarkdownPreviewActive,  String currentTheme,  double fontSize,  String fontFamily,  Map<String, bool> features,  LspStatus lspStatus,  bool isRestartingLsp,  String? lspErrorMessage,  bool hideDotfiles,  Set<String> expandedFolders,  int revision)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<FileEntry> fileTree,  bool isLoadingTree,  List<EditorTab> openTabs,  int activeTabIndex,  bool canUndo,  bool canRedo,  int cursorLine,  int cursorCol,  List<DiagnosticItem> diagnostics,  bool isMarkdownPreviewActive,  String currentTheme,  double fontSize,  String fontFamily,  Map<String, bool> features,  LspStatus lspStatus,  bool isRestartingLsp,  String? lspErrorMessage,  bool hideDotfiles,  Set<String> expandedFolders,  Set<String> loadingDirectories,  int revision)?  $default,) {final _that = this;
 switch (_that) {
 case _EditorState() when $default != null:
-return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTabIndex,_that.canUndo,_that.canRedo,_that.cursorLine,_that.cursorCol,_that.diagnostics,_that.isMarkdownPreviewActive,_that.currentTheme,_that.fontSize,_that.fontFamily,_that.features,_that.lspStatus,_that.isRestartingLsp,_that.lspErrorMessage,_that.hideDotfiles,_that.expandedFolders,_that.revision);case _:
+return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTabIndex,_that.canUndo,_that.canRedo,_that.cursorLine,_that.cursorCol,_that.diagnostics,_that.isMarkdownPreviewActive,_that.currentTheme,_that.fontSize,_that.fontFamily,_that.features,_that.lspStatus,_that.isRestartingLsp,_that.lspErrorMessage,_that.hideDotfiles,_that.expandedFolders,_that.loadingDirectories,_that.revision);case _:
   return null;
 
 }
@@ -266,7 +268,7 @@ return $default(_that.fileTree,_that.isLoadingTree,_that.openTabs,_that.activeTa
 
 
 class _EditorState extends EditorState with DiagnosticableTreeMixin {
-  const _EditorState({ List<FileEntry> fileTree = const <FileEntry>[], this.isLoadingTree = false,  List<EditorTab> openTabs = const <EditorTab>[], this.activeTabIndex = -1, this.canUndo = false, this.canRedo = false, this.cursorLine = 1, this.cursorCol = 1,  List<DiagnosticItem> diagnostics = const <DiagnosticItem>[], this.isMarkdownPreviewActive = false, this.currentTheme = 'github_dark', this.fontSize = 14.0, this.fontFamily = kAppMonoFontFamily,  Map<String, bool> features = kDefaultEditorFeatures, this.lspStatus = LspStatus.stopped, this.isRestartingLsp = false, this.lspErrorMessage, this.hideDotfiles = true,  Set<String> expandedFolders = const <String>{}, this.revision = 0}): _fileTree = fileTree,_openTabs = openTabs,_diagnostics = diagnostics,_features = features,_expandedFolders = expandedFolders,super._();
+  const _EditorState({ List<FileEntry> fileTree = const <FileEntry>[], this.isLoadingTree = false,  List<EditorTab> openTabs = const <EditorTab>[], this.activeTabIndex = -1, this.canUndo = false, this.canRedo = false, this.cursorLine = 1, this.cursorCol = 1,  List<DiagnosticItem> diagnostics = const <DiagnosticItem>[], this.isMarkdownPreviewActive = false, this.currentTheme = 'github_dark', this.fontSize = 14.0, this.fontFamily = kAppMonoFontFamily,  Map<String, bool> features = kDefaultEditorFeatures, this.lspStatus = LspStatus.stopped, this.isRestartingLsp = false, this.lspErrorMessage, this.hideDotfiles = true,  Set<String> expandedFolders = const <String>{},  Set<String> loadingDirectories = const <String>{}, this.revision = 0}): _fileTree = fileTree,_openTabs = openTabs,_diagnostics = diagnostics,_features = features,_expandedFolders = expandedFolders,_loadingDirectories = loadingDirectories,super._();
   
 
 /// The workspace file tree as it was read from the disk.
@@ -348,6 +350,15 @@ class _EditorState extends EditorState with DiagnosticableTreeMixin {
   return EqualUnmodifiableSetView(_expandedFolders);
 }
 
+/// Directories whose children are currently being fetched lazily.
+ final  Set<String> _loadingDirectories;
+/// Directories whose children are currently being fetched lazily.
+@override@JsonKey() Set<String> get loadingDirectories {
+  if (_loadingDirectories is EqualUnmodifiableSetView) return _loadingDirectories;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_loadingDirectories);
+}
+
 /// A counter that changes whenever the controller notifies its listeners
 /// without changing a value.
 ///
@@ -367,23 +378,23 @@ _$EditorStateCopyWith<_EditorState> get copyWith => __$EditorStateCopyWithImpl<_
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     properties
     ..add(DiagnosticsProperty('type', 'EditorState'))
-    ..add(DiagnosticsProperty('fileTree', fileTree))..add(DiagnosticsProperty('isLoadingTree', isLoadingTree))..add(DiagnosticsProperty('openTabs', openTabs))..add(DiagnosticsProperty('activeTabIndex', activeTabIndex))..add(DiagnosticsProperty('canUndo', canUndo))..add(DiagnosticsProperty('canRedo', canRedo))..add(DiagnosticsProperty('cursorLine', cursorLine))..add(DiagnosticsProperty('cursorCol', cursorCol))..add(DiagnosticsProperty('diagnostics', diagnostics))..add(DiagnosticsProperty('isMarkdownPreviewActive', isMarkdownPreviewActive))..add(DiagnosticsProperty('currentTheme', currentTheme))..add(DiagnosticsProperty('fontSize', fontSize))..add(DiagnosticsProperty('fontFamily', fontFamily))..add(DiagnosticsProperty('features', features))..add(DiagnosticsProperty('lspStatus', lspStatus))..add(DiagnosticsProperty('isRestartingLsp', isRestartingLsp))..add(DiagnosticsProperty('lspErrorMessage', lspErrorMessage))..add(DiagnosticsProperty('hideDotfiles', hideDotfiles))..add(DiagnosticsProperty('expandedFolders', expandedFolders))..add(DiagnosticsProperty('revision', revision));
+    ..add(DiagnosticsProperty('fileTree', fileTree))..add(DiagnosticsProperty('isLoadingTree', isLoadingTree))..add(DiagnosticsProperty('openTabs', openTabs))..add(DiagnosticsProperty('activeTabIndex', activeTabIndex))..add(DiagnosticsProperty('canUndo', canUndo))..add(DiagnosticsProperty('canRedo', canRedo))..add(DiagnosticsProperty('cursorLine', cursorLine))..add(DiagnosticsProperty('cursorCol', cursorCol))..add(DiagnosticsProperty('diagnostics', diagnostics))..add(DiagnosticsProperty('isMarkdownPreviewActive', isMarkdownPreviewActive))..add(DiagnosticsProperty('currentTheme', currentTheme))..add(DiagnosticsProperty('fontSize', fontSize))..add(DiagnosticsProperty('fontFamily', fontFamily))..add(DiagnosticsProperty('features', features))..add(DiagnosticsProperty('lspStatus', lspStatus))..add(DiagnosticsProperty('isRestartingLsp', isRestartingLsp))..add(DiagnosticsProperty('lspErrorMessage', lspErrorMessage))..add(DiagnosticsProperty('hideDotfiles', hideDotfiles))..add(DiagnosticsProperty('expandedFolders', expandedFolders))..add(DiagnosticsProperty('loadingDirectories', loadingDirectories))..add(DiagnosticsProperty('revision', revision));
 }
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EditorState&&const DeepCollectionEquality().equals(other.fileTree, _fileTree)&&(identical(other.isLoadingTree, isLoadingTree) || other.isLoadingTree == isLoadingTree)&&const DeepCollectionEquality().equals(other.openTabs, _openTabs)&&(identical(other.activeTabIndex, activeTabIndex) || other.activeTabIndex == activeTabIndex)&&(identical(other.canUndo, canUndo) || other.canUndo == canUndo)&&(identical(other.canRedo, canRedo) || other.canRedo == canRedo)&&(identical(other.cursorLine, cursorLine) || other.cursorLine == cursorLine)&&(identical(other.cursorCol, cursorCol) || other.cursorCol == cursorCol)&&const DeepCollectionEquality().equals(other.diagnostics, _diagnostics)&&(identical(other.isMarkdownPreviewActive, isMarkdownPreviewActive) || other.isMarkdownPreviewActive == isMarkdownPreviewActive)&&(identical(other.currentTheme, currentTheme) || other.currentTheme == currentTheme)&&(identical(other.fontSize, fontSize) || other.fontSize == fontSize)&&(identical(other.fontFamily, fontFamily) || other.fontFamily == fontFamily)&&const DeepCollectionEquality().equals(other.features, _features)&&(identical(other.lspStatus, lspStatus) || other.lspStatus == lspStatus)&&(identical(other.isRestartingLsp, isRestartingLsp) || other.isRestartingLsp == isRestartingLsp)&&(identical(other.lspErrorMessage, lspErrorMessage) || other.lspErrorMessage == lspErrorMessage)&&(identical(other.hideDotfiles, hideDotfiles) || other.hideDotfiles == hideDotfiles)&&const DeepCollectionEquality().equals(other.expandedFolders, _expandedFolders)&&(identical(other.revision, revision) || other.revision == revision));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EditorState&&const DeepCollectionEquality().equals(other.fileTree, _fileTree)&&(identical(other.isLoadingTree, isLoadingTree) || other.isLoadingTree == isLoadingTree)&&const DeepCollectionEquality().equals(other.openTabs, _openTabs)&&(identical(other.activeTabIndex, activeTabIndex) || other.activeTabIndex == activeTabIndex)&&(identical(other.canUndo, canUndo) || other.canUndo == canUndo)&&(identical(other.canRedo, canRedo) || other.canRedo == canRedo)&&(identical(other.cursorLine, cursorLine) || other.cursorLine == cursorLine)&&(identical(other.cursorCol, cursorCol) || other.cursorCol == cursorCol)&&const DeepCollectionEquality().equals(other.diagnostics, _diagnostics)&&(identical(other.isMarkdownPreviewActive, isMarkdownPreviewActive) || other.isMarkdownPreviewActive == isMarkdownPreviewActive)&&(identical(other.currentTheme, currentTheme) || other.currentTheme == currentTheme)&&(identical(other.fontSize, fontSize) || other.fontSize == fontSize)&&(identical(other.fontFamily, fontFamily) || other.fontFamily == fontFamily)&&const DeepCollectionEquality().equals(other.features, _features)&&(identical(other.lspStatus, lspStatus) || other.lspStatus == lspStatus)&&(identical(other.isRestartingLsp, isRestartingLsp) || other.isRestartingLsp == isRestartingLsp)&&(identical(other.lspErrorMessage, lspErrorMessage) || other.lspErrorMessage == lspErrorMessage)&&(identical(other.hideDotfiles, hideDotfiles) || other.hideDotfiles == hideDotfiles)&&const DeepCollectionEquality().equals(other.expandedFolders, _expandedFolders)&&const DeepCollectionEquality().equals(other.loadingDirectories, _loadingDirectories)&&(identical(other.revision, revision) || other.revision == revision));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,const DeepCollectionEquality().hash(_fileTree),isLoadingTree,const DeepCollectionEquality().hash(_openTabs),activeTabIndex,canUndo,canRedo,cursorLine,cursorCol,const DeepCollectionEquality().hash(_diagnostics),isMarkdownPreviewActive,currentTheme,fontSize,fontFamily,const DeepCollectionEquality().hash(_features),lspStatus,isRestartingLsp,lspErrorMessage,hideDotfiles,const DeepCollectionEquality().hash(_expandedFolders),revision]);
+    return Object.hashAll([runtimeType,const DeepCollectionEquality().hash(_fileTree),isLoadingTree,const DeepCollectionEquality().hash(_openTabs),activeTabIndex,canUndo,canRedo,cursorLine,cursorCol,const DeepCollectionEquality().hash(_diagnostics),isMarkdownPreviewActive,currentTheme,fontSize,fontFamily,const DeepCollectionEquality().hash(_features),lspStatus,isRestartingLsp,lspErrorMessage,hideDotfiles,const DeepCollectionEquality().hash(_expandedFolders),const DeepCollectionEquality().hash(_loadingDirectories),revision]);
 }
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-    return 'EditorState(fileTree: $fileTree, isLoadingTree: $isLoadingTree, openTabs: $openTabs, activeTabIndex: $activeTabIndex, canUndo: $canUndo, canRedo: $canRedo, cursorLine: $cursorLine, cursorCol: $cursorCol, diagnostics: $diagnostics, isMarkdownPreviewActive: $isMarkdownPreviewActive, currentTheme: $currentTheme, fontSize: $fontSize, fontFamily: $fontFamily, features: $features, lspStatus: $lspStatus, isRestartingLsp: $isRestartingLsp, lspErrorMessage: $lspErrorMessage, hideDotfiles: $hideDotfiles, expandedFolders: $expandedFolders, revision: $revision)';
+    return 'EditorState(fileTree: $fileTree, isLoadingTree: $isLoadingTree, openTabs: $openTabs, activeTabIndex: $activeTabIndex, canUndo: $canUndo, canRedo: $canRedo, cursorLine: $cursorLine, cursorCol: $cursorCol, diagnostics: $diagnostics, isMarkdownPreviewActive: $isMarkdownPreviewActive, currentTheme: $currentTheme, fontSize: $fontSize, fontFamily: $fontFamily, features: $features, lspStatus: $lspStatus, isRestartingLsp: $isRestartingLsp, lspErrorMessage: $lspErrorMessage, hideDotfiles: $hideDotfiles, expandedFolders: $expandedFolders, loadingDirectories: $loadingDirectories, revision: $revision)';
 }
 
 
@@ -394,7 +405,7 @@ abstract mixin class _$EditorStateCopyWith<$Res> implements $EditorStateCopyWith
   factory _$EditorStateCopyWith(_EditorState value, $Res Function(_EditorState) _then) = __$EditorStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<FileEntry> fileTree, bool isLoadingTree, List<EditorTab> openTabs, int activeTabIndex, bool canUndo, bool canRedo, int cursorLine, int cursorCol, List<DiagnosticItem> diagnostics, bool isMarkdownPreviewActive, String currentTheme, double fontSize, String fontFamily, Map<String, bool> features, LspStatus lspStatus, bool isRestartingLsp, String? lspErrorMessage, bool hideDotfiles, Set<String> expandedFolders, int revision
+ List<FileEntry> fileTree, bool isLoadingTree, List<EditorTab> openTabs, int activeTabIndex, bool canUndo, bool canRedo, int cursorLine, int cursorCol, List<DiagnosticItem> diagnostics, bool isMarkdownPreviewActive, String currentTheme, double fontSize, String fontFamily, Map<String, bool> features, LspStatus lspStatus, bool isRestartingLsp, String? lspErrorMessage, bool hideDotfiles, Set<String> expandedFolders, Set<String> loadingDirectories, int revision
 });
 
 
@@ -411,7 +422,7 @@ class __$EditorStateCopyWithImpl<$Res>
 
 /// Create a copy of EditorState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? fileTree = null,Object? isLoadingTree = null,Object? openTabs = null,Object? activeTabIndex = null,Object? canUndo = null,Object? canRedo = null,Object? cursorLine = null,Object? cursorCol = null,Object? diagnostics = null,Object? isMarkdownPreviewActive = null,Object? currentTheme = null,Object? fontSize = null,Object? fontFamily = null,Object? features = null,Object? lspStatus = null,Object? isRestartingLsp = null,Object? lspErrorMessage = freezed,Object? hideDotfiles = null,Object? expandedFolders = null,Object? revision = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? fileTree = null,Object? isLoadingTree = null,Object? openTabs = null,Object? activeTabIndex = null,Object? canUndo = null,Object? canRedo = null,Object? cursorLine = null,Object? cursorCol = null,Object? diagnostics = null,Object? isMarkdownPreviewActive = null,Object? currentTheme = null,Object? fontSize = null,Object? fontFamily = null,Object? features = null,Object? lspStatus = null,Object? isRestartingLsp = null,Object? lspErrorMessage = freezed,Object? hideDotfiles = null,Object? expandedFolders = null,Object? loadingDirectories = null,Object? revision = null,}) {
   return _then(_EditorState(
 fileTree: null == fileTree ? _self._fileTree : fileTree // ignore: cast_nullable_to_non_nullable
 as List<FileEntry>,isLoadingTree: null == isLoadingTree ? _self.isLoadingTree : isLoadingTree // ignore: cast_nullable_to_non_nullable
@@ -432,6 +443,7 @@ as LspStatus,isRestartingLsp: null == isRestartingLsp ? _self.isRestartingLsp : 
 as bool,lspErrorMessage: freezed == lspErrorMessage ? _self.lspErrorMessage : lspErrorMessage // ignore: cast_nullable_to_non_nullable
 as String?,hideDotfiles: null == hideDotfiles ? _self.hideDotfiles : hideDotfiles // ignore: cast_nullable_to_non_nullable
 as bool,expandedFolders: null == expandedFolders ? _self._expandedFolders : expandedFolders // ignore: cast_nullable_to_non_nullable
+as Set<String>,loadingDirectories: null == loadingDirectories ? _self._loadingDirectories : loadingDirectories // ignore: cast_nullable_to_non_nullable
 as Set<String>,revision: null == revision ? _self.revision : revision // ignore: cast_nullable_to_non_nullable
 as int,
   ));

@@ -44,10 +44,6 @@ const Map<String, bool> kDefaultEditorFeatures = <String, bool>{
   'bracketMatching': true,
   'highlightWhitespace': true,
   'autocompletion': true,
-  // `autoCloseBrackets` is persisted/exposed in settings. The embedded
-  // code_forge 12.x controller currently auto-inserts pairs internally and
-  // does not expose a disable hook; the setting is wired end-to-end so the
-  // behavior can be enforced when the editor dependency supports it.
   'autoCloseBrackets': true,
 };
 
@@ -145,6 +141,9 @@ abstract class EditorState with _$EditorState {
     /// It is part of the persisted workspace session, so a project reopens with
     /// the same folders expanded.
     @Default(<String>{}) Set<String> expandedFolders,
+
+    /// Directories whose children are currently being fetched lazily.
+    @Default(<String>{}) Set<String> loadingDirectories,
 
     /// A counter that changes whenever the controller notifies its listeners
     /// without changing a value.
@@ -355,6 +354,12 @@ class EditorController extends _$EditorController {
   /// The directories that are expanded in the file tree.
   Set<String> get expandedFolders => state.expandedFolders;
 
+  /// Directories whose children have been loaded in the current session.
+  final Set<String> _loadedDirectories = <String>{};
+
+  /// The initial directory depth loaded by [loadFileTree].
+  static const int _initialTreeDepth = 4;
+
   /// Marks [path] as expanded or collapsed in the file tree.
   ///
   /// The set is part of the persisted workspace session: the change is saved
@@ -369,6 +374,29 @@ class EditorController extends _$EditorController {
     }
     _update((state) => state.copyWith(expandedFolders: next));
     _scheduleWorkspaceSave();
+    if (expanded && !_loadedDirectories.contains(path)) {
+      unawaited(loadDirectoryChildren(path));
+    }
+  }
+
+  /// Collapses every expanded directory in the file tree.
+  void collapseAllFolders() {
+    if (state.expandedFolders.isEmpty) return;
+    _update((state) => state.copyWith(expandedFolders: const <String>{}));
+    _scheduleWorkspaceSave();
+  }
+
+  /// Updates whether dotfiles are hidden in the file tree immediately.
+  void setHideDotfiles(bool hide) {
+    if (state.hideDotfiles == hide) return;
+    _update((state) => state.copyWith(hideDotfiles: hide));
+  }
+
+  /// Selects all text in the active tab.
+  void selectAll() {
+    final tab = state.activeTab;
+    if (tab == null || !tab.hasController) return;
+    tab.controller.selectAll();
   }
 
   /// Initial load of the project workspace directory tree.
@@ -378,8 +406,10 @@ class EditorController extends _$EditorController {
     try {
       entries = await editor_api.listDirTree(
         dirPath: projectRoot,
-        maxDepth: BigInt.from(4),
+        maxDepth: BigInt.from(_initialTreeDepth),
       );
+      _loadedDirectories.clear();
+      _recordLoadedDirs(entries, depth: 0, maxDepth: _initialTreeDepth);
     } catch (e) {
       _log.warning('Failed to load file tree: $e');
     } finally {
@@ -390,6 +420,83 @@ class EditorController extends _$EditorController {
         ),
       );
     }
+  }
+
+  void _recordLoadedDirs(
+    List<FileEntry> entries, {
+    required int depth,
+    required int maxDepth,
+  }) {
+    if (depth >= maxDepth) return;
+    for (final entry in entries) {
+      if (entry.kind case FileEntryKind_Dir(:final children)) {
+        _loadedDirectories.add(entry.path);
+        _recordLoadedDirs(children, depth: depth + 1, maxDepth: maxDepth);
+      }
+    }
+  }
+
+  /// Lazily loads the children of [dirPath] when expanding past the initial
+  /// tree depth, allowing arbitrarily deep codebases without truncation.
+  Future<void> loadDirectoryChildren(String dirPath) async {
+    if (state.loadingDirectories.contains(dirPath)) return;
+    _update(
+      (state) => state.copyWith(
+        loadingDirectories: <String>{...state.loadingDirectories, dirPath},
+      ),
+    );
+    try {
+      final children = await editor_api.listDirTree(
+        dirPath: dirPath,
+        maxDepth: BigInt.from(1),
+      );
+      _loadedDirectories.add(dirPath);
+      _recordLoadedDirs(children, depth: 0, maxDepth: 1);
+      final updated = _replaceDirectoryChildren(
+        state.fileTree,
+        dirPath,
+        children,
+      );
+      _update((state) => state.copyWith(fileTree: updated));
+    } catch (e) {
+      _log.warning('Failed to load directory $dirPath: $e');
+    } finally {
+      final nextLoading = <String>{...state.loadingDirectories}
+        ..remove(dirPath);
+      _update((state) => state.copyWith(loadingDirectories: nextLoading));
+    }
+  }
+
+  List<FileEntry> _replaceDirectoryChildren(
+    List<FileEntry> entries,
+    String targetPath,
+    List<FileEntry> newChildren,
+  ) {
+    return entries.map((entry) {
+      if (entry.kind case FileEntryKind_Dir(:final children)) {
+        if (entry.path == targetPath) {
+          return FileEntry(
+            name: entry.name,
+            path: entry.path,
+            kind: FileEntryKind.dir(children: newChildren),
+          );
+        }
+        if (targetPath.startsWith('${entry.path}/')) {
+          return FileEntry(
+            name: entry.name,
+            path: entry.path,
+            kind: FileEntryKind.dir(
+              children: _replaceDirectoryChildren(
+                children,
+                targetPath,
+                newChildren,
+              ),
+            ),
+          );
+        }
+      }
+      return entry;
+    }).toList(growable: false);
   }
 
   /// Restore the persisted editor session of the project.
@@ -1293,10 +1400,9 @@ class EditorController extends _$EditorController {
   /// Converts Rust-side [LspCompletionItem]s into `code_forge` [LspCompletion]
   /// entries filtered and ranked by [prefix].
   ///
-  /// `code_forge` inserts [LspCompletion.label] when an item is tapped, so
-  /// [LspCompletion.label] carries the clean insertable text while the raw
-  /// display label and detail live in `completionItem` for
-  /// `lspSuggestionBuilder`.
+  /// [LspCompletion.label] holds the display label from rust-analyzer, while
+  /// `completionItem['insertText']` holds the clean insertable text used by
+  /// `RustDroidCodeForgeController.acceptSuggestion`.
   @visibleForTesting
   static List<LspCompletion> buildCodeForgeCompletions(
     List<LspCompletionItem> items,
@@ -1343,10 +1449,9 @@ class EditorController extends _$EditorController {
         insertText.length,
         lowerInsert,
         LspCompletion(
-          label: insertText,
+          label: rawLabel,
           itemType: _toCodeForgeCompletionType(item.kind),
           completionItem: <String, dynamic>{
-            'rawLabel': rawLabel,
             'detail': item.detail,
             'documentation': item.documentation,
             'insertText': insertText,

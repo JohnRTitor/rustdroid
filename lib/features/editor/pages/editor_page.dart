@@ -9,6 +9,7 @@ import '../../../app/providers.dart';
 import '../../../app/routes.dart';
 import '../../../core/services/app_logger.dart';
 import '../../../core/services/app_paths_service.dart';
+import '../../../core/services/seasonal_effects.dart';
 import '../../../core/services/settings_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui/ui.dart';
@@ -22,6 +23,7 @@ import '../widgets/code_forge_view.dart';
 import '../widgets/diagnostics/diagnostic_hover_popover.dart';
 import '../widgets/diagnostics/editor_status_footer.dart';
 import '../widgets/navigation/document_outline_sheet.dart';
+import '../widgets/navigation/editor_actions_sheet.dart';
 import '../widgets/navigation/file_tree_drawer.dart';
 import '../widgets/navigation/opened_tabs_bar.dart';
 import '../widgets/navigation/references_sheet.dart';
@@ -1581,9 +1583,120 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                         .toggleDrawer(defaultCwd: widget.projectPath);
                   },
                 ),
-                PopupMenuButton<String>(
+                IconButton(
                   icon: const Icon(Icons.more_vert_rounded, size: 20),
-                  onSelected: (val) {
+                  tooltip: 'More Editor Actions',
+                  onPressed: () async {
+                    final val = await EditorActionsSheet.show(
+                      context,
+                      quickActions: [
+                        EditorSheetAction(
+                          id: 'save',
+                          icon: Icons.save_outlined,
+                          label: 'Save',
+                          enabled: hasOpenFiles,
+                        ),
+                        const EditorSheetAction(
+                          id: 'save_all',
+                          icon: Icons.save_as_outlined,
+                          label: 'Save All',
+                        ),
+                        const EditorSheetAction(
+                          id: 'quick_open',
+                          icon: Icons.search_rounded,
+                          label: 'Quick Open',
+                        ),
+                        EditorSheetAction(
+                          id: 'format',
+                          icon: Icons.format_align_left_rounded,
+                          label: 'Format',
+                          enabled: canFormat,
+                        ),
+                      ],
+                      actions: [
+                        EditorSheetAction(
+                          id: 'select_all',
+                          icon: Icons.select_all_rounded,
+                          label: 'Select All',
+                          enabled: hasOpenFiles,
+                        ),
+                        const EditorSheetAction(
+                          id: 'search_project',
+                          icon: Icons.manage_search_rounded,
+                          label: 'Search Project',
+                        ),
+                        EditorSheetAction(
+                          id: 'go_to_line',
+                          icon: Icons.format_list_numbered_rounded,
+                          label: 'Go to Line',
+                          enabled: hasOpenFiles,
+                        ),
+                        EditorSheetAction(
+                          id: 'cargo_check',
+                          icon: Icons.check_circle_outline_rounded,
+                          label: 'Cargo Check',
+                          enabled: !cargoMissing,
+                          subtitle: cargoMissing ? 'cargo missing' : null,
+                        ),
+                        EditorSheetAction(
+                          id: 'cargo_clean',
+                          icon: Icons.cleaning_services_outlined,
+                          label: 'Cargo Clean',
+                          enabled: !cargoMissing,
+                          subtitle: cargoMissing ? 'cargo missing' : null,
+                        ),
+                        const EditorSheetAction(
+                          id: 'run_config',
+                          icon: Icons.tune_rounded,
+                          label: 'Run Config',
+                        ),
+                        const EditorSheetAction(
+                          id: 'git_status',
+                          icon: Icons.fork_right_rounded,
+                          label: 'Git Status',
+                        ),
+                        const EditorSheetAction(
+                          id: 'toolchain_info',
+                          icon: Icons.build_circle_outlined,
+                          label: 'Toolchain',
+                        ),
+                        EditorSheetAction(
+                          id: 'restart_lsp',
+                          icon: Icons.restart_alt_rounded,
+                          label: 'Restart LSP',
+                          enabled:
+                              !editorState.isRestartingLsp && !analyzerMissing,
+                          subtitle: analyzerMissing ? 'not installed' : null,
+                        ),
+                        const EditorSheetAction(
+                          id: 'theme',
+                          icon: Icons.palette_outlined,
+                          label: 'Switch Theme',
+                        ),
+                        const EditorSheetAction(
+                          id: 'layout_sizing',
+                          icon: Icons.view_quilt_outlined,
+                          label: 'Layout & Sizing',
+                        ),
+                      ],
+                      toggles: [
+                        EditorSheetAction(
+                          id: 'toggle_lines',
+                          icon: Icons.format_list_numbered_rounded,
+                          label: 'Line Numbers',
+                          isSelected:
+                              editorState.features['lineNumbers'] ?? true,
+                        ),
+                        EditorSheetAction(
+                          id: 'toggle_folding',
+                          icon: Icons.unfold_less_rounded,
+                          label: 'Code Folding',
+                          isSelected:
+                              editorState.features['codeFolding'] ?? true,
+                        ),
+                      ],
+                    );
+                    if (val == null || !context.mounted) return;
                     switch (val) {
                       case 'save':
                         if (hasOpenFiles) _controller.saveCurrentFile();
@@ -1593,6 +1706,9 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                         break;
                       case 'quick_open':
                         _openQuickOpen();
+                        break;
+                      case 'select_all':
+                        _controller.selectAll();
                         break;
                       case 'search_project':
                         _openProjectSearch();
@@ -1654,130 +1770,6 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                         break;
                     }
                   },
-                  itemBuilder: (ctx) => [
-                    PopupMenuItem(
-                      value: 'save',
-                      enabled: hasOpenFiles,
-                      child: _menuRow(Icons.save_outlined, 'Save File'),
-                    ),
-                    PopupMenuItem(
-                      value: 'save_all',
-                      child: _menuRow(Icons.save_as_outlined, 'Save All'),
-                    ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
-                      value: 'quick_open',
-                      child: _menuRow(Icons.search_rounded, 'Quick Open'),
-                    ),
-                    PopupMenuItem(
-                      value: 'search_project',
-                      child: _menuRow(
-                        Icons.manage_search_rounded,
-                        'Search in Project',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'go_to_line',
-                      child: _menuRow(
-                        Icons.format_list_numbered_rounded,
-                        'Go to Line',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'format',
-                      enabled: canFormat,
-                      child: _menuRow(
-                        Icons.format_align_left_rounded,
-                        'Format Code',
-                        subtitle: canFormat
-                            ? null
-                            : (analyzerMissing
-                                  ? 'rust-analyzer is not installed'
-                                  : (!lspReady
-                                        ? 'the language server is not running'
-                                        : 'only available for Rust files')),
-                      ),
-                    ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
-                      value: 'cargo_check',
-                      enabled: !cargoMissing,
-                      child: _menuRow(
-                        Icons.check_circle_outline_rounded,
-                        'Cargo Check',
-                        subtitle: cargoMissing ? 'cargo is not installed' : null,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'cargo_clean',
-                      enabled: !cargoMissing,
-                      child: _menuRow(
-                        Icons.cleaning_services_outlined,
-                        'Cargo Clean',
-                        subtitle: cargoMissing ? 'cargo is not installed' : null,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'run_config',
-                      child: _menuRow(Icons.tune_rounded, 'Run Configuration'),
-                    ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
-                      value: 'git_status',
-                      child: _menuRow(
-                        Icons.fork_right_rounded,
-                        'Git Status & Commits',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'toolchain_info',
-                      child: _menuRow(
-                        Icons.build_circle_outlined,
-                        'Rust Toolchain',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'restart_lsp',
-                      enabled: !editorState.isRestartingLsp && !analyzerMissing,
-                      child: _menuRow(
-                        Icons.restart_alt_rounded,
-                        'Restart Language Server',
-                        subtitle: analyzerMissing
-                            ? 'rust-analyzer is not installed'
-                            : null,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'theme',
-                      child: _menuRow(Icons.palette_outlined, 'Switch Theme'),
-                    ),
-                    PopupMenuItem(
-                      value: 'layout_sizing',
-                      child: _menuRow(
-                        Icons.view_quilt_outlined,
-                        'Layout & Sizing',
-                      ),
-                    ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
-                      value: 'toggle_lines',
-                      child: _menuRow(
-                        (editorState.features['lineNumbers'] ?? true)
-                            ? Icons.check_box_rounded
-                            : Icons.check_box_outline_blank_rounded,
-                        'Line Numbers',
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'toggle_folding',
-                      child: _menuRow(
-                        (editorState.features['codeFolding'] ?? true)
-                            ? Icons.check_box_rounded
-                            : Icons.check_box_outline_blank_rounded,
-                        'Code Folding',
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
@@ -1828,32 +1820,6 @@ class _EditorPageState extends ConsumerState<EditorPage> {
           ),
         );
       },
-    );
-  }
-
-  Widget _menuRow(IconData icon, String label, {String? subtitle}) {
-    return Row(
-      children: [
-        Icon(icon, size: 17),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 13)),
-              if (subtitle != null)
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
@@ -1956,10 +1922,14 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
+    final seasonal = ref.watch(seasonalConfigProvider);
+    final hint = seasonal.effectsEnabled
+        ? 'Pick a file from the explorer or use Quick Open.\n${seasonal.promptGlyph} ${seasonal.editorEmptyHint}'
+        : 'Pick a file from the explorer or use Quick Open.';
     return AppEmptyState(
       icon: Icons.code_rounded,
       title: 'No files open',
-      subtitle: 'Pick a file from the explorer or use Quick Open.',
+      subtitle: hint,
       action: Wrap(
         spacing: 10,
         runSpacing: 10,

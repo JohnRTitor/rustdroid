@@ -17,7 +17,9 @@ import '../../../file_viewer/file_viewer_kind.dart';
 import '../../../git/controllers/git_controller.dart';
 import '../../../git/dialogs/git_status_sheet.dart';
 import '../../../git/widgets/git_helpers.dart';
+import '../../../settings/controllers/settings_providers.dart';
 import '../../controllers/editor_controller.dart';
+import 'file_tree_rows.dart';
 
 /// Workspace file explorer drawer allowing navigation and CRUD on project files.
 class FileTreeDrawer extends ConsumerStatefulWidget {
@@ -317,60 +319,175 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
     }
   }
 
-  Widget _buildFileEntryItem(
-    FileEntry entry,
-    int depth,
-    Set<String> expandedDirs,
-  ) {
+  void _toggleHiddenFiles(bool currentlyHidden) {
+    final nextHidden = !currentlyHidden;
+    _controller.setHideDotfiles(nextHidden);
+    try {
+      ref.read(editorSettingsProvider.notifier).setHideDotfiles(nextHidden);
+    } catch (_) {
+      // Standalone widget tests may not mount settingsStoreProvider.
+    }
+  }
+
+  /// Paints subtle vertical guide lines for each visible indent level.
+  Widget _buildIndentGuides(
+    BuildContext context, {
+    required int visualDepth,
+    required double baseIndent,
+    required double stepWidth,
+  }) {
+    if (visualDepth <= 0) return const SizedBox.shrink();
+    final guideColor = Theme.of(context).colorScheme.outlineVariant.withValues(
+      alpha: 0.35,
+    );
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          for (var level = 0; level < visualDepth; level++)
+            Positioned(
+              left: baseIndent + level * stepWidth + 5,
+              top: 0,
+              bottom: 0,
+              child: Container(width: 1, color: guideColor),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Compact, inline label rendering intermediate compacted folder segments
+  /// slightly muted and the final segment emphasized.
+  Widget _buildRowLabel(
+    BuildContext context, {
+    required FileTreeRow row,
+    required bool isActive,
+  }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    // The project root is always expanded, the rest is the persisted session.
-    final isExpanded =
-        entry.path == widget.projectRoot || expandedDirs.contains(entry.path);
+    final baseStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: isActive ? colorScheme.primary : colorScheme.onSurface,
+      fontWeight: row.isDirectory
+          ? FontWeight.w600
+          : (isActive ? FontWeight.bold : FontWeight.normal),
+    );
 
-    if (entry.kind case FileEntryKind_Dir(:final children)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (row.segments.length <= 1) {
+      return Text(
+        row.entry.name,
+        style: baseStyle,
+        overflow: TextOverflow.ellipsis,
+        maxLines: 1,
+      );
+    }
+
+    final prefix = '${row.segments.sublist(0, row.segments.length - 1).join('/')}/';
+    final leaf = row.segments.last;
+    return Text.rich(
+      TextSpan(
         children: [
+          TextSpan(
+            text: prefix,
+            style: baseStyle?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+          TextSpan(text: leaf, style: baseStyle),
+        ],
+      ),
+      overflow: TextOverflow.ellipsis,
+      maxLines: 1,
+    );
+  }
+
+  Widget _buildTreeRow(FileTreeRow row) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final entry = row.entry;
+    const baseIndent = 10.0;
+    const indentStep = 10.0;
+    final rowIndent = baseIndent + row.visualDepth * indentStep;
+
+    if (row.isDirectory) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: _buildIndentGuides(
+              context,
+              visualDepth: row.visualDepth,
+              baseIndent: baseIndent,
+              stepWidth: indentStep,
+            ),
+          ),
           InkWell(
             onTap: () => _toggleDir(entry.path),
             onLongPress: () => _showContextMenu(entry),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: context.ui.treeRowMinHeight),
               child: Padding(
-                padding: EdgeInsets.only(
-                  left: 12.0 + depth * 14.0,
-                  right: 2.0,
-                ),
+                padding: EdgeInsets.only(left: rowIndent, right: 2.0),
                 child: Row(
                   children: [
-                    Icon(
-                      isExpanded
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.keyboard_arrow_right_rounded,
-                      size: context.ui.iconSize,
-                      color: colorScheme.onSurfaceVariant,
+                    SizedBox(
+                      width: context.ui.iconSize,
+                      height: context.ui.iconSize,
+                      child: row.isLoadingChildren
+                          ? const Padding(
+                              padding: EdgeInsets.all(3),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.8,
+                              ),
+                            )
+                          : Icon(
+                              row.isExpanded
+                                  ? Icons.keyboard_arrow_down_rounded
+                                  : Icons.keyboard_arrow_right_rounded,
+                              size: context.ui.iconSize,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                     ),
                     const SizedBox(width: 4),
                     FileTypeIcon(
                       entry.name,
                       isDirectory: true,
-                      isExpanded: isExpanded,
+                      isExpanded: row.isExpanded,
                       size: context.ui.iconSize - 1,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        entry.name,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
-                        overflow: TextOverflow.ellipsis,
+                      child: _buildRowLabel(
+                        context,
+                        row: row,
+                        isActive: false,
                       ),
                     ),
+                    if (row.isIndentClamped)
+                      Container(
+                        margin: const EdgeInsets.only(left: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'L${row.depth}',
+                          style: monoStyle(
+                            fontSize: 9,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     IconButton(
                       icon: Icon(Icons.more_vert, size: context.ui.iconSize - 1),
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                      padding: EdgeInsets.zero,
                       onPressed: () => _showContextMenu(entry),
                     ),
                   ],
@@ -378,68 +495,94 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
               ),
             ),
           ),
-          if (isExpanded)
-            ...children.map(
-              (child) => _buildFileEntryItem(child, depth + 1, expandedDirs),
-            ),
         ],
       );
-    } else {
-      final isCurrentActive = _controller.activeTab?.path == entry.path;
-      final String? gitBadge = _gitBadgeFor(entry.path);
+    }
 
-      return InkWell(
-        onTap: () {
-          switch (fileOpenActionFor(entry.path)) {
-            case FileOpenAction.external:
-              Scaffold.maybeOf(context)?.closeDrawer();
-              unawaited(_openWithSystemApp(entry.path));
-            case FileOpenAction.viewer:
-              Scaffold.maybeOf(context)?.closeDrawer();
-              ViewerRoute(path: entry.path).push(context);
-            case FileOpenAction.editor:
-              _controller.openFile(entry.path);
-              Navigator.maybePop(context);
-          }
-        },
-        onLongPress: () => _showContextMenu(entry),
-        child: Container(
-          color: isCurrentActive
-              ? colorScheme.primary.withValues(alpha: 0.12)
-              : Colors.transparent,
-          constraints: BoxConstraints(minHeight: context.ui.treeRowMinHeight),
-          padding: EdgeInsets.only(
-            left: 28.0 + depth * 14.0,
-            right: 2.0,
-          ),
-          child: Row(
-            children: [
-              FileTypeIcon(entry.name, size: context.ui.iconSize - 1),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  entry.name,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isCurrentActive
-                        ? colorScheme.primary
-                        : colorScheme.onSurface,
-                    fontWeight: isCurrentActive
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (gitBadge != null) _buildGitBadge(context, gitBadge),
-              IconButton(
-                icon: Icon(Icons.more_vert, size: context.ui.iconSize - 1),
-                onPressed: () => _showContextMenu(entry),
-              ),
-            ],
+    final isCurrentActive = _controller.activeTab?.path == entry.path;
+    final String? gitBadge = _gitBadgeFor(entry.path);
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: _buildIndentGuides(
+            context,
+            visualDepth: row.visualDepth,
+            baseIndent: baseIndent,
+            stepWidth: indentStep,
           ),
         ),
-      );
-    }
+        InkWell(
+          onTap: () {
+            switch (fileOpenActionFor(entry.path)) {
+              case FileOpenAction.external:
+                Scaffold.maybeOf(context)?.closeDrawer();
+                unawaited(_openWithSystemApp(entry.path));
+              case FileOpenAction.viewer:
+                Scaffold.maybeOf(context)?.closeDrawer();
+                ViewerRoute(path: entry.path).push(context);
+              case FileOpenAction.editor:
+                _controller.openFile(entry.path);
+                Navigator.maybePop(context);
+            }
+          },
+          onLongPress: () => _showContextMenu(entry),
+          child: Container(
+            color: isCurrentActive
+                ? colorScheme.primary.withValues(alpha: 0.12)
+                : Colors.transparent,
+            constraints: BoxConstraints(minHeight: context.ui.treeRowMinHeight),
+            padding: EdgeInsets.only(
+              left: rowIndent + context.ui.iconSize + 4,
+              right: 2.0,
+            ),
+            child: Row(
+              children: [
+                FileTypeIcon(entry.name, size: context.ui.iconSize - 1),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildRowLabel(
+                    context,
+                    row: row,
+                    isActive: isCurrentActive,
+                  ),
+                ),
+                if (row.isIndentClamped)
+                  Container(
+                    margin: const EdgeInsets.only(right: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'L${row.depth}',
+                      style: monoStyle(
+                        fontSize: 9,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                if (gitBadge != null) _buildGitBadge(context, gitBadge),
+                IconButton(
+                  icon: Icon(Icons.more_vert, size: context.ui.iconSize - 1),
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _showContextMenu(entry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   /// The Git badge of [path], `null` when the file is unchanged.
@@ -847,9 +990,10 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
       child: SafeArea(
         child: Column(
           children: [
-            // Header
+            // Header (two-row explorer header so long project names stay
+            // readable alongside hidden-files, collapse-all, and CRUD icons).
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 6),
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
@@ -857,47 +1001,126 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
                   ),
                 ),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.folder_copy_rounded,
-                    color: context.semantics.pin,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      widget.projectName,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.folder_copy_rounded,
+                        color: context.semantics.pin,
+                        size: 20,
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          widget.projectName,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.refresh_rounded, size: 20),
-                    tooltip: 'Refresh Tree',
-                    onPressed: () => _controller.loadFileTree(),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.note_add_outlined, size: 20),
-                    tooltip: 'New File at Root',
-                    onPressed: () => _showCreateDialog(
-                      context: context,
-                      parentPath: widget.projectRoot,
-                      isDirectory: false,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.create_new_folder_outlined,
-                      size: 20,
-                    ),
-                    tooltip: 'New Folder at Root',
-                    onPressed: () => _showCreateDialog(
-                      context: context,
-                      parentPath: widget.projectRoot,
-                      isDirectory: true,
-                    ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          editorState.hideDotfiles
+                              ? 'FILES'
+                              : 'FILES · HIDDEN SHOWN',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: editorState.hideDotfiles
+                                ? colorScheme.onSurfaceVariant
+                                : colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                            fontSize: 10,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          editorState.hideDotfiles
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 18,
+                          color: editorState.hideDotfiles
+                              ? colorScheme.onSurfaceVariant
+                              : colorScheme.primary,
+                        ),
+                        tooltip: editorState.hideDotfiles
+                            ? 'Show hidden files'
+                            : 'Hide hidden files',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: () =>
+                            _toggleHiddenFiles(editorState.hideDotfiles),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.unfold_less_rounded, size: 18),
+                        tooltip: 'Collapse all folders',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _controller.collapseAllFolders(),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        tooltip: 'Refresh Tree',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _controller.loadFileTree(),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.note_add_outlined, size: 18),
+                        tooltip: 'New File at Root',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _showCreateDialog(
+                          context: context,
+                          parentPath: widget.projectRoot,
+                          isDirectory: false,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.create_new_folder_outlined,
+                          size: 18,
+                        ),
+                        tooltip: 'New Folder at Root',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _showCreateDialog(
+                          context: context,
+                          parentPath: widget.projectRoot,
+                          isDirectory: true,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -906,29 +1129,38 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
             // Git actions
             if (_isGitRepository) _buildGitSection(context),
 
-            // Explorer Tree View
+            // Explorer Tree View (flattened + virtualized for deep repos)
             Expanded(
               child: editorState.isLoadingTree
                   ? const Center(child: CircularProgressIndicator())
-                  : editorState.visibleFileTree.isEmpty
-                  ? Center(
-                      child: Text(
-                        'Empty Project Directory',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: editorState.visibleFileTree.length,
-                      itemBuilder: (context, index) {
-                        return _buildFileEntryItem(
-                          editorState.visibleFileTree[index],
-                          0,
-                          editorState.expandedFolders,
+                  : () {
+                      final rows = flattenFileTree(
+                        editorState.visibleFileTree,
+                        projectRoot: widget.projectRoot,
+                        expandedDirs: editorState.expandedFolders,
+                        loadingDirs: editorState.loadingDirectories,
+                      );
+                      if (rows.isEmpty) {
+                        return Center(
+                          child: Text(
+                            editorState.hideDotfiles &&
+                                    editorState.fileTree.isNotEmpty
+                                ? 'Only hidden files exist in this project'
+                                : 'Empty Project Directory',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
                         );
-                      },
-                    ),
+                      }
+                      return ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        itemCount: rows.length,
+                        itemBuilder: (context, index) =>
+                            _buildTreeRow(rows[index]),
+                      );
+                    }(),
             ),
           ],
         ),
