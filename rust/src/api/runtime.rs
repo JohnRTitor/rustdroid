@@ -69,6 +69,13 @@ pub fn runtime_paths() -> Option<AppRuntimePaths> {
     paths::paths().cloned()
 }
 
+/// The version of the Rust core, used as the app version source of truth.
+#[flutter_rust_bridge::frb(sync)]
+#[must_use]
+pub fn app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_owned()
+}
+
 /// The directory the on-device toolchain is installed into.
 ///
 /// It is `None` before the runtime paths are installed.

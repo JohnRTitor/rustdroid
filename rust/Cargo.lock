@@ -2686,7 +2686,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid-build"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "cargo_metadata",
@@ -2703,7 +2703,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid-git"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "git2",
@@ -2715,7 +2715,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid-lsp-client"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "bytes",
@@ -2734,7 +2734,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid-project"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "cargo_toml",
@@ -2753,7 +2753,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid-runtime"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "parking_lot",
  "serde",
@@ -2764,7 +2764,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid-search"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "grep-matcher",
  "grep-regex",
@@ -2781,7 +2781,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid-terminal"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "libc",
@@ -2799,7 +2799,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid-toolchain"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "backon",
@@ -2822,7 +2822,7 @@ dependencies = [
 
 [[package]]
 name = "rustdroid_core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "flutter_rust_bridge",

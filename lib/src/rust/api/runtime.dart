@@ -30,6 +30,9 @@ Future<void> initializeRuntimePaths({required AppRuntimePaths paths}) =>
 AppRuntimePaths? runtimePaths() =>
     RustLib.instance.api.crateApiRuntimeRuntimePaths();
 
+/// The version of the Rust core, used as the app version source of truth.
+String appVersion() => RustLib.instance.api.crateApiRuntimeAppVersion();
+
 /// The directory the on-device toolchain is installed into.
 ///
 /// It is `None` before the runtime paths are installed.

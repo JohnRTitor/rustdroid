@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui/ui.dart';
+import '../../../src/rust/api/runtime.dart' as runtime_api;
 import '../../toolchain/controllers/toolchain_controller.dart';
 import '../controllers/settings_providers.dart';
 import 'appearance_settings_page.dart';
@@ -206,7 +207,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               runSpacing: 4,
               children: [
                 Text(
-                  'RustDroid v1.0.0',
+                  'RustDroid v${runtime_api.appVersion()}',
                   style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
