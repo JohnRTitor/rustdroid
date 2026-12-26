@@ -593,7 +593,7 @@ class SystemUiApi {
   }
 }
 
-/// Opening a file with another app of the device.
+/// Opening or sharing a file with another app of the device.
 class ShareApi {
   /// Constructor for [ShareApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
@@ -625,6 +625,29 @@ class ShareApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Shares [path] through the Android share sheet (`ACTION_SEND`).
+  ///
+  /// The host copies the file into a shared cache directory and hands it to
+  /// the chooser as a read-only content URI. Only a file inside the projects,
+  /// exports, or import staging area is shared. A failure is reported as a
+  /// [PlatformException] with a readable message.
+  Future<void> shareFile(String path, String? subject) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.rustdroid.ShareApi.shareFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path, subject]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,

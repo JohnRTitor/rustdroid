@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../src/rust/api/build.dart' as build_api;
 import '../../../src/rust/api/editor.dart' as editor_api;
@@ -212,12 +212,15 @@ class _RunConfigDialogState extends State<RunConfigDialog> {
             projectRoot: widget.projectRoot,
             config: config,
           ));
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = 'The run configuration could not be saved: $error',
         );
+      }
     }
   }
 
@@ -238,12 +241,15 @@ class _RunConfigDialogState extends State<RunConfigDialog> {
         _autoSave = true;
         _error = null;
       });
-      if (mounted) Navigator.of(context).pop(false);
+      if (mounted) {
+        Navigator.of(context).pop(false);
+      }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = 'The run configuration could not be reset: $error',
         );
+      }
     }
   }
 
@@ -291,8 +297,9 @@ class _RunConfigDialogState extends State<RunConfigDialog> {
                               ),
                             ],
                             onChanged: (value) {
-                              if (value != null)
+                              if (value != null) {
                                 setState(() => _profile = value);
+                              }
                             },
                           ),
                         ),
@@ -318,8 +325,9 @@ class _RunConfigDialogState extends State<RunConfigDialog> {
                               ),
                             ],
                             onChanged: (value) {
-                              if (value != null)
+                              if (value != null) {
                                 setState(() => _launchMode = value);
+                              }
                             },
                           ),
                         ),

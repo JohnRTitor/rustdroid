@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 mixin _$ProjectsState implements DiagnosticableTreeMixin {
 
 /// Every project of the user.
- List<ProjectInfo> get projects;/// Whether a project operation is running.
+ List<rust_api.ProjectInfo> get projects;/// Whether a project operation is running.
  bool get isLoading;/// The error of the last operation, if it failed.
  String? get errorMessage;/// The local search query.
  String get searchQuery;/// The selected tab of the list.
@@ -63,7 +63,7 @@ abstract mixin class $ProjectsStateCopyWith<$Res>  {
   factory $ProjectsStateCopyWith(ProjectsState value, $Res Function(ProjectsState) _then) = _$ProjectsStateCopyWithImpl;
 @useResult
 $Res call({
- List<ProjectInfo> projects, bool isLoading, String? errorMessage, String searchQuery, ProjectFilter filter
+ List<rust_api.ProjectInfo> projects, bool isLoading, String? errorMessage, String searchQuery, ProjectFilter filter
 });
 
 
@@ -83,7 +83,7 @@ class _$ProjectsStateCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') @override $Res call({Object? projects = null,Object? isLoading = null,Object? errorMessage = freezed,Object? searchQuery = null,Object? filter = null,}) {
   return _then(ProjectsState(
 projects: null == projects ? _self.projects : projects // ignore: cast_nullable_to_non_nullable
-as List<ProjectInfo>,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
+as List<rust_api.ProjectInfo>,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
 as String,filter: null == filter ? _self.filter : filter // ignore: cast_nullable_to_non_nullable
@@ -172,7 +172,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<ProjectInfo> projects,  bool isLoading,  String? errorMessage,  String searchQuery,  ProjectFilter filter)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<rust_api.ProjectInfo> projects,  bool isLoading,  String? errorMessage,  String searchQuery,  ProjectFilter filter)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProjectsState() when $default != null:
 return $default(_that.projects,_that.isLoading,_that.errorMessage,_that.searchQuery,_that.filter);case _:
@@ -193,7 +193,7 @@ return $default(_that.projects,_that.isLoading,_that.errorMessage,_that.searchQu
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<ProjectInfo> projects,  bool isLoading,  String? errorMessage,  String searchQuery,  ProjectFilter filter)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<rust_api.ProjectInfo> projects,  bool isLoading,  String? errorMessage,  String searchQuery,  ProjectFilter filter)  $default,) {final _that = this;
 switch (_that) {
 case _ProjectsState():
 return $default(_that.projects,_that.isLoading,_that.errorMessage,_that.searchQuery,_that.filter);case _:
@@ -213,7 +213,7 @@ return $default(_that.projects,_that.isLoading,_that.errorMessage,_that.searchQu
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<ProjectInfo> projects,  bool isLoading,  String? errorMessage,  String searchQuery,  ProjectFilter filter)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<rust_api.ProjectInfo> projects,  bool isLoading,  String? errorMessage,  String searchQuery,  ProjectFilter filter)?  $default,) {final _that = this;
 switch (_that) {
 case _ProjectsState() when $default != null:
 return $default(_that.projects,_that.isLoading,_that.errorMessage,_that.searchQuery,_that.filter);case _:
@@ -228,13 +228,13 @@ return $default(_that.projects,_that.isLoading,_that.errorMessage,_that.searchQu
 
 
 class _ProjectsState extends ProjectsState with DiagnosticableTreeMixin {
-  const _ProjectsState({ List<ProjectInfo> projects = const <ProjectInfo>[], this.isLoading = false, this.errorMessage, this.searchQuery = '', this.filter = ProjectFilter.all}): _projects = projects,super._();
+  const _ProjectsState({ List<rust_api.ProjectInfo> projects = const <ProjectInfo>[], this.isLoading = false, this.errorMessage, this.searchQuery = '', this.filter = ProjectFilter.all}): _projects = projects,super._();
   
 
 /// Every project of the user.
- final  List<ProjectInfo> _projects;
+ final  List<rust_api.ProjectInfo> _projects;
 /// Every project of the user.
-@override@JsonKey() List<ProjectInfo> get projects {
+@override@JsonKey() List<rust_api.ProjectInfo> get projects {
   if (_projects is EqualUnmodifiableListView) return _projects;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_projects);
@@ -287,7 +287,7 @@ abstract mixin class _$ProjectsStateCopyWith<$Res> implements $ProjectsStateCopy
   factory _$ProjectsStateCopyWith(_ProjectsState value, $Res Function(_ProjectsState) _then) = __$ProjectsStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<ProjectInfo> projects, bool isLoading, String? errorMessage, String searchQuery, ProjectFilter filter
+ List<rust_api.ProjectInfo> projects, bool isLoading, String? errorMessage, String searchQuery, ProjectFilter filter
 });
 
 
@@ -307,7 +307,7 @@ class __$ProjectsStateCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? projects = null,Object? isLoading = null,Object? errorMessage = freezed,Object? searchQuery = null,Object? filter = null,}) {
   return _then(_ProjectsState(
 projects: null == projects ? _self._projects : projects // ignore: cast_nullable_to_non_nullable
-as List<ProjectInfo>,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
+as List<rust_api.ProjectInfo>,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
 as String,filter: null == filter ? _self.filter : filter // ignore: cast_nullable_to_non_nullable

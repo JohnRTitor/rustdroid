@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -220,7 +220,14 @@ void main() {
         'Autocomplete',
         'Hide Dotfiles',
       ]) {
-        await tester.tap(find.text(title));
+        final target = find.text(title);
+        await tester.scrollUntilVisible(
+          target,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(target);
         await tester.pumpAndSettle();
       }
 
@@ -419,7 +426,7 @@ void main() {
 
       // Hub summaries reflect the persisted values.
       expect(find.text('Nord · 20 pt'), findsOneWidget);
-      expect(find.text('5 of 7 on'), findsOneWidget);
+      expect(find.text('7 of 9 on'), findsOneWidget);
       expect(find.text('18 pt · Keys off'), findsOneWidget);
 
       await _openSection(tester, 'Appearance');

@@ -125,6 +125,15 @@ pub async fn install_toolchain_archive(
     .await?
 }
 
+/// Computes the SHA-256 digest of a local toolchain archive.
+///
+/// Used for offline/side-load imports when no trusted checksum manifest is
+/// available. The digest is computed from the local file contents.
+pub async fn hash_toolchain_archive(path: String) -> Result<String> {
+    let path = std::path::PathBuf::from(path);
+    tokio::task::spawn_blocking(move || rustdroid_toolchain::manager::sha256_file(&path)).await?
+}
+
 /// Downloads a toolchain archive and hashes it while it streams.
 ///
 /// Only `https` URLs of GitHub are requested and every redirect hop is

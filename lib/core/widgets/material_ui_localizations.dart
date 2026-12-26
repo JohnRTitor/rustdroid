@@ -1,19 +1,14 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:material_ui/material_ui.dart' as material_ui;
 
 import '../../l10n/app_localizations.dart';
 
 /// Provides the Material localizations of the `material_ui` package.
 ///
-/// code_forge 12 is built on the standalone `material_ui` package while the
-/// app uses the Material library of the Flutter SDK. Both define their own
-/// `MaterialLocalizations`, so the subtree of the editor needs both delegates:
-/// without the `material_ui` ones the selection toolbar of the editor fails,
-/// and without the SDK ones the Material widgets of the app that are built
-/// inside the editor (the find panel, for example) fail.
+/// code_forge 12 is built on the standalone `material_ui` package, so the
+/// editor subtree uses `material_ui` localization delegates.
 class MaterialUiLocalizations extends StatelessWidget {
-  /// Wraps [child] with the `material_ui` and the SDK localizations.
+  /// Wraps [child] with the `material_ui` and app localizations.
   const MaterialUiLocalizations({super.key, required this.child});
 
   /// The subtree that is localized.
@@ -30,8 +25,6 @@ class MaterialUiLocalizations extends StatelessWidget {
     final List<LocalizationsDelegate<dynamic>> candidates =
         <LocalizationsDelegate<dynamic>>[
           ...material_ui.GlobalMaterialLocalizations.delegates,
-          GlobalMaterialLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
           AppLocalizations.delegate,
         ];
     for (final LocalizationsDelegate<dynamic> delegate in candidates) {

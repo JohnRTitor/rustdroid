@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Flat hairline-bordered card that inserts subtle dividers between [children].
 class AppGroupedCard extends StatelessWidget {

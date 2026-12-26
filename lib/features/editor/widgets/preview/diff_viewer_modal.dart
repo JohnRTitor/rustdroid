@@ -1,5 +1,5 @@
 import 'package:code_forge/code_forge.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -408,6 +408,16 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
   bool _showRawPatch = false;
   bool _showHunksView = false;
   bool _hunkBusy = false;
+  bool _collapseUnchanged = true;
+  final Set<int> _expandedGaps = <int>{};
+  List<String>? _cachedUnifiedLines;
+  String? _cachedUnifiedText;
+  List<_DiffDisplayRow>? _cachedUnifiedRows;
+  String? _cachedUnifiedRowsKey;
+  List<String>? _cachedPatchLines;
+  String? _cachedPatchText;
+  List<_DiffDisplayRow>? _cachedPatchRows;
+  String? _cachedPatchRowsKey;
 
   /// The 0-based line indices of the changed lines, in document order.
   List<int> _changeLines = const <int>[];
@@ -525,7 +535,7 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
   }
 
   /// Collects the navigation lines and the counters of [parsed].
-  void _collectChanges(parsed) {
+  void _collectChanges(dynamic parsed) {
     final Set<int> lines = <int>{};
     int added = 0;
     for (final (int start, int end) in parsed.addedRanges as List<(int, int)>) {
@@ -550,9 +560,24 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
   void _jumpChange(int delta) {
     final CodeForgeController? controller = _unifiedController;
     if (controller == null || _changeLines.isEmpty) return;
-    _changeIndex = (_changeIndex + delta).clamp(0, _changeLines.length - 1);
+    final next = (_changeIndex + delta).clamp(0, _changeLines.length - 1);
+    // Collapsed unified mode renders a plain ListView (not CodeForge), so
+    // expand to the rich view before scrolling to the change.
+    if (_collapseUnchanged && _isUnified && !_showRawPatch && !_showHunksView) {
+      setState(() {
+        _collapseUnchanged = false;
+        _changeIndex = next;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        try {
+          controller.scrollToLine(_changeLines[next]);
+        } catch (_) {}
+      });
+      return;
+    }
+    setState(() => _changeIndex = next);
     try {
-      controller.scrollToLine(_changeLines[_changeIndex]);
+      controller.scrollToLine(_changeLines[next]);
     } catch (_) {
       // The editor is not mounted yet: the jump is best effort.
     }
@@ -688,6 +713,22 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                   label: Text(_isUnified ? 'Split View' : 'Unified View'),
                   onPressed: _toggleUnified,
                 ),
+              if (!_showHunksView)
+                TextButton.icon(
+                  icon: Icon(
+                    _collapseUnchanged
+                        ? Icons.unfold_more_rounded
+                        : Icons.unfold_less_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _collapseUnchanged ? 'Show context' : 'Collapse context',
+                  ),
+                  onPressed: () => setState(() {
+                    _collapseUnchanged = !_collapseUnchanged;
+                    _expandedGaps.clear();
+                  }),
+                ),
               if (widget.onStage != null)
                 TextButton.icon(
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
@@ -732,6 +773,20 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                         : Icons.view_agenda_rounded,
                   ),
                   onPressed: _toggleUnified,
+                ),
+              if (!_showHunksView)
+                IconButton(
+                  tooltip:
+                      _collapseUnchanged ? 'Show full context' : 'Collapse unchanged context',
+                  icon: Icon(
+                    _collapseUnchanged
+                        ? Icons.unfold_more_rounded
+                        : Icons.unfold_less_rounded,
+                  ),
+                  onPressed: () => setState(() {
+                    _collapseUnchanged = !_collapseUnchanged;
+                    _expandedGaps.clear();
+                  }),
                 ),
               if (widget.onStage != null)
                 IconButton(
@@ -967,6 +1022,9 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
   }
 
   Widget _buildUnifiedView(BuildContext context) {
+    if (_collapseUnchanged && _changeLines.isNotEmpty && _unifiedController != null) {
+      return _buildCollapsedUnifiedText(context);
+    }
     final languageMode = EditorLanguages.getLanguageMode(
       filename: widget.filename,
       language: 'rust',
@@ -990,6 +1048,119 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
         codeForgeStyling: CodeForgeStyling(
           textStyle: monoStyle(fontSize: widget.fontSize),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCollapsedUnifiedText(BuildContext context) {
+    final text = _unifiedController!.text;
+    if (_cachedUnifiedText != text) {
+      _cachedUnifiedText = text;
+      _cachedUnifiedLines = text.split('\n');
+      _cachedUnifiedRows = null;
+      _cachedUnifiedRowsKey = null;
+    }
+    final lines = _cachedUnifiedLines!;
+    final semantics = context.semantics;
+    final colorScheme = Theme.of(context).colorScheme;
+    final key = '${identityHashCode(_cachedUnifiedLines)}:${_changeLines.join(',')}:${_collapseUnchanged ? 1 : 0}:${(_expandedGaps.toList()..sort()).join(',')}';
+    final changeSet = _changeLines.toSet();
+    if (_cachedUnifiedRowsKey != key || _cachedUnifiedRows == null) {
+      final displayRows = <_DiffDisplayRow>[];
+      if (_collapseUnchanged && lines.isNotEmpty && changeSet.isNotEmpty) {
+        final keep = List<bool>.filled(lines.length, false);
+        for (final idx in changeSet) {
+          if (idx < 0 || idx >= lines.length) continue;
+          final start = (idx - 3).clamp(0, lines.length - 1);
+          final end = (idx + 3).clamp(0, lines.length - 1);
+          for (var j = start; j <= end; j++) {
+            keep[j] = true;
+          }
+        }
+        var i = 0;
+        var gapId = 0;
+        while (i < lines.length) {
+          if (keep[i]) {
+            displayRows.add(_DiffDisplayRow.line(i, lines[i]));
+            i++;
+            continue;
+          }
+          final start = i;
+          while (i < lines.length && !keep[i]) {
+            i++;
+          }
+          final count = i - start;
+          final id = gapId++;
+          if (_expandedGaps.contains(id) || count <= 7) {
+            for (var j = start; j < i; j++) {
+              displayRows.add(_DiffDisplayRow.line(j, lines[j]));
+            }
+          } else {
+            displayRows.add(_DiffDisplayRow.gap(id, count, start, i - 1));
+          }
+        }
+      } else {
+        for (var i = 0; i < lines.length; i++) {
+          displayRows.add(_DiffDisplayRow.line(i, lines[i]));
+        }
+      }
+      _cachedUnifiedRows = displayRows;
+      _cachedUnifiedRowsKey = key;
+    }
+    final displayRows = _cachedUnifiedRows!;
+
+    return Container(
+      color: EditorThemes.getBackgroundColor(widget.themeName),
+      width: double.infinity,
+      height: double.infinity,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: displayRows.length,
+        itemBuilder: (context, index) {
+          final row = displayRows[index];
+          if (row.isGap) {
+            return InkWell(
+              onTap: () => setState(() => _expandedGaps.add(row.gapId!)),
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: colorScheme.outlineVariant),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.unfold_more_rounded,
+                        size: 16, color: colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Show ${row.gapCount} unchanged lines',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          final lineIndex = row.lineIndex ?? -1;
+          final isChanged = changeSet.contains(lineIndex);
+          return Container(
+            color: isChanged ? semantics.info.withValues(alpha: 0.12) : null,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            child: Text(
+              row.text ?? '',
+              style: monoStyle(
+                fontSize: widget.fontSize,
+                color: isChanged ? semantics.info : colorScheme.onSurface,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1098,61 +1269,195 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
     );
   }
 
+  List<_DiffDisplayRow> _collapsedRows(
+    List<String> lines,
+    bool Function(String line) isInteresting, {
+    int context = 3,
+  }) {
+    if (!_collapseUnchanged || lines.isEmpty) {
+      return <_DiffDisplayRow>[
+        for (var i = 0; i < lines.length; i++)
+          _DiffDisplayRow.line(i, lines[i]),
+      ];
+    }
+    final keep = List<bool>.filled(lines.length, false);
+    for (var i = 0; i < lines.length; i++) {
+      if (!isInteresting(lines[i])) continue;
+      final start = (i - context).clamp(0, lines.length - 1);
+      final end = (i + context).clamp(0, lines.length - 1);
+      for (var j = start; j <= end; j++) {
+        keep[j] = true;
+      }
+    }
+    // If nothing is interesting, keep everything (small/unknown diff).
+    if (!keep.any((v) => v)) {
+      return <_DiffDisplayRow>[
+        for (var i = 0; i < lines.length; i++)
+          _DiffDisplayRow.line(i, lines[i]),
+      ];
+    }
+
+    final rows = <_DiffDisplayRow>[];
+    var i = 0;
+    var gapId = 0;
+    while (i < lines.length) {
+      if (keep[i]) {
+        rows.add(_DiffDisplayRow.line(i, lines[i]));
+        i++;
+        continue;
+      }
+      final start = i;
+      while (i < lines.length && !keep[i]) {
+        i++;
+      }
+      final count = i - start;
+      final id = gapId++;
+      if (_expandedGaps.contains(id) || count <= (context * 2 + 1)) {
+        for (var j = start; j < i; j++) {
+          rows.add(_DiffDisplayRow.line(j, lines[j]));
+        }
+      } else {
+        rows.add(_DiffDisplayRow.gap(id, count, start, i - 1));
+      }
+    }
+    return rows;
+  }
+
   Widget _buildPatchView(BuildContext context, String patch) {
-    final lines = patch.split('\n');
+    if (_cachedPatchText != patch) {
+      _cachedPatchText = patch;
+      _cachedPatchLines = patch.split('\n');
+      _cachedPatchRows = null;
+      _cachedPatchRowsKey = null;
+    }
+    final lines = _cachedPatchLines!;
     final colorScheme = Theme.of(context).colorScheme;
     final semantics = context.semantics;
+
+    if (lines.isEmpty || patch.trim().isEmpty) {
+      return Container(
+        color: colorScheme.surfaceContainerLowest,
+        width: double.infinity,
+        height: double.infinity,
+        child: Center(
+          child: Text(
+            'No changes detected in working tree.',
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
+          ),
+        ),
+      );
+    }
+
+    final key = '${identityHashCode(_cachedPatchLines)}:${_collapseUnchanged ? 1 : 0}:${(_expandedGaps.toList()..sort()).join(',')}';
+    if (_cachedPatchRowsKey != key || _cachedPatchRows == null) {
+      _cachedPatchRows = _collapsedRows(
+        lines,
+        (line) =>
+            (line.startsWith('+') && !line.startsWith('+++')) ||
+            (line.startsWith('-') && !line.startsWith('---')) ||
+            line.startsWith('@@') ||
+            line.startsWith('diff --git'),
+      );
+      _cachedPatchRowsKey = key;
+    }
+    final rows = _cachedPatchRows!;
 
     return Container(
       color: colorScheme.surfaceContainerLowest,
       width: double.infinity,
       height: double.infinity,
-      child: lines.isEmpty || patch.trim().isEmpty
-          ? Center(
-              child: Text(
-                'No changes detected in working tree.',
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: lines.length,
-              itemBuilder: (context, index) {
-                final line = lines[index];
-                Color textColor = colorScheme.onSurface;
-                Color? bgColor;
-
-                if (line.startsWith('+') && !line.startsWith('+++')) {
-                  textColor = semantics.added;
-                  bgColor = semantics.added.withValues(alpha: 0.12);
-                } else if (line.startsWith('-') && !line.startsWith('---')) {
-                  textColor = semantics.deleted;
-                  bgColor = semantics.deleted.withValues(alpha: 0.12);
-                } else if (line.startsWith('@@')) {
-                  textColor = semantics.info;
-                  bgColor = semantics.info.withValues(alpha: 0.1);
-                } else if (line.startsWith('diff --git') ||
-                    line.startsWith('index ')) {
-                  textColor = semantics.purple;
-                }
-
-                return Container(
-                  color: bgColor,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
-                  ),
-                  child: Text(
-                    line,
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                      color: textColor,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: rows.length,
+        itemBuilder: (context, index) {
+          final row = rows[index];
+          if (row.isGap) {
+            return InkWell(
+              onTap: () => setState(() => _expandedGaps.add(row.gapId!)),
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: colorScheme.outlineVariant),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.unfold_more_rounded,
+                        size: 16, color: colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Show ${row.gapCount} unchanged lines',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                );
-              },
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final line = row.text ?? '';
+          Color textColor = colorScheme.onSurface;
+          Color? bgColor;
+
+          if (line.startsWith('+') && !line.startsWith('+++')) {
+            textColor = semantics.added;
+            bgColor = semantics.added.withValues(alpha: 0.12);
+          } else if (line.startsWith('-') && !line.startsWith('---')) {
+            textColor = semantics.deleted;
+            bgColor = semantics.deleted.withValues(alpha: 0.12);
+          } else if (line.startsWith('@@')) {
+            textColor = semantics.info;
+            bgColor = semantics.info.withValues(alpha: 0.1);
+          } else if (line.startsWith('diff --git') ||
+              line.startsWith('index ')) {
+            textColor = semantics.purple;
+          }
+
+          return Container(
+            color: bgColor,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            child: Text(
+              line,
+              style: TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 12,
+                color: textColor,
+              ),
             ),
+          );
+        },
+      ),
     );
   }
+}
+
+class _DiffDisplayRow {
+  const _DiffDisplayRow._({
+    required this.isGap,
+    this.lineIndex,
+    this.text,
+    this.gapId,
+    this.gapCount = 0,
+  });
+
+  factory _DiffDisplayRow.line(int index, String text) => _DiffDisplayRow._(
+        isGap: false,
+        lineIndex: index,
+        text: text,
+      );
+
+  factory _DiffDisplayRow.gap(int id, int count, int start, int end) =>
+      _DiffDisplayRow._(isGap: true, gapId: id, gapCount: count);
+
+  final bool isGap;
+  final int? lineIndex;
+  final String? text;
+  final int? gapId;
+  final int gapCount;
 }

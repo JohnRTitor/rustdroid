@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rustdroid/features/terminal/dialogs/ssh_connect_dialog.dart';
 import 'package:rustdroid/features/terminal/models/ssh_target.dart';

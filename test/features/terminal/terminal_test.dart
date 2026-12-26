@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rustdroid/app/providers.dart';
@@ -401,6 +401,88 @@ void main() {
       expect(container.read(provider).showExtraKeys, isTrue);
       expect(store.terminalFontSize, 13.0);
       expect(store.showExtraKeys, isTrue);
+    });
+  });
+
+  group('TerminalController rerun/shift', () {
+    test('SHIFT applies to - and / extra keys and clears', () async {
+      final api = FakeTerminalApi();
+      RustLib.initMock(api: api);
+      addTearDown(api.closeStreams);
+      addTearDown(RustLib.dispose);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final provider = terminalControllerProvider(
+        TerminalArgs(tabId: 90, target: LocalTerminalTarget(cwd: '/tmp')),
+      );
+      final controller = container.read(provider.notifier);
+      await controller.startSession();
+
+      controller.sendExtraKey('SHIFT');
+      expect(container.read(provider).isShiftActive, isTrue);
+      controller.sendExtraKey('-');
+      expect(container.read(provider).isShiftActive, isFalse);
+      expect(api.writes.last['data'], [95]); // '_'
+
+      controller.sendExtraKey('SHIFT');
+      controller.sendExtraKey('/');
+      expect(container.read(provider).isShiftActive, isFalse);
+      expect(api.writes.last['data'], [63]); // '?'
+    });
+
+    test('SHIFT clears on non-printable extra key', () async {
+      final api = FakeTerminalApi();
+      RustLib.initMock(api: api);
+      addTearDown(api.closeStreams);
+      addTearDown(RustLib.dispose);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final provider = terminalControllerProvider(
+        TerminalArgs(tabId: 91, target: LocalTerminalTarget(cwd: '/tmp')),
+      );
+      final controller = container.read(provider.notifier);
+      await controller.startSession();
+
+      controller.sendExtraKey('SHIFT');
+      expect(container.read(provider).isShiftActive, isTrue);
+      controller.sendExtraKey('RIGHT');
+      expect(container.read(provider).isShiftActive, isFalse);
+      expect(api.writes.last['data'], [0x1B, 0x5B, 0x43]);
+    });
+
+    test('rerunLastCommand restarts command tab and no-ops shell tab', () async {
+      final api = FakeTerminalApi();
+      RustLib.initMock(api: api);
+      addTearDown(api.closeStreams);
+      addTearDown(RustLib.dispose);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final cmdProvider = terminalControllerProvider(
+        TerminalArgs(
+          tabId: 92,
+          target: LocalTerminalTarget(cwd: '/tmp', command: 'echo hi'),
+        ),
+      );
+      final cmdController = container.read(cmdProvider.notifier);
+      await cmdController.startSession();
+      expect(api.spawnCalls.length, 1);
+      await cmdController.rerunLastCommand();
+      expect(api.spawnCalls.length, 2);
+      expect(api.spawnCalls.last['command'], 'echo hi');
+      expect(api.spawnCalls.last['cwd'], '/tmp');
+
+      final shellProvider = terminalControllerProvider(
+        TerminalArgs(tabId: 93, target: LocalTerminalTarget(cwd: '/tmp')),
+      );
+      final shellController = container.read(shellProvider.notifier);
+      await shellController.startSession();
+      final before = api.spawnCalls.length;
+      await shellController.rerunLastCommand();
+      expect(api.spawnCalls.length, before); // no restart without command
     });
   });
 }

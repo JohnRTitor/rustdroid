@@ -670,7 +670,7 @@ interface SystemUiApi {
   }
 }
 /**
- * Opening a file with another app of the device.
+ * Opening or sharing a file with another app of the device.
  *
  * Generated interface from Pigeon that represents a handler of messages from Flutter.
  */
@@ -684,6 +684,15 @@ interface ShareApi {
    * [PlatformException] with a readable message.
    */
   fun openWithSystemApp(path: String, callback: (Result<Unit>) -> Unit)
+  /**
+   * Shares [path] through the Android share sheet (`ACTION_SEND`).
+   *
+   * The host copies the file into a shared cache directory and hands it to
+   * the chooser as a read-only content URI. Only a file inside the projects,
+   * exports, or import staging area is shared. A failure is reported as a
+   * [PlatformException] with a readable message.
+   */
+  fun shareFile(path: String, subject: String?, callback: (Result<Unit>) -> Unit)
 
   companion object {
     /** The codec used by ShareApi. */
@@ -701,6 +710,26 @@ interface ShareApi {
             val args = message as List<Any?>
             val pathArg = args[0] as String
             api.openWithSystemApp(pathArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(HostApisPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(HostApisPigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.rustdroid.ShareApi.shareFile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pathArg = args[0] as String
+            val subjectArg = args[1] as String?
+            api.shareFile(pathArg, subjectArg) { result: Result<Unit> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(HostApisPigeonUtils.wrapError(error))

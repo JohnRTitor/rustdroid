@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -211,6 +211,40 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                     : null,
               ),
             );
+          case 'share':
+            final result = await _controller.shareZip(p);
+            if (!context.mounted) return;
+            if (result.path == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(result.shareError ?? 'Failed to export ZIP')),
+              );
+            } else if (result.shareError != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'ZIP saved to ${result.path}, but share failed: ${result.shareError}',
+                  ),
+                  action: SnackBarAction(
+                    label: 'Copy Path',
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: result.path!));
+                    },
+                  ),
+                ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Exported and shared ZIP: ${result.path}'),
+                  action: SnackBarAction(
+                    label: 'Copy Path',
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: result.path!));
+                    },
+                  ),
+                ),
+              );
+            }
           case 'delete':
             final confirm = await showDialog<bool>(
               context: context,
@@ -273,6 +307,16 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
               Icon(Icons.download_rounded, size: 17),
               SizedBox(width: 10),
               Text('Export ZIP'),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'share',
+          child: Row(
+            children: [
+              Icon(Icons.share_rounded, size: 17),
+              SizedBox(width: 10),
+              Text('Share Project'),
             ],
           ),
         ),

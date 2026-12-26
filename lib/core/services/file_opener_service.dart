@@ -40,4 +40,23 @@ class FileOpenerService {
       );
     }
   }
+
+  /// Shares [path] through the Android share sheet (`ACTION_SEND`).
+  ///
+  /// Throws a [FileOpenerException] when the file is missing, too large, when
+  /// no app can share it or when the platform channel is unavailable.
+  static Future<void> shareFile(String path, {String? subject}) async {
+    try {
+      await ShareApi().shareFile(path, subject);
+    } on PlatformException catch (error) {
+      final String? message = error.message?.trim();
+      throw FileOpenerException(
+        (message == null || message.isEmpty) ? error.code : message,
+      );
+    } on MissingPluginException {
+      throw const FileOpenerException(
+        'Sharing a file is not available on this platform.',
+      );
+    }
+  }
 }

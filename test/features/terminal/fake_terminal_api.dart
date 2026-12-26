@@ -25,6 +25,9 @@ class FakeTerminalApi implements RustLibApi {
   /// The arguments of every resize call, in order.
   final List<Map<String, int>> resizeCalls = <Map<String, int>>[];
 
+  /// The payload of every write call, in order.
+  final List<Map<String, Object?>> writes = <Map<String, Object?>>[];
+
   /// Error thrown by write/resize calls when set (simulates an ended session).
   Object? ioError;
 
@@ -113,6 +116,7 @@ class FakeTerminalApi implements RustLibApi {
   }) async {
     final error = ioError;
     if (error != null) throw error;
+    writes.add(<String, Object?>{'sessionId': sessionId, 'data': data});
   }
 
   @override

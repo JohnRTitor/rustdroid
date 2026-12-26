@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -147,7 +147,7 @@ class DiagnosticHoverPopover extends StatelessWidget {
                       MarkdownBody(
                         data: hoverInfo!.markdown,
                         selectable: true,
-                        styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+                        styleSheet: MarkdownStyleSheet(
                           p: theme.textTheme.bodySmall?.copyWith(height: 1.35),
                           code: monoStyle(
                             fontSize: 11.5,

@@ -17,9 +17,9 @@ mixin _$BuildState implements DiagnosticableTreeMixin {
 
 /// Whether a cargo command is running.
  bool get isBuilding;/// The result of the last finished command.
- BuildResult? get lastResult;/// The command that is running, if any.
- BuildCommand? get activeCommand;/// The profile the next command runs with.
- BuildProfile get profile;
+ build_api.BuildResult? get lastResult;/// The command that is running, if any.
+ build_api.BuildCommand? get activeCommand;/// The profile the next command runs with.
+ build_api.BuildProfile get profile;
 /// Create a copy of BuildState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -62,7 +62,7 @@ abstract mixin class $BuildStateCopyWith<$Res>  {
   factory $BuildStateCopyWith(BuildState value, $Res Function(BuildState) _then) = _$BuildStateCopyWithImpl;
 @useResult
 $Res call({
- bool isBuilding, BuildResult? lastResult, BuildCommand? activeCommand, BuildProfile profile
+ bool isBuilding, build_api.BuildResult? lastResult, build_api.BuildCommand? activeCommand, build_api.BuildProfile profile
 });
 
 
@@ -83,9 +83,9 @@ class _$BuildStateCopyWithImpl<$Res>
   return _then(BuildState(
 isBuilding: null == isBuilding ? _self.isBuilding : isBuilding // ignore: cast_nullable_to_non_nullable
 as bool,lastResult: freezed == lastResult ? _self.lastResult : lastResult // ignore: cast_nullable_to_non_nullable
-as BuildResult?,activeCommand: freezed == activeCommand ? _self.activeCommand : activeCommand // ignore: cast_nullable_to_non_nullable
-as BuildCommand?,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as BuildProfile,
+as build_api.BuildResult?,activeCommand: freezed == activeCommand ? _self.activeCommand : activeCommand // ignore: cast_nullable_to_non_nullable
+as build_api.BuildCommand?,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
+as build_api.BuildProfile,
   ));
 }
 
@@ -170,7 +170,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isBuilding,  BuildResult? lastResult,  BuildCommand? activeCommand,  BuildProfile profile)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isBuilding,  build_api.BuildResult? lastResult,  build_api.BuildCommand? activeCommand,  build_api.BuildProfile profile)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BuildState() when $default != null:
 return $default(_that.isBuilding,_that.lastResult,_that.activeCommand,_that.profile);case _:
@@ -191,7 +191,7 @@ return $default(_that.isBuilding,_that.lastResult,_that.activeCommand,_that.prof
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isBuilding,  BuildResult? lastResult,  BuildCommand? activeCommand,  BuildProfile profile)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isBuilding,  build_api.BuildResult? lastResult,  build_api.BuildCommand? activeCommand,  build_api.BuildProfile profile)  $default,) {final _that = this;
 switch (_that) {
 case _BuildState():
 return $default(_that.isBuilding,_that.lastResult,_that.activeCommand,_that.profile);case _:
@@ -211,7 +211,7 @@ return $default(_that.isBuilding,_that.lastResult,_that.activeCommand,_that.prof
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isBuilding,  BuildResult? lastResult,  BuildCommand? activeCommand,  BuildProfile profile)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isBuilding,  build_api.BuildResult? lastResult,  build_api.BuildCommand? activeCommand,  build_api.BuildProfile profile)?  $default,) {final _that = this;
 switch (_that) {
 case _BuildState() when $default != null:
 return $default(_that.isBuilding,_that.lastResult,_that.activeCommand,_that.profile);case _:
@@ -232,11 +232,11 @@ class _BuildState with DiagnosticableTreeMixin implements BuildState {
 /// Whether a cargo command is running.
 @override@JsonKey() final  bool isBuilding;
 /// The result of the last finished command.
-@override final  BuildResult? lastResult;
+@override final  build_api.BuildResult? lastResult;
 /// The command that is running, if any.
-@override final  BuildCommand? activeCommand;
+@override final  build_api.BuildCommand? activeCommand;
 /// The profile the next command runs with.
-@override@JsonKey() final  BuildProfile profile;
+@override@JsonKey() final  build_api.BuildProfile profile;
 
 /// Create a copy of BuildState
 /// with the given fields replaced by the non-null parameter values.
@@ -276,7 +276,7 @@ abstract mixin class _$BuildStateCopyWith<$Res> implements $BuildStateCopyWith<$
   factory _$BuildStateCopyWith(_BuildState value, $Res Function(_BuildState) _then) = __$BuildStateCopyWithImpl;
 @override @useResult
 $Res call({
- bool isBuilding, BuildResult? lastResult, BuildCommand? activeCommand, BuildProfile profile
+ bool isBuilding, build_api.BuildResult? lastResult, build_api.BuildCommand? activeCommand, build_api.BuildProfile profile
 });
 
 
@@ -297,9 +297,9 @@ class __$BuildStateCopyWithImpl<$Res>
   return _then(_BuildState(
 isBuilding: null == isBuilding ? _self.isBuilding : isBuilding // ignore: cast_nullable_to_non_nullable
 as bool,lastResult: freezed == lastResult ? _self.lastResult : lastResult // ignore: cast_nullable_to_non_nullable
-as BuildResult?,activeCommand: freezed == activeCommand ? _self.activeCommand : activeCommand // ignore: cast_nullable_to_non_nullable
-as BuildCommand?,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as BuildProfile,
+as build_api.BuildResult?,activeCommand: freezed == activeCommand ? _self.activeCommand : activeCommand // ignore: cast_nullable_to_non_nullable
+as build_api.BuildCommand?,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
+as build_api.BuildProfile,
   ));
 }
 

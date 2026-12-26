@@ -7,6 +7,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/services/app_logger.dart';
+import '../../../core/services/file_opener_service.dart';
 import '../../../core/services/path_service.dart';
 import '../../../src/rust/api/project.dart' as rust_api;
 import '../../../src/rust/api/project.dart';
@@ -311,6 +312,30 @@ class ProjectsController extends _$ProjectsController {
     } catch (e) {
       state = state.copyWith(errorMessage: e.toString());
       return null;
+    }
+  }
+
+  /// Exports [project] as ZIP then opens the Android share sheet.
+  ///
+  /// Returns the exported path and an optional share error. A non-null path
+  /// means the ZIP was created successfully even if sharing failed/canceled.
+  Future<({String? path, String? shareError})> shareZip(
+    ProjectInfo project,
+  ) async {
+    final savedPath = await exportZipToFile(project);
+    if (savedPath == null) {
+      return (path: null, shareError: state.errorMessage ?? 'Export failed');
+    }
+    try {
+      await FileOpenerService.shareFile(
+        savedPath,
+        subject: project.metadata.name,
+      );
+      return (path: savedPath, shareError: null);
+    } on FileOpenerException catch (e) {
+      return (path: savedPath, shareError: e.message);
+    } catch (e) {
+      return (path: savedPath, shareError: e.toString());
     }
   }
 

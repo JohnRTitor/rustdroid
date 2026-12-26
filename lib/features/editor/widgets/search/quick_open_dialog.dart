@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:characters/characters.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../core/theme/app_fonts.dart';

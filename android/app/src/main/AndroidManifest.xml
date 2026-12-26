@@ -50,6 +50,33 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/*"/>
                 <data android:mimeType="application/octet-stream"/>
+                <data android:mimeType="application/toml"/>
+                <data android:mimeType="application/x-toml"/>
+                <data android:mimeType="text/x-toml"/>
+                <data android:mimeType="text/rust"/>
+                <data android:mimeType="text/x-rust"/>
+            </intent-filter>
+            <!-- Rust-specific file extension associations (content/file URIs).
+                 pathPattern is case-sensitive and limited, so we include common
+                 depth variants and keep the generic text/* filter above. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:mimeType="*/*"/>
+                <data android:host="*"/>
+                <data android:pathPattern=".*\\.rs"/>
+                <data android:pathPattern=".*\\..*\\.rs"/>
+                <data android:pathPattern=".*\\..*\\..*\\.rs"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.rs"/>
+                <data android:pathPattern=".*\\.toml"/>
+                <data android:pathPattern=".*\\..*\\.toml"/>
+                <data android:pathPattern=".*\\..*\\..*\\.toml"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.toml"/>
+                <data android:pathPattern=".*Cargo.lock"/>
+                <data android:pathPattern=".*\\..*Cargo.lock"/>
+                <data android:pathPattern=".*\\..*\\..*Cargo.lock"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>

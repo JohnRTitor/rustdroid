@@ -447,6 +447,73 @@ class MainActivity : FlutterActivity(), ImportApi, RuntimeApi, ServiceApi, Share
     }
 
     /**
+     * Shares a file through the Android share sheet (ACTION_SEND).
+     *
+     * The file is copied into the shared cache directory first so another app
+     * can only read the granted content URI.
+     */
+    override fun shareFile(
+        path: String,
+        subject: String?,
+        callback: (Result<Unit>) -> Unit,
+    ) {
+        if (path.isBlank()) {
+            callback(
+                Result.failure(
+                    FlutterError(ERROR_FILE_MISSING, "The file path is missing.", null),
+                ),
+            )
+            return
+        }
+        copyExecutor.execute {
+            val prepared = try {
+                Result.success(prepareShare(path))
+            } catch (error: Throwable) {
+                Result.failure(error)
+            }
+            runOnUiThread {
+                val file = prepared.getOrNull()
+                if (file == null) {
+                    callback(Result.failure(prepared.exceptionOrNull()!!))
+                    return@runOnUiThread
+                }
+                val (uri, mimeType) = file
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = mimeType
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    if (!subject.isNullOrBlank()) {
+                        putExtra(Intent.EXTRA_SUBJECT, subject)
+                        putExtra(Intent.EXTRA_TITLE, subject)
+                    }
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    clipData = android.content.ClipData.newUri(
+                        contentResolver,
+                        subject ?: "Shared file",
+                        uri,
+                    )
+                }
+                try {
+                    startActivity(Intent.createChooser(intent, subject ?: "Share"))
+                    callback(Result.success(Unit))
+                } catch (error: ActivityNotFoundException) {
+                    callback(
+                        Result.failure(
+                            FlutterError(ERROR_NO_VIEWER, "No app can share this file.", null)
+                        )
+                    )
+                } catch (error: RuntimeException) {
+                    Log.w(TAG, "Share chooser failed for $path", error)
+                    callback(
+                        Result.failure(
+                            FlutterError(ERROR_SHARE_FAILED, "The file could not be shared.", null)
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    /**
      * Opens a file with another app through the Android chooser.
      *
      * The file can live anywhere in the private storage, so it is copied into
@@ -480,6 +547,13 @@ class MainActivity : FlutterActivity(), ImportApi, RuntimeApi, ServiceApi, Share
                     callback(
                         Result.failure(
                             FlutterError(ERROR_NO_VIEWER, "No app can open this file.", null)
+                        )
+                    )
+                } catch (error: RuntimeException) {
+                    Log.w(TAG, "Open-with chooser failed for $path", error)
+                    callback(
+                        Result.failure(
+                            FlutterError(ERROR_SHARE_FAILED, "The file could not be opened.", null)
                         )
                     )
                 }
@@ -554,7 +628,9 @@ class MainActivity : FlutterActivity(), ImportApi, RuntimeApi, ServiceApi, Share
     private fun isInsideShareRoots(file: File): Boolean {
         val roots = listOf(
             File(getDir("flutter", MODE_PRIVATE), "RustDroid/Projects"),
+            File(getDir("flutter", MODE_PRIVATE), "RustDroid/exports"),
             File("/storage/emulated/0/RustDroid/Projects"),
+            File("/storage/emulated/0/RustDroid/exports"),
             SafImportNames.stagingRoot(filesDir),
             SafImportNames.stagingRoot(cacheDir),
         )

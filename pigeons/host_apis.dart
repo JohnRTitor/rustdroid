@@ -122,7 +122,7 @@ abstract class SystemUiApi {
   NavigationBarInsets getNavigationBarInsets();
 }
 
-/// Opening a file with another app of the device.
+/// Opening or sharing a file with another app of the device.
 @HostApi()
 abstract class ShareApi {
   /// Opens [path] with the app the user chooses.
@@ -133,4 +133,13 @@ abstract class ShareApi {
   /// [PlatformException] with a readable message.
   @asyncCallback
   void openWithSystemApp(String path);
+
+  /// Shares [path] through the Android share sheet (`ACTION_SEND`).
+  ///
+  /// The host copies the file into a shared cache directory and hands it to
+  /// the chooser as a read-only content URI. Only a file inside the projects,
+  /// exports, or import staging area is shared. A failure is reported as a
+  /// [PlatformException] with a readable message.
+  @asyncCallback
+  void shareFile(String path, String? subject);
 }

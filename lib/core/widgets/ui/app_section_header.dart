@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compact uppercase section header used across Settings, Home, and lists.
 class AppSectionHeader extends StatelessWidget {

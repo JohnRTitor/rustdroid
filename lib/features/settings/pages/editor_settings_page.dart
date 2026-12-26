@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/ui/ui.dart';
@@ -44,6 +44,12 @@ class EditorSettingsPage extends ConsumerWidget {
                 onChanged: notifier.setBracketMatching,
               ),
               AppSwitchRow(
+                title: 'Active Line Highlight',
+                subtitle: 'Highlight the line the cursor is on',
+                value: settings.activeLine,
+                onChanged: notifier.setActiveLine,
+              ),
+              AppSwitchRow(
                 title: 'Highlight Trailing Whitespace',
                 subtitle: 'Tint trailing spaces and tabs at line ends',
                 value: settings.highlightWhitespace,
@@ -60,6 +66,13 @@ class EditorSettingsPage extends ConsumerWidget {
           const AppSectionHeader('Productivity'),
           AppGroupedCard(
             children: [
+              AppSwitchRow(
+                title: 'Auto-close Brackets/Quotes',
+                subtitle:
+                    'Insert matching closing brackets and quotes while typing',
+                value: settings.autoCloseBrackets,
+                onChanged: notifier.setAutoCloseBrackets,
+              ),
               AppSwitchRow(
                 title: 'Autocomplete',
                 subtitle: 'Suggestions from rust-analyzer',

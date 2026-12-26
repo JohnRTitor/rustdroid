@@ -345,6 +345,8 @@ class EditorSettingsState {
     required this.wordWrap,
     required this.autocomplete,
     required this.hideDotfiles,
+    required this.activeLine,
+    required this.autoCloseBrackets,
   });
 
   final bool lineNumbers;
@@ -354,6 +356,8 @@ class EditorSettingsState {
   final bool wordWrap;
   final bool autocomplete;
   final bool hideDotfiles;
+  final bool activeLine;
+  final bool autoCloseBrackets;
 
   int get enabledCount => [
     lineNumbers,
@@ -363,6 +367,8 @@ class EditorSettingsState {
     autocomplete,
     hideDotfiles,
     wordWrap,
+    activeLine,
+    autoCloseBrackets,
   ].where((v) => v).length;
 
   EditorSettingsState copyWith({
@@ -373,6 +379,8 @@ class EditorSettingsState {
     bool? wordWrap,
     bool? autocomplete,
     bool? hideDotfiles,
+    bool? activeLine,
+    bool? autoCloseBrackets,
   }) => EditorSettingsState(
     lineNumbers: lineNumbers ?? this.lineNumbers,
     codeFolding: codeFolding ?? this.codeFolding,
@@ -381,6 +389,8 @@ class EditorSettingsState {
     wordWrap: wordWrap ?? this.wordWrap,
     autocomplete: autocomplete ?? this.autocomplete,
     hideDotfiles: hideDotfiles ?? this.hideDotfiles,
+    activeLine: activeLine ?? this.activeLine,
+    autoCloseBrackets: autoCloseBrackets ?? this.autoCloseBrackets,
   );
 }
 
@@ -397,6 +407,8 @@ class EditorSettings extends _$EditorSettings {
       wordWrap: store.wordWrap,
       autocomplete: store.autocomplete,
       hideDotfiles: store.hideDotfiles,
+      activeLine: store.activeLine,
+      autoCloseBrackets: store.autoCloseBrackets,
     );
   }
 
@@ -441,6 +453,16 @@ class EditorSettings extends _$EditorSettings {
   void setHideDotfiles(bool value) {
     state = state.copyWith(hideDotfiles: value);
     _persist((s) => s.setHideDotfiles(value));
+  }
+
+  void setActiveLine(bool value) {
+    state = state.copyWith(activeLine: value);
+    _persist((s) => s.setActiveLine(value));
+  }
+
+  void setAutoCloseBrackets(bool value) {
+    state = state.copyWith(autoCloseBrackets: value);
+    _persist((s) => s.setAutoCloseBrackets(value));
   }
 }
 

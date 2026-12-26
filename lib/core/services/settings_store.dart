@@ -148,6 +148,9 @@ class SettingsStore {
   /// The preference key of the "bracket matching" toggle.
   static const String bracketMatchingKey = SettingsKeys.bracketMatching;
 
+  /// The preference key of the "auto-close brackets and quotes" toggle.
+  static const String autoCloseBracketsKey = SettingsKeys.autoCloseBrackets;
+
   /// The preference key of the "autocomplete" toggle.
   static const String autocompleteKey = SettingsKeys.autocomplete;
 
@@ -220,6 +223,7 @@ class SettingsStore {
     highlightWhitespaceKey,
     activeLineKey,
     bracketMatchingKey,
+    autoCloseBracketsKey,
     autocompleteKey,
     hideDotfilesKey,
     wordWrapKey,
@@ -343,6 +347,9 @@ class SettingsStore {
   /// Whether matching brackets are highlighted on a fresh installation.
   static const bool defaultBracketMatching = true;
 
+  /// Whether brackets and quotes are auto-closed on a fresh installation.
+  static const bool defaultAutoCloseBrackets = true;
+
   /// Whether the editor suggests completions on a fresh installation.
   static const bool defaultAutocomplete = true;
 
@@ -438,6 +445,10 @@ class SettingsStore {
   /// Whether matching brackets are highlighted.
   bool get bracketMatching =>
       _readBool(bracketMatchingKey, defaultBracketMatching);
+
+  /// Whether brackets and quotes are auto-closed while typing.
+  bool get autoCloseBrackets =>
+      _readBool(autoCloseBracketsKey, defaultAutoCloseBrackets);
 
   /// Whether the editor suggests completions.
   bool get autocomplete => _readBool(autocompleteKey, defaultAutocomplete);
@@ -677,6 +688,10 @@ class SettingsStore {
   /// Stores whether matching brackets are highlighted.
   Future<void> setBracketMatching(bool value) =>
       _writeBool(bracketMatchingKey, value);
+
+  /// Stores whether brackets and quotes are auto-closed while typing.
+  Future<void> setAutoCloseBrackets(bool value) =>
+      _writeBool(autoCloseBracketsKey, value);
 
   /// Stores whether the editor suggests completions.
   Future<void> setAutocomplete(bool value) =>

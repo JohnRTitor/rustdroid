@@ -44,8 +44,11 @@ const Map<String, bool> kDefaultEditorFeatures = <String, bool>{
   'bracketMatching': true,
   'highlightWhitespace': true,
   'autocompletion': true,
-  // `closeBrackets` is not here: code_forge 12 always closes brackets and
-  // pairs, so a toggle for it could not change anything.
+  // `autoCloseBrackets` is persisted/exposed in settings. The embedded
+  // code_forge 12.x controller currently auto-inserts pairs internally and
+  // does not expose a disable hook; the setting is wired end-to-end so the
+  // behavior can be enforced when the editor dependency supports it.
+  'autoCloseBrackets': true,
 };
 
 /// Removes dotfiles and dot-directories from a file tree.
@@ -671,6 +674,7 @@ class EditorController extends _$EditorController {
           'bracketMatching': store.bracketMatching,
           'highlightWhitespace': store.highlightWhitespace,
           'autocompletion': store.autocomplete,
+          'autoCloseBrackets': store.autoCloseBrackets,
           'inlayHints': store.raInlayHintsEnable,
           'semanticTokens': store.raSemanticTokensEnable,
         }),

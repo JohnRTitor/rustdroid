@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rustdroid/core/theme/app_theme.dart';
@@ -9,7 +9,7 @@ import 'package:rustdroid/src/rust/api/project.dart';
 class _ControlledProjectsController extends ProjectsController {
   _ControlledProjectsController(this._projects);
 
-  List<ProjectInfo> _projects;
+  final List<ProjectInfo> _projects;
   int loadCalls = 0;
   ProjectInfo? lastPinned;
   ProjectInfo? lastArchived;

@@ -163,6 +163,9 @@ abstract class TerminalState with _$TerminalState {
 
     /// Whether the virtual ALT modifier is armed.
     @Default(false) bool isAltActive,
+
+    /// Whether the virtual SHIFT modifier is armed.
+    @Default(false) bool isShiftActive,
   }) = _TerminalState;
 
   /// The xterm color scheme of the active terminal theme.
@@ -479,6 +482,24 @@ class TerminalController extends _$TerminalController {
     await startSession();
   }
 
+  /// Re-runs the last command launched for this tab.
+  ///
+  /// "Last command" is the command configured on the tab's
+  /// [LocalTerminalTarget]. This is only meaningful for local command tabs
+  /// (build/run task tabs); plain shell and SSH tabs do not have a rerunnable
+  /// command.
+  Future<void> rerunLastCommand() async {
+    final target = args.target;
+    if (target is! LocalTerminalTarget || target.command == null) {
+      _terminal.write(
+        '\r\n\x1b[33m[No command to rerun for this tab.]\x1b[0m\r\n',
+      );
+      return;
+    }
+    _terminal.write('\r\n\x1b[34m[Re-running last command...]\x1b[0m\r\n');
+    await startSession();
+  }
+
   /// Kills a native PTY session, ignoring a session that is already gone.
   Future<void> _kill(int sessionId) async {
     try {
@@ -523,16 +544,51 @@ class TerminalController extends _$TerminalController {
       final charCode = output.codeUnitAt(0);
       final ctrlCode = _toCtrlCode(charCode);
       bytes = [ctrlCode, ...utf8.encode(output.substring(1))];
-      state = state.copyWith(isCtrlActive: false);
+      state = state.copyWith(isCtrlActive: false, isShiftActive: false);
     } else if (state.isAltActive && output.isNotEmpty) {
       // Prepend ESC (0x1B) for Alt modifier
       bytes = [0x1B, ...utf8.encode(output)];
-      state = state.copyWith(isAltActive: false);
+      state = state.copyWith(isAltActive: false, isShiftActive: false);
+    } else if (state.isShiftActive && output.isNotEmpty) {
+      final shifted = _applyShift(output);
+      bytes = utf8.encode(shifted);
+      state = state.copyWith(isShiftActive: false);
     } else {
       bytes = utf8.encode(output);
     }
 
     _write(sessionId, bytes);
+  }
+
+  String _applyShift(String input) {
+    if (input.isEmpty) return input;
+    final first = input.substring(0, 1);
+    final rest = input.substring(1);
+    const shiftMap = <String, String>{
+      '1': '!',
+      '2': '@',
+      '3': '#',
+      '4': r'$',
+      '5': '%',
+      '6': '^',
+      '7': '&',
+      '8': '*',
+      '9': '(',
+      '0': ')',
+      '-': '_',
+      '=': '+',
+      '[': '{',
+      ']': '}',
+      '\\': '|',
+      ';': ':',
+      "'": '"',
+      ',': '<',
+      '.': '>',
+      '/': '?',
+      '`': '~',
+    };
+    final mapped = shiftMap[first] ?? first.toUpperCase();
+    return '$mapped$rest';
   }
 
   /// Sends [data] to [sessionId], absorbing races with a session that just
@@ -569,9 +625,19 @@ class TerminalController extends _$TerminalController {
       state = state.copyWith(isAltActive: !state.isAltActive);
       return;
     }
+    if (key == 'SHIFT') {
+      state = state.copyWith(isShiftActive: !state.isShiftActive);
+      return;
+    }
 
     final sessionId = _sessionId;
     if (sessionId == null || !state.isRunning) return;
+
+    // Apply sticky SHIFT to printable extra keys, then clear it.
+    final bool shiftActive = state.isShiftActive;
+    if (shiftActive) {
+      state = state.copyWith(isShiftActive: false);
+    }
 
     List<int> bytes = [];
     switch (key) {
@@ -607,6 +673,11 @@ class TerminalController extends _$TerminalController {
         break;
       case 'DEL':
         bytes = [0x1B, 0x5B, 0x33, 0x7E]; // \x1b[3~
+        break;
+      case '-':
+      case '/':
+        final char = shiftActive ? _applyShift(key) : key;
+        bytes = utf8.encode(char);
         break;
     }
 

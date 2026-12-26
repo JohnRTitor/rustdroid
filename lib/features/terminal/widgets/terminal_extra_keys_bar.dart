@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,12 +19,15 @@ class TerminalExtraKeysBar extends ConsumerWidget {
     {'label': 'TAB', 'key': 'TAB'},
     {'label': 'CTRL', 'key': 'CTRL'},
     {'label': 'ALT', 'key': 'ALT'},
+    {'label': 'SHIFT', 'key': 'SHIFT'},
     {'label': '▲', 'key': 'UP'},
     {'label': '▼', 'key': 'DOWN'},
     {'label': '◀', 'key': 'LEFT'},
     {'label': '▶', 'key': 'RIGHT'},
     {'label': 'HOME', 'key': 'HOME'},
     {'label': 'END', 'key': 'END'},
+    {'label': '-', 'key': '-'},
+    {'label': '/', 'key': '/'},
     {'label': 'DEL', 'key': 'DEL'},
   ];
 
@@ -39,7 +42,8 @@ class TerminalExtraKeysBar extends ConsumerWidget {
     Widget buildKey(String label, String keyName, {bool expanded = false}) {
       final isModifierActive =
           (keyName == 'CTRL' && state.isCtrlActive) ||
-          (keyName == 'ALT' && state.isAltActive);
+          (keyName == 'ALT' && state.isAltActive) ||
+          (keyName == 'SHIFT' && state.isShiftActive);
       final keyWidget = Material(
         color: isModifierActive
             ? colorScheme.primary
@@ -109,7 +113,8 @@ class TerminalExtraKeysBar extends ConsumerWidget {
       );
     }
 
-    // Two-row full-width grid: all 11 keys visible with zero horizontal scroll.
+    // Two-row full-width grid plus a compact modifier/symbol row.
+    // Keeps existing key order usable while adding SHIFT, -, / for mobile.
     final row1 = <Widget>[
       buildKey('ESC', 'ESC', expanded: true),
       SizedBox(width: ui.keyGap),
@@ -118,6 +123,8 @@ class TerminalExtraKeysBar extends ConsumerWidget {
       buildKey('CTRL', 'CTRL', expanded: true),
       SizedBox(width: ui.keyGap),
       buildKey('ALT', 'ALT', expanded: true),
+      SizedBox(width: ui.keyGap),
+      buildKey('SHIFT', 'SHIFT', expanded: true),
       SizedBox(width: ui.keyGap),
       buildKey('HOME', 'HOME', expanded: true),
       SizedBox(width: ui.keyGap),
@@ -133,11 +140,17 @@ class TerminalExtraKeysBar extends ConsumerWidget {
       SizedBox(width: ui.keyGap),
       buildKey('▶', 'RIGHT', expanded: true),
     ];
-    final delKey = buildKey('DEL', 'DEL', expanded: true);
+    final delAndSymbols = <Widget>[
+      buildKey('-', '-', expanded: true),
+      SizedBox(width: ui.keyGap),
+      buildKey('/', '/', expanded: true),
+      SizedBox(width: ui.keyGap),
+      buildKey('DEL', 'DEL', expanded: true),
+    ];
 
     final row2 = ui.handedness.isLeft
-        ? <Widget>[...arrows, SizedBox(width: ui.keyGap * 1.5), delKey]
-        : <Widget>[delKey, SizedBox(width: ui.keyGap * 1.5), ...arrows];
+        ? <Widget>[...arrows, SizedBox(width: ui.keyGap * 1.5), ...delAndSymbols]
+        : <Widget>[...delAndSymbols, SizedBox(width: ui.keyGap * 1.5), ...arrows];
 
     final effectiveRowHeight = (rowHeight - 2).clamp(
       AppUiMetrics.minBarHeight,

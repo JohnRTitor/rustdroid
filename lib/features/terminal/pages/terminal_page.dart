@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xterm2/xterm.dart' as xterm;
@@ -220,6 +220,8 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
                   _pasteClipboard(terminal);
                 case 'sessions':
                   _showActiveSessions();
+                case 'rerun_command':
+                  ref.read(provider.notifier).rerunLastCommand();
                 case 'restart':
                   ref.read(provider.notifier).restartSession();
                 case 'stop':
@@ -287,6 +289,30 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
                 ),
               ),
               const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'rerun_command',
+                enabled:
+                    activeTab.args.target is LocalTerminalTarget &&
+                    (activeTab.args.target as LocalTerminalTarget).command !=
+                        null,
+                child: Row(
+                  children: [
+                    const Icon(Icons.repeat_rounded, size: 17),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        activeTab.args.target is LocalTerminalTarget &&
+                                (activeTab.args.target as LocalTerminalTarget)
+                                        .command !=
+                                    null
+                            ? 'Re-run last command'
+                            : 'Re-run last command (none)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const PopupMenuItem(
                 value: 'restart',
                 child: Row(

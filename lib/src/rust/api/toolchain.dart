@@ -55,6 +55,13 @@ Future<ToolchainInfo> installToolchainArchive({
   expectedSha256: expectedSha256,
 );
 
+/// Computes the SHA-256 digest of a local toolchain archive.
+///
+/// Used for offline/side-load imports when no trusted checksum manifest is
+/// available. The digest is computed from the local file contents.
+Future<String> hashToolchainArchive({required String path}) =>
+    RustLib.instance.api.crateApiToolchainHashToolchainArchive(path: path);
+
 /// Downloads a toolchain archive and hashes it while it streams.
 ///
 /// Only `https` URLs of GitHub are requested and every redirect hop is

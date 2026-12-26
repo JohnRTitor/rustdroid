@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -7,6 +9,7 @@ import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui/ui.dart';
 import '../../settings/controllers/settings_providers.dart';
+import '../../../src/rust/api/toolchain.dart' as toolchain_api;
 import '../controllers/toolchain_controller.dart';
 import '../models/toolchain_release.dart';
 
@@ -221,6 +224,141 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
     return result == true;
   }
 
+  Future<void> _importLocalArchive() async {
+    final pathController = TextEditingController();
+    final shaController = TextEditingController();
+    String componentId = kEssentialToolchainAssetIds.first;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final colorScheme = Theme.of(ctx).colorScheme;
+          return AlertDialog(
+            title: const Text('Import local toolchain archive'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Install a component from a local .zip/.tar.xz archive (offline side-load). If a .sha256 sidecar exists it will be used; otherwise the checksum is computed locally.',
+                    style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: pathController,
+                    decoration: const InputDecoration(
+                      labelText: 'Archive path',
+                      hintText: '/storage/.../rustc.tar.xz',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: componentId,
+                    decoration: const InputDecoration(
+                      labelText: 'Component',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final id in kEssentialToolchainAssetIds)
+                        DropdownMenuItem(value: id, child: Text(id)),
+                    ],
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setModalState(() => componentId = v);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: shaController,
+                    decoration: const InputDecoration(
+                      labelText: 'SHA-256 (optional: sidecar/computed)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Install'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final archivePath = pathController.text.trim();
+    if (archivePath.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Archive path is required.')),
+      );
+      return;
+    }
+
+    String? sha = shaController.text.trim().isEmpty ? null : shaController.text.trim();
+    if (sha == null) {
+      // Try sidecar checksum/manifest files next to the archive.
+      for (final candidate in <String>[
+        '$archivePath.sha256',
+        '$archivePath.sha256sum',
+      ]) {
+        final f = File(candidate);
+        if (await f.exists()) {
+          final raw = (await f.readAsString()).trim();
+          final token = raw.split(RegExp(r'\s+')).firstWhere((e) => e.isNotEmpty, orElse: () => '');
+          if (token.isNotEmpty) {
+            sha = token;
+            break;
+          }
+        }
+      }
+    }
+
+    if (sha == null || sha.isEmpty) {
+      // No sidecar/manifest checksum provided: compute locally for verification.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Computing archive checksum...')),
+        );
+      }
+      try {
+        sha = await toolchain_api.hashToolchainArchive(path: archivePath);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not compute checksum: $e')),
+        );
+        return;
+      }
+    }
+
+    final ok = await _controller.installLocalArchive(
+      archivePath: archivePath,
+      componentId: componentId,
+      expectedSha256: sha,
+      installDirectory: _installDirectory,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(ok ? 'Local archive installed.' : (_state.releaseError ?? 'Failed to install local archive.'))),
+    );
+  }
+
+  Future<void> _repairReleaseAsset(String assetId) async {
+    await _controller.repairComponent(assetId, installDirectory: _installDirectory);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Component marked for repair. Reinstall it to restore.')),
+    );
+  }
+
   Future<void> _showDownloadSettingsSheet() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -326,6 +464,11 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
       appBar: AppBar(
         title: const Text('Toolchain'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.folder_open_rounded, size: 20),
+            tooltip: 'Import local archive',
+            onPressed: _importLocalArchive,
+          ),
           IconButton(
             icon: const Icon(Icons.tune_rounded, size: 20),
             tooltip: 'Download Settings',
@@ -635,24 +778,58 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (isInstalled && !isDownloading)
-                  const AppStatusBadge(
-                    'Installed',
-                    tone: AppBadgeTone.success,
-                    icon: Icons.check_rounded,
-                  )
-                else
+                if (isDownloading)
                   FilledButton.tonal(
-                    onPressed: isDownloading
-                        ? null
-                        : () => _installReleaseAsset(asset),
+                    onPressed: null,
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 8,
                       ),
                     ),
-                    child: Text(hasUpdate ? 'Update' : 'Install'),
+                    child: const Text('Installing...'),
+                  )
+                else if (isInstalled)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AppStatusBadge(
+                        'Installed',
+                        tone: AppBadgeTone.success,
+                        icon: Icons.check_rounded,
+                      ),
+                      const SizedBox(width: 6),
+                      IconButton(
+                        tooltip: 'Repair / reinstall',
+                        icon: const Icon(Icons.build_circle_outlined, size: 20),
+                        onPressed: () async {
+                          await _repairReleaseAsset(asset.id);
+                          if (!mounted) return;
+                          await _installReleaseAsset(asset);
+                        },
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FilledButton.tonal(
+                        onPressed: () => _installReleaseAsset(asset),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                        ),
+                        child: Text(hasUpdate ? 'Update' : 'Install'),
+                      ),
+                      IconButton(
+                        tooltip: 'Repair (mark for reinstall)',
+                        icon: const Icon(Icons.build_outlined, size: 18),
+                        onPressed: () => _repairReleaseAsset(asset.id),
+                      ),
+                    ],
                   ),
               ],
             ),

@@ -317,7 +317,8 @@ mixin _$TerminalState implements DiagnosticableTreeMixin {
  bool get cursorBlink;/// The id of the active terminal color scheme.
  String get themeId;/// Whether the virtual CTRL modifier is armed.
  bool get isCtrlActive;/// Whether the virtual ALT modifier is armed.
- bool get isAltActive;
+ bool get isAltActive;/// Whether the virtual SHIFT modifier is armed.
+ bool get isShiftActive;
 /// Create a copy of TerminalState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -330,26 +331,26 @@ void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   final _this = this as TerminalState;
   properties
     ..add(DiagnosticsProperty('type', 'TerminalState'))
-    ..add(DiagnosticsProperty('sessionId', _this.sessionId))..add(DiagnosticsProperty('isRunning', _this.isRunning))..add(DiagnosticsProperty('fontSize', _this.fontSize))..add(DiagnosticsProperty('fontFamily', _this.fontFamily))..add(DiagnosticsProperty('showExtraKeys', _this.showExtraKeys))..add(DiagnosticsProperty('cursorBlink', _this.cursorBlink))..add(DiagnosticsProperty('themeId', _this.themeId))..add(DiagnosticsProperty('isCtrlActive', _this.isCtrlActive))..add(DiagnosticsProperty('isAltActive', _this.isAltActive));
+    ..add(DiagnosticsProperty('sessionId', _this.sessionId))..add(DiagnosticsProperty('isRunning', _this.isRunning))..add(DiagnosticsProperty('fontSize', _this.fontSize))..add(DiagnosticsProperty('fontFamily', _this.fontFamily))..add(DiagnosticsProperty('showExtraKeys', _this.showExtraKeys))..add(DiagnosticsProperty('cursorBlink', _this.cursorBlink))..add(DiagnosticsProperty('themeId', _this.themeId))..add(DiagnosticsProperty('isCtrlActive', _this.isCtrlActive))..add(DiagnosticsProperty('isAltActive', _this.isAltActive))..add(DiagnosticsProperty('isShiftActive', _this.isShiftActive));
 }
 
 @override
 bool operator ==(Object other) {
   final _this = this as TerminalState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TerminalState&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.isRunning, _this.isRunning) || other.isRunning == _this.isRunning)&&(identical(other.fontSize, _this.fontSize) || other.fontSize == _this.fontSize)&&(identical(other.fontFamily, _this.fontFamily) || other.fontFamily == _this.fontFamily)&&(identical(other.showExtraKeys, _this.showExtraKeys) || other.showExtraKeys == _this.showExtraKeys)&&(identical(other.cursorBlink, _this.cursorBlink) || other.cursorBlink == _this.cursorBlink)&&(identical(other.themeId, _this.themeId) || other.themeId == _this.themeId)&&(identical(other.isCtrlActive, _this.isCtrlActive) || other.isCtrlActive == _this.isCtrlActive)&&(identical(other.isAltActive, _this.isAltActive) || other.isAltActive == _this.isAltActive));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TerminalState&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.isRunning, _this.isRunning) || other.isRunning == _this.isRunning)&&(identical(other.fontSize, _this.fontSize) || other.fontSize == _this.fontSize)&&(identical(other.fontFamily, _this.fontFamily) || other.fontFamily == _this.fontFamily)&&(identical(other.showExtraKeys, _this.showExtraKeys) || other.showExtraKeys == _this.showExtraKeys)&&(identical(other.cursorBlink, _this.cursorBlink) || other.cursorBlink == _this.cursorBlink)&&(identical(other.themeId, _this.themeId) || other.themeId == _this.themeId)&&(identical(other.isCtrlActive, _this.isCtrlActive) || other.isCtrlActive == _this.isCtrlActive)&&(identical(other.isAltActive, _this.isAltActive) || other.isAltActive == _this.isAltActive)&&(identical(other.isShiftActive, _this.isShiftActive) || other.isShiftActive == _this.isShiftActive));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TerminalState;
-  return Object.hash(runtimeType,_this.sessionId,_this.isRunning,_this.fontSize,_this.fontFamily,_this.showExtraKeys,_this.cursorBlink,_this.themeId,_this.isCtrlActive,_this.isAltActive);
+  return Object.hash(runtimeType,_this.sessionId,_this.isRunning,_this.fontSize,_this.fontFamily,_this.showExtraKeys,_this.cursorBlink,_this.themeId,_this.isCtrlActive,_this.isAltActive,_this.isShiftActive);
 }
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as TerminalState;
-  return 'TerminalState(sessionId: ${_this.sessionId}, isRunning: ${_this.isRunning}, fontSize: ${_this.fontSize}, fontFamily: ${_this.fontFamily}, showExtraKeys: ${_this.showExtraKeys}, cursorBlink: ${_this.cursorBlink}, themeId: ${_this.themeId}, isCtrlActive: ${_this.isCtrlActive}, isAltActive: ${_this.isAltActive})';
+  return 'TerminalState(sessionId: ${_this.sessionId}, isRunning: ${_this.isRunning}, fontSize: ${_this.fontSize}, fontFamily: ${_this.fontFamily}, showExtraKeys: ${_this.showExtraKeys}, cursorBlink: ${_this.cursorBlink}, themeId: ${_this.themeId}, isCtrlActive: ${_this.isCtrlActive}, isAltActive: ${_this.isAltActive}, isShiftActive: ${_this.isShiftActive})';
 }
 
 
@@ -360,7 +361,7 @@ abstract mixin class $TerminalStateCopyWith<$Res>  {
   factory $TerminalStateCopyWith(TerminalState value, $Res Function(TerminalState) _then) = _$TerminalStateCopyWithImpl;
 @useResult
 $Res call({
- int? sessionId, bool isRunning, double fontSize, String fontFamily, bool showExtraKeys, bool cursorBlink, String themeId, bool isCtrlActive, bool isAltActive
+ int? sessionId, bool isRunning, double fontSize, String fontFamily, bool showExtraKeys, bool cursorBlink, String themeId, bool isCtrlActive, bool isAltActive, bool isShiftActive
 });
 
 
@@ -377,7 +378,7 @@ class _$TerminalStateCopyWithImpl<$Res>
 
 /// Create a copy of TerminalState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? sessionId = freezed,Object? isRunning = null,Object? fontSize = null,Object? fontFamily = null,Object? showExtraKeys = null,Object? cursorBlink = null,Object? themeId = null,Object? isCtrlActive = null,Object? isAltActive = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? sessionId = freezed,Object? isRunning = null,Object? fontSize = null,Object? fontFamily = null,Object? showExtraKeys = null,Object? cursorBlink = null,Object? themeId = null,Object? isCtrlActive = null,Object? isAltActive = null,Object? isShiftActive = null,}) {
   return _then(TerminalState(
 sessionId: freezed == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as int?,isRunning: null == isRunning ? _self.isRunning : isRunning // ignore: cast_nullable_to_non_nullable
@@ -388,6 +389,7 @@ as bool,cursorBlink: null == cursorBlink ? _self.cursorBlink : cursorBlink // ig
 as bool,themeId: null == themeId ? _self.themeId : themeId // ignore: cast_nullable_to_non_nullable
 as String,isCtrlActive: null == isCtrlActive ? _self.isCtrlActive : isCtrlActive // ignore: cast_nullable_to_non_nullable
 as bool,isAltActive: null == isAltActive ? _self.isAltActive : isAltActive // ignore: cast_nullable_to_non_nullable
+as bool,isShiftActive: null == isShiftActive ? _self.isShiftActive : isShiftActive // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -473,10 +475,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? sessionId,  bool isRunning,  double fontSize,  String fontFamily,  bool showExtraKeys,  bool cursorBlink,  String themeId,  bool isCtrlActive,  bool isAltActive)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? sessionId,  bool isRunning,  double fontSize,  String fontFamily,  bool showExtraKeys,  bool cursorBlink,  String themeId,  bool isCtrlActive,  bool isAltActive,  bool isShiftActive)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TerminalState() when $default != null:
-return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,_that.showExtraKeys,_that.cursorBlink,_that.themeId,_that.isCtrlActive,_that.isAltActive);case _:
+return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,_that.showExtraKeys,_that.cursorBlink,_that.themeId,_that.isCtrlActive,_that.isAltActive,_that.isShiftActive);case _:
   return orElse();
 
 }
@@ -494,10 +496,10 @@ return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? sessionId,  bool isRunning,  double fontSize,  String fontFamily,  bool showExtraKeys,  bool cursorBlink,  String themeId,  bool isCtrlActive,  bool isAltActive)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? sessionId,  bool isRunning,  double fontSize,  String fontFamily,  bool showExtraKeys,  bool cursorBlink,  String themeId,  bool isCtrlActive,  bool isAltActive,  bool isShiftActive)  $default,) {final _that = this;
 switch (_that) {
 case _TerminalState():
-return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,_that.showExtraKeys,_that.cursorBlink,_that.themeId,_that.isCtrlActive,_that.isAltActive);case _:
+return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,_that.showExtraKeys,_that.cursorBlink,_that.themeId,_that.isCtrlActive,_that.isAltActive,_that.isShiftActive);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -514,10 +516,10 @@ return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? sessionId,  bool isRunning,  double fontSize,  String fontFamily,  bool showExtraKeys,  bool cursorBlink,  String themeId,  bool isCtrlActive,  bool isAltActive)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? sessionId,  bool isRunning,  double fontSize,  String fontFamily,  bool showExtraKeys,  bool cursorBlink,  String themeId,  bool isCtrlActive,  bool isAltActive,  bool isShiftActive)?  $default,) {final _that = this;
 switch (_that) {
 case _TerminalState() when $default != null:
-return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,_that.showExtraKeys,_that.cursorBlink,_that.themeId,_that.isCtrlActive,_that.isAltActive);case _:
+return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,_that.showExtraKeys,_that.cursorBlink,_that.themeId,_that.isCtrlActive,_that.isAltActive,_that.isShiftActive);case _:
   return null;
 
 }
@@ -529,7 +531,7 @@ return $default(_that.sessionId,_that.isRunning,_that.fontSize,_that.fontFamily,
 
 
 class _TerminalState extends TerminalState with DiagnosticableTreeMixin {
-  const _TerminalState({this.sessionId, this.isRunning = false, this.fontSize = 13.0, this.fontFamily = kAppMonoFontFamily, this.showExtraKeys = true, this.cursorBlink = true, this.themeId = 'rustdroid_dark', this.isCtrlActive = false, this.isAltActive = false}): super._();
+  const _TerminalState({this.sessionId, this.isRunning = false, this.fontSize = 13.0, this.fontFamily = kAppMonoFontFamily, this.showExtraKeys = true, this.cursorBlink = true, this.themeId = 'rustdroid_dark', this.isCtrlActive = false, this.isAltActive = false, this.isShiftActive = false}): super._();
   
 
 /// The native PTY session, `null` while no session is running.
@@ -550,6 +552,8 @@ class _TerminalState extends TerminalState with DiagnosticableTreeMixin {
 @override@JsonKey() final  bool isCtrlActive;
 /// Whether the virtual ALT modifier is armed.
 @override@JsonKey() final  bool isAltActive;
+/// Whether the virtual SHIFT modifier is armed.
+@override@JsonKey() final  bool isShiftActive;
 
 /// Create a copy of TerminalState
 /// with the given fields replaced by the non-null parameter values.
@@ -562,23 +566,23 @@ _$TerminalStateCopyWith<_TerminalState> get copyWith => __$TerminalStateCopyWith
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     properties
     ..add(DiagnosticsProperty('type', 'TerminalState'))
-    ..add(DiagnosticsProperty('sessionId', sessionId))..add(DiagnosticsProperty('isRunning', isRunning))..add(DiagnosticsProperty('fontSize', fontSize))..add(DiagnosticsProperty('fontFamily', fontFamily))..add(DiagnosticsProperty('showExtraKeys', showExtraKeys))..add(DiagnosticsProperty('cursorBlink', cursorBlink))..add(DiagnosticsProperty('themeId', themeId))..add(DiagnosticsProperty('isCtrlActive', isCtrlActive))..add(DiagnosticsProperty('isAltActive', isAltActive));
+    ..add(DiagnosticsProperty('sessionId', sessionId))..add(DiagnosticsProperty('isRunning', isRunning))..add(DiagnosticsProperty('fontSize', fontSize))..add(DiagnosticsProperty('fontFamily', fontFamily))..add(DiagnosticsProperty('showExtraKeys', showExtraKeys))..add(DiagnosticsProperty('cursorBlink', cursorBlink))..add(DiagnosticsProperty('themeId', themeId))..add(DiagnosticsProperty('isCtrlActive', isCtrlActive))..add(DiagnosticsProperty('isAltActive', isAltActive))..add(DiagnosticsProperty('isShiftActive', isShiftActive));
 }
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TerminalState&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.isRunning, isRunning) || other.isRunning == isRunning)&&(identical(other.fontSize, fontSize) || other.fontSize == fontSize)&&(identical(other.fontFamily, fontFamily) || other.fontFamily == fontFamily)&&(identical(other.showExtraKeys, showExtraKeys) || other.showExtraKeys == showExtraKeys)&&(identical(other.cursorBlink, cursorBlink) || other.cursorBlink == cursorBlink)&&(identical(other.themeId, themeId) || other.themeId == themeId)&&(identical(other.isCtrlActive, isCtrlActive) || other.isCtrlActive == isCtrlActive)&&(identical(other.isAltActive, isAltActive) || other.isAltActive == isAltActive));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TerminalState&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.isRunning, isRunning) || other.isRunning == isRunning)&&(identical(other.fontSize, fontSize) || other.fontSize == fontSize)&&(identical(other.fontFamily, fontFamily) || other.fontFamily == fontFamily)&&(identical(other.showExtraKeys, showExtraKeys) || other.showExtraKeys == showExtraKeys)&&(identical(other.cursorBlink, cursorBlink) || other.cursorBlink == cursorBlink)&&(identical(other.themeId, themeId) || other.themeId == themeId)&&(identical(other.isCtrlActive, isCtrlActive) || other.isCtrlActive == isCtrlActive)&&(identical(other.isAltActive, isAltActive) || other.isAltActive == isAltActive)&&(identical(other.isShiftActive, isShiftActive) || other.isShiftActive == isShiftActive));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,sessionId,isRunning,fontSize,fontFamily,showExtraKeys,cursorBlink,themeId,isCtrlActive,isAltActive);
+    return Object.hash(runtimeType,sessionId,isRunning,fontSize,fontFamily,showExtraKeys,cursorBlink,themeId,isCtrlActive,isAltActive,isShiftActive);
 }
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-    return 'TerminalState(sessionId: $sessionId, isRunning: $isRunning, fontSize: $fontSize, fontFamily: $fontFamily, showExtraKeys: $showExtraKeys, cursorBlink: $cursorBlink, themeId: $themeId, isCtrlActive: $isCtrlActive, isAltActive: $isAltActive)';
+    return 'TerminalState(sessionId: $sessionId, isRunning: $isRunning, fontSize: $fontSize, fontFamily: $fontFamily, showExtraKeys: $showExtraKeys, cursorBlink: $cursorBlink, themeId: $themeId, isCtrlActive: $isCtrlActive, isAltActive: $isAltActive, isShiftActive: $isShiftActive)';
 }
 
 
@@ -589,7 +593,7 @@ abstract mixin class _$TerminalStateCopyWith<$Res> implements $TerminalStateCopy
   factory _$TerminalStateCopyWith(_TerminalState value, $Res Function(_TerminalState) _then) = __$TerminalStateCopyWithImpl;
 @override @useResult
 $Res call({
- int? sessionId, bool isRunning, double fontSize, String fontFamily, bool showExtraKeys, bool cursorBlink, String themeId, bool isCtrlActive, bool isAltActive
+ int? sessionId, bool isRunning, double fontSize, String fontFamily, bool showExtraKeys, bool cursorBlink, String themeId, bool isCtrlActive, bool isAltActive, bool isShiftActive
 });
 
 
@@ -606,7 +610,7 @@ class __$TerminalStateCopyWithImpl<$Res>
 
 /// Create a copy of TerminalState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? sessionId = freezed,Object? isRunning = null,Object? fontSize = null,Object? fontFamily = null,Object? showExtraKeys = null,Object? cursorBlink = null,Object? themeId = null,Object? isCtrlActive = null,Object? isAltActive = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? sessionId = freezed,Object? isRunning = null,Object? fontSize = null,Object? fontFamily = null,Object? showExtraKeys = null,Object? cursorBlink = null,Object? themeId = null,Object? isCtrlActive = null,Object? isAltActive = null,Object? isShiftActive = null,}) {
   return _then(_TerminalState(
 sessionId: freezed == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as int?,isRunning: null == isRunning ? _self.isRunning : isRunning // ignore: cast_nullable_to_non_nullable
@@ -617,6 +621,7 @@ as bool,cursorBlink: null == cursorBlink ? _self.cursorBlink : cursorBlink // ig
 as bool,themeId: null == themeId ? _self.themeId : themeId // ignore: cast_nullable_to_non_nullable
 as String,isCtrlActive: null == isCtrlActive ? _self.isCtrlActive : isCtrlActive // ignore: cast_nullable_to_non_nullable
 as bool,isAltActive: null == isAltActive ? _self.isAltActive : isAltActive // ignore: cast_nullable_to_non_nullable
+as bool,isShiftActive: null == isShiftActive ? _self.isShiftActive : isShiftActive // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

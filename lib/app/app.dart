@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/platform/host_apis.g.dart';
 import '../core/services/app_logger.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/material_ui_localizations.dart';
 import '../features/projects/services/saf_picker.dart';
 import '../features/settings/controllers/settings_providers.dart';
 import '../l10n/app_localizations.dart';
@@ -80,7 +81,7 @@ class _RustdroidAppState extends ConsumerState<RustdroidApp> {
       routerConfig: router,
       onGenerateTitle: (BuildContext context) =>
           AppLocalizations.of(context).appTitle,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: MaterialUiLocalizations.delegates,
       supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       theme: AppThemes.buildTheme(palette, uiMetrics: uiMetrics),

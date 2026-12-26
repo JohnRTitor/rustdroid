@@ -48,7 +48,7 @@ class EditorLanguages {
     if (cached != null) return cached;
     final dynamic existing = base.contains;
     final List<dynamic> contains = <dynamic>[
-      if (existing is List) ...existing else if (existing != null) existing,
+      if (existing is List) ...existing else ?existing,
       _trailingWhitespaceMode,
     ];
     final Mode wrapped = base.copyWith(Mode(contains: contains));

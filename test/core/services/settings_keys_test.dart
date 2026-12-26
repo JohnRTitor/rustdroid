@@ -27,6 +27,7 @@ void main() {
     SettingsKeys.highlightWhitespace,
     SettingsKeys.activeLine,
     SettingsKeys.bracketMatching,
+    SettingsKeys.autoCloseBrackets,
     SettingsKeys.autocomplete,
     SettingsKeys.hideDotfiles,
     SettingsKeys.wordWrap,

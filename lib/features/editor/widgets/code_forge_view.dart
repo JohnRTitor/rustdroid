@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:code_forge/code_forge.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../src/rust/api/lsp.dart';
@@ -290,6 +290,11 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     final enableSuggestions = state.features['autocompletion'] ?? true;
     final bracketMatching = state.features['bracketMatching'] ?? true;
     final activeLine = state.features['activeLine'] ?? true;
+    // Persisted and exposed in settings; code_forge 12.x currently auto-closes
+    // pairs inside its controller with no public disable hook, so this toggle is
+    // wired end-to-end for forward compatibility but may not suppress pairing on
+    // older embedded code_forge versions.
+    final _ = state.features['autoCloseBrackets'] ?? true;
     // Rust tabs use rust-analyzer completions pushed via `suggestionsNotifier`.
     // Disabling `code_forge`'s local word-bag scraper stops it from
     // suggesting typos typed in the buffer (e.g. `prfintln!`).

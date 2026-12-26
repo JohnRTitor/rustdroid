@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -46,6 +46,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       context,
       rootNavigator: true,
     ).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  String _appVersionLabel() {
+    try {
+      return 'RustDroid v${runtime_api.appVersion()}';
+    } on StateError {
+      // The Rust bridge is unavailable in widget tests that only exercise UI.
+      return 'RustDroid';
+    }
   }
 
   /// One-line summary of the toolchain for the hub row.
@@ -140,7 +149,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               AppNavRow(
                 icon: Icons.code_rounded,
                 title: 'Editor',
-                value: '$editorCount of 7 on',
+                value: '$editorCount of 9 on',
                 onTap: () => _push(const EditorSettingsPage()),
               ),
               AppNavRow(
@@ -207,7 +216,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               runSpacing: 4,
               children: [
                 Text(
-                  'RustDroid v${runtime_api.appVersion()}',
+                  _appVersionLabel(),
                   style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,

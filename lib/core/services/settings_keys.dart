@@ -64,6 +64,10 @@ abstract final class SettingsKeys {
   /// The key of the "bracket matching" toggle.
   static const String bracketMatching = 'rustdroid.settings.bracket_matching';
 
+  /// The key of the "auto-close brackets and quotes" toggle.
+  static const String autoCloseBrackets =
+      'rustdroid.settings.auto_close_brackets';
+
   /// The key of the "autocomplete" toggle.
   static const String autocomplete = 'rustdroid.settings.autocomplete';
 

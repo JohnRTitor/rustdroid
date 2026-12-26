@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,6 +43,7 @@ import '../../build/controllers/build_controller.dart';
 import '../../build/widgets/streaming_build_sheet.dart';
 import '../../git/controllers/git_controller.dart';
 import '../../git/dialogs/git_status_sheet.dart';
+import '../../settings/controllers/settings_providers.dart';
 import '../../settings/pages/layout_settings_page.dart';
 import '../../toolchain/controllers/toolchain_controller.dart';
 import '../../toolchain/dialogs/toolchain_dialog.dart';
@@ -618,6 +619,7 @@ class EditorPage extends ConsumerStatefulWidget {
 
     // The run configuration decides whether the dirty files are saved first.
     if (runConfig.autoSaveBeforeRun) await controller.saveAllFiles();
+    if (!context.mounted) return;
 
     final BuildProfile profile = runConfig.profile;
     final BuildResult? result = await StreamingBuildSheet.show(
@@ -1388,6 +1390,13 @@ class _EditorPageState extends ConsumerState<EditorPage> {
             }
           },
         );
+        // Apply editor setting toggles live to open sessions.
+        ref.listen(editorSettingsProvider, (previous, next) {
+          if (previous == next) return;
+          try {
+            _controller.applyPersistedFeatures(ref.read(settingsStoreProvider));
+          } catch (_) {}
+        });
         final (cargoAvailable, analyzerAvailable) = ref.watch(
           toolchainControllerProvider.select(
             (s) => (s.cargoAvailable, s.rustAnalyzerAvailable),

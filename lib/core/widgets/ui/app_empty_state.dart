@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Consistent empty state placeholder used across pages and sheets.
 class AppEmptyState extends StatelessWidget {

@@ -260,7 +260,7 @@ final class EditorSettingsProvider
   }
 }
 
-String _$editorSettingsHash() => r'f2cc2a4e264ad55a91befd254a1e78744ced319e';
+String _$editorSettingsHash() => r'15dab6de3ac1d64029d9a1c07f109ce94e7462cb';
 
 abstract class _$EditorSettings extends $Notifier<EditorSettingsState> {
   EditorSettingsState build();

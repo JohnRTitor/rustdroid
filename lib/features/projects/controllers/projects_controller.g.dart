@@ -45,7 +45,7 @@ final class ProjectsControllerProvider
 }
 
 String _$projectsControllerHash() =>
-    r'4a92bf6db8b17531626549e18dd01076fddf5635';
+    r'7e21fb3bcec477a760bc1d87ba6e1a01dcd63583';
 
 /// Controller of the projects of the user.
 

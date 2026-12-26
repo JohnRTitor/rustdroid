@@ -1110,6 +1110,156 @@ class ToolchainController extends _$ToolchainController {
     return p.join(base, subdirectory);
   }
 
+  /// Imports and installs a local toolchain archive (offline/side-load).
+  ///
+  /// [componentId] must be a known component id (e.g. rustc/cargo/rust_analyzer).
+  /// [expectedSha256] should come from a trusted sidecar/manifest when available.
+  Future<bool> installLocalArchive({
+    required String archivePath,
+    required String componentId,
+    String? expectedSha256,
+    String? installDirectory,
+  }) async {
+    if (_isDisposed) return false;
+    if (_inFlightInstalls.containsKey(componentId)) {
+      return false;
+    }
+    final completer = Completer<bool>();
+    _inFlightInstalls[componentId] = completer.future;
+
+    try {
+      final file = File(archivePath);
+      if (!await file.exists()) {
+        state = state.copyWith(releaseError: 'Archive not found: $archivePath');
+        if (!completer.isCompleted) completer.complete(false);
+        return false;
+      }
+
+      final target = ToolchainReleaseAsset(
+        id: componentId,
+        name: p.basename(archivePath),
+        fileName: p.basename(archivePath),
+        downloadUrl: Uri.file(archivePath).toString(),
+        sha256: expectedSha256 ?? '',
+        sizeBytes: await file.length(),
+        description: 'Local import',
+        requires: const <String>[],
+      );
+
+      state = state.copyWith(
+        releaseError: null,
+        activeReleaseDownloads: <String>{...state.activeReleaseDownloads, componentId},
+        releaseProgress: <String, double>{...state.releaseProgress, componentId: 0.0},
+        releaseStatus: <String, String>{
+          ...state.releaseStatus,
+          componentId: 'Installing local archive...',
+        },
+      );
+
+      final info = await _extractLock.synchronized(() async {
+        final resolvedDir = await _resolveInstallDirectory(installDirectory, target.installPath);
+        _reportProgress(target, progress: 0.4, status: 'Verifying and extracting...');
+        final info = await installToolchainArchive(
+          archivePath: archivePath,
+          targetDir: resolvedDir,
+          expectedSha256: expectedSha256,
+        );
+
+        final installDir = await _resolveInstallDirectory(installDirectory, null);
+        final manifest = await _installStore.loadManifest(installDir);
+        _manifestComponents = Map<String, InstalledComponentRecord>.from(manifest.components);
+        _manifestReleaseTag = manifest.lastReleaseTag;
+        _manifestComponents[componentId] = InstalledComponentRecord(
+          id: componentId,
+          fileName: p.basename(archivePath),
+          sha256: expectedSha256?.trim().toLowerCase(),
+          releaseTag: _manifestReleaseTag ?? 'local-import',
+          installedAt: DateTime.now().toUtc(),
+        );
+        await _installStore.saveManifest(
+          installDir,
+          InstalledToolchainManifest(
+            lastReleaseTag: _manifestReleaseTag,
+            components: _manifestComponents,
+          ),
+        );
+        return info;
+      });
+
+      if (_isDisposed) {
+        if (!completer.isCompleted) completer.complete(false);
+        return false;
+      }
+      final nextActive = Set<String>.from(state.activeReleaseDownloads)..remove(componentId);
+      final nextInstalled = Set<String>.from(state.installedReleaseAssets)..add(componentId);
+      final nextUpdates = Set<String>.from(state.updateAvailableAssets)..remove(componentId);
+      state = state.copyWith(
+        toolchainInfo: info,
+        activeReleaseDownloads: nextActive,
+        installedReleaseAssets: nextInstalled,
+        updateAvailableAssets: nextUpdates,
+        installedComponents: Map<String, InstalledComponentRecord>.from(_manifestComponents),
+        releaseProgress: <String, double>{...state.releaseProgress, componentId: 1.0},
+        releaseStatus: <String, String>{...state.releaseStatus, componentId: 'Installed (local import)'},
+      );
+      await loadToolchainInfo(customPath: installDirectory);
+      if (!completer.isCompleted) completer.complete(true);
+      return true;
+    } catch (error) {
+      if (_isDisposed) {
+        if (!completer.isCompleted) completer.complete(false);
+        return false;
+      }
+      final nextActive = Set<String>.from(state.activeReleaseDownloads)..remove(componentId);
+      state = state.copyWith(
+        activeReleaseDownloads: nextActive,
+        releaseStatus: <String, String>{
+          ...state.releaseStatus,
+          componentId: 'Failed: $error',
+        },
+        releaseError: _describeReleaseFailure(error, 'install', p.basename(archivePath)),
+      );
+      if (!completer.isCompleted) completer.complete(false);
+      return false;
+    } finally {
+      _inFlightInstalls.remove(componentId);
+    }
+  }
+
+  /// Marks a component as needing repair/reinstall without deleting unrelated
+  /// user data or other toolchain components.
+  Future<void> repairComponent(String assetId, {String? installDirectory}) async {
+    if (_isDisposed) return;
+    await _extractLock.synchronized(() async {
+      final installDir = await _resolveInstallDirectory(installDirectory, null);
+      final manifest = await _installStore.loadManifest(installDir);
+      _manifestComponents = Map<String, InstalledComponentRecord>.from(manifest.components)..remove(assetId);
+      _manifestReleaseTag = manifest.lastReleaseTag;
+      await _installStore.saveManifest(
+        installDir,
+        InstalledToolchainManifest(
+          lastReleaseTag: _manifestReleaseTag,
+          components: _manifestComponents,
+        ),
+      );
+    });
+
+    if (_isDisposed) return;
+    final nextInstalled = Set<String>.from(state.installedReleaseAssets)..remove(assetId);
+    final nextUpdates = Set<String>.from(state.updateAvailableAssets)..remove(assetId);
+    state = state.copyWith(
+      installedReleaseAssets: nextInstalled,
+      updateAvailableAssets: nextUpdates,
+      installedComponents: Map<String, InstalledComponentRecord>.from(_manifestComponents),
+      releaseProgress: <String, double>{...state.releaseProgress, assetId: 0.0},
+      releaseStatus: <String, String>{
+        ...state.releaseStatus,
+        assetId: 'Marked for repair. Reinstall to restore this component.',
+      },
+    );
+    await loadToolchainInfo(customPath: installDirectory);
+  }
+
   bool _isUnsafeInstallPath(String installPath) {
     if (p.isAbsolute(installPath) || p.windows.isAbsolute(installPath)) {
       return true;
