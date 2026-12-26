@@ -10,10 +10,10 @@
 
 use crate::api::{
     build::{
-        _BuildCommand, _BuildEvent, _BuildOutcome, _BuildProfile, _BuildResult, _CargoProject,
-        _CargoTarget, _CargoTargetKind, _CompilerLevel, _CompilerMessage, BuildCommand, BuildEvent,
-        BuildOutcome, BuildProfile, BuildResult, CargoProject, CargoTarget, CargoTargetKind,
-        CompilerLevel, CompilerMessage,
+        _BuildCommand, _BuildEvent, _BuildOutcome, _BuildPhase, _BuildProfile, _BuildResult,
+        _CargoProject, _CargoTarget, _CargoTargetKind, _CompilerLevel, _CompilerMessage,
+        BuildCommand, BuildEvent, BuildOutcome, BuildPhase, BuildProfile, BuildResult,
+        CargoProject, CargoTarget, CargoTargetKind, CompilerLevel, CompilerMessage,
     },
     git::{
         _GitBranch, _GitChangeKind, _GitCommitDetail, _GitCommitFileStat, _GitCommitInfo,
@@ -50,10 +50,10 @@ use crate::api::{
     settings::{
         _AdvancedSettings, _AppearanceSettings, _CustomTheme, _EditorSettings, _GitSettings,
         _IdeSettings, _LayoutSettings, _RustAnalyzerSettings, _RustCargoSettings, _SettingsPatch,
-        _SshProfile, _SshSettings, _StorageSettings, _TerminalSettings, AdvancedSettings,
-        AppearanceSettings, CustomTheme, EditorSettings, GitSettings, IdeSettings, LayoutSettings,
-        RustAnalyzerSettings, RustCargoSettings, SettingsPatch, SshProfile, SshSettings,
-        StorageSettings, TerminalSettings,
+        _SshProfile, _SshSettings, _StorageSettings, _TerminalCwdPreset, _TerminalSettings,
+        AdvancedSettings, AppearanceSettings, CustomTheme, EditorSettings, GitSettings,
+        IdeSettings, LayoutSettings, RustAnalyzerSettings, RustCargoSettings, SettingsPatch,
+        SshProfile, SshSettings, StorageSettings, TerminalCwdPreset, TerminalSettings,
     },
     terminal::{_TerminalEvent, _TerminalSessionInfo, TerminalEvent, TerminalSessionInfo},
     toolchain::{
@@ -194,11 +194,19 @@ fn settings_mirrors_cover_every_field() {
         hide_dotfiles,
         auto_save_before_run,
     });
+    check_struct_mirror!(TerminalCwdPreset, _TerminalCwdPreset, {
+        id,
+        label,
+        path,
+    });
     check_struct_mirror!(TerminalSettings, _TerminalSettings, {
         theme_id,
         font_size,
         show_extra_keys,
         cursor_blink,
+        show_path_strip,
+        default_cwd,
+        cwd_presets,
     });
     check_struct_mirror!(GitSettings, _GitSettings, {
         author_name,
@@ -225,6 +233,7 @@ fn settings_mirrors_cover_every_field() {
         toolchain_install_dir,
         use_github_token_for_releases,
         max_concurrent_downloads,
+        keep_downloaded_archives,
     });
     check_struct_mirror!(CustomTheme, _CustomTheme, {
         id,
@@ -335,6 +344,9 @@ fn settings_mirrors_cover_every_field() {
         terminal_font_size,
         show_extra_keys,
         cursor_blink,
+        show_path_strip,
+        terminal_default_cwd,
+        terminal_cwd_presets,
         git_author_name,
         git_author_email,
         use_external_projects_root,
@@ -344,6 +356,7 @@ fn settings_mirrors_cover_every_field() {
         toolchain_install_dir,
         use_github_token_for_releases,
         max_concurrent_downloads,
+        keep_downloaded_archives,
         rustflags,
         cargo_jobs,
         cargo_offline,
@@ -815,6 +828,7 @@ fn search_mirrors_cover_every_field() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn build_mirrors_cover_every_field() {
     check_enum_mirror!(BuildCommand, _BuildCommand, {
         Check,
@@ -852,15 +866,45 @@ fn build_mirrors_cover_every_field() {
         messages,
         raw_output,
     });
+    check_enum_mirror!(BuildPhase, _BuildPhase, {
+        Checking,
+        ResolvingDependencies,
+        Downloading,
+        Compiling,
+        Linking,
+        Running,
+        TestsPassed,
+        Succeeded,
+        Failed,
+        Cancelled,
+    });
     let _: fn(BuildEvent) -> _BuildEvent = |value| match value {
         BuildEvent::Output { line } => _BuildEvent::Output { line },
         BuildEvent::Diagnostic { message } => _BuildEvent::Diagnostic { message },
+        BuildEvent::Phase {
+            phase,
+            detail,
+            passed_count,
+        } => _BuildEvent::Phase {
+            phase,
+            detail,
+            passed_count,
+        },
         BuildEvent::ToolMissing { tool, message } => _BuildEvent::ToolMissing { tool, message },
         BuildEvent::Finished { outcome } => _BuildEvent::Finished { outcome },
     };
     let _: fn(_BuildEvent) -> BuildEvent = |mirror| match mirror {
         _BuildEvent::Output { line } => BuildEvent::Output { line },
         _BuildEvent::Diagnostic { message } => BuildEvent::Diagnostic { message },
+        _BuildEvent::Phase {
+            phase,
+            detail,
+            passed_count,
+        } => BuildEvent::Phase {
+            phase,
+            detail,
+            passed_count,
+        },
         _BuildEvent::ToolMissing { tool, message } => BuildEvent::ToolMissing { tool, message },
         _BuildEvent::Finished { outcome } => BuildEvent::Finished { outcome },
     };

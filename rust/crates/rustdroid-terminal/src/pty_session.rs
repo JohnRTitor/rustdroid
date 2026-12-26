@@ -899,7 +899,7 @@ fn is_bash_shell(display_path: &str) -> bool {
 
 /// RustDroid-managed bash startup script contents.
 ///
-/// Sources the user's `~/.bashrc` first (if present), neutralizes BusyBox
+/// Sources the user's `~/.bashrc` first (if present), neutralizes `BusyBox`
 /// `ls`/`grep` `--color=auto` aliases that fail with `invalid option -- -`,
 /// and sets a clean prompt without `username@hostname`.
 const RUSTDROID_BASHRC_CONTENTS: &str = r#"# Managed by RustDroid — safe interactive defaults
