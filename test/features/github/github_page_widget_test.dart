@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:rustdroid/core/services/secret_store.dart';
 import 'package:rustdroid/core/theme/app_theme.dart';
 import 'package:rustdroid/features/github/dialogs/github_device_login_dialog.dart';
 import 'package:rustdroid/features/github/pages/github_page.dart';
 import 'package:rustdroid/features/github/services/github_device_flow.dart';
+
+import '../../helpers/fake_app_http_client.dart';
 
 void main() {
   setUp(() {
@@ -24,9 +24,9 @@ void main() {
     testWidgets('displays user code and resolves with access token', (
       tester,
     ) async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.path == '/login/device/code') {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode({
               'device_code': 'dev-1',
               'user_code': 'RUST-2026',
@@ -37,7 +37,7 @@ void main() {
             200,
           );
         }
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode({'access_token': 'ghu_mocked_token'}),
           200,
         );

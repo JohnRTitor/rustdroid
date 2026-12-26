@@ -7,10 +7,12 @@ import 'package:rustdroid/app/providers.dart';
 import 'package:rustdroid/core/services/settings_backend.dart';
 import 'package:rustdroid/core/services/settings_store.dart';
 import 'package:rustdroid/core/theme/app_theme.dart';
+import 'package:rustdroid/core/theme/app_ui_metrics.dart';
 import 'package:rustdroid/features/terminal/controllers/terminal_controller.dart';
 import 'package:rustdroid/features/terminal/controllers/terminal_workspace_controller.dart';
 import 'package:rustdroid/features/terminal/dialogs/terminal_cwd_sheet.dart';
 import 'package:rustdroid/features/terminal/pages/terminal_page.dart';
+import 'package:rustdroid/features/terminal/widgets/terminal_bottom_bar.dart';
 import 'package:rustdroid/features/terminal/widgets/terminal_command_bar.dart';
 import 'package:rustdroid/src/rust/api/terminal.dart';
 import 'package:rustdroid/src/rust/frb_generated.dart';
@@ -260,5 +262,46 @@ void main() {
         expect(jumpedTo, '/tmp/myapp');
       },
     );
+
+    for (final layout in TerminalKeysLayout.values) {
+      testWidgets(
+        'command input bar uses two-row height in ${layout.name} mode',
+        (tester) async {
+          final metrics = AppUiMetrics.fromSettings(terminalKeysLayout: layout);
+          final args = TerminalArgs(
+            tabId: 120 + layout.index,
+            target: LocalTerminalTarget(cwd: '/dummy/project'),
+          );
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                theme: AppThemes.buildTheme(
+                  AppThemes.githubDark,
+                  uiMetrics: metrics,
+                ),
+                home: Scaffold(
+                  body: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: TerminalBottomBar(
+                      args: args,
+                      showCommandInput: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final effectiveRow = (metrics.terminalBarRowHeight - 2).clamp(
+            AppUiMetrics.minBarHeight,
+            AppUiMetrics.maxBarHeight,
+          );
+          final expectedHeight = (effectiveRow * 2) + metrics.keyGap + 11;
+          final barSize = tester.getSize(find.byType(TerminalBottomBar));
+          expect(barSize.height, closeTo(expectedHeight, 0.5));
+        },
+      );
+    }
   });
 }

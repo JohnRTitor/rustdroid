@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+
+import '../../helpers/fake_app_http_client.dart';
 import 'package:path/path.dart' as p;
 import 'package:rustdroid/app/providers.dart';
 import 'package:rustdroid/core/services/settings_backend.dart';
@@ -201,7 +201,7 @@ List<Map<String, dynamic>> _diamondManifestEntries() {
 /// assets themselves.
 ///
 /// The requested URLs are recorded in [requests] when it is given.
-MockClient _releaseClient({
+FakeAppHttpClient _releaseClient({
   List<Map<String, dynamic>> assets = const <Map<String, dynamic>>[],
   bool withManifest = true,
   bool withDigests = true,
@@ -226,27 +226,27 @@ MockClient _releaseClient({
     ...assets,
   ];
 
-  return MockClient((request) async {
+  return FakeAppHttpClient((request) async {
     final url = request.url.toString();
     requests?.add(url);
     if (url.contains('/releases/latest')) {
-      return http.Response(jsonEncode(_releasePayload(assets: published)), 200);
+      return fakeHttpResponse(jsonEncode(_releasePayload(assets: published)), 200);
     }
     if (url.endsWith('toolchain-release.json')) {
-      return http.Response(jsonEncode(manifest ?? _manifestPayload()), 200);
+      return fakeHttpResponse(jsonEncode(manifest ?? _manifestPayload()), 200);
     }
     if (assetStatus != 200) {
-      return http.Response('the asset is not available', assetStatus);
+      return fakeHttpResponse('the asset is not available', assetStatus);
     }
     // The asset payload itself.
-    return http.Response.bytes(<int>[1, 2, 3, 4], 200);
+    return fakeHttpResponse(String.fromCharCodes(<int>[1, 2, 3, 4]), 200);
   });
 }
 
 /// Builds a client whose release lookup always fails.
-MockClient _failingClient() {
-  return MockClient(
-    (request) async => http.Response('{"message": "Not Found"}', 404),
+FakeAppHttpClient _failingClient() {
+  return FakeAppHttpClient(
+    (request) async => fakeHttpResponse('{"message": "Not Found"}', 404),
   );
 }
 
@@ -624,9 +624,9 @@ void main() {
 
     test('keeps the known release when a later lookup fails', () async {
       var failing = false;
-      final client = MockClient((request) async {
-        if (failing) return http.Response('{"message": "Not Found"}', 404);
-        return http.Response(
+      final client = FakeAppHttpClient((request) async {
+        if (failing) return fakeHttpResponse('{"message": "Not Found"}', 404);
+        return fakeHttpResponse(
           jsonEncode(
             _releasePayload(
               assets: <Map<String, dynamic>>[

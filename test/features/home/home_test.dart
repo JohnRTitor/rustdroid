@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rustdroid/app/providers.dart';
+import 'package:rustdroid/core/mascot/crab_companion_controller.dart';
+import 'package:rustdroid/core/mascot/crab_state.dart';
 import 'package:rustdroid/core/services/settings_backend.dart';
 import 'package:rustdroid/core/services/settings_store.dart';
 import 'package:rustdroid/core/theme/app_theme.dart';
@@ -176,5 +178,47 @@ void main() {
     // tappable to the toolchain manager.
     expect(find.textContaining('Checking toolchain…'), findsNothing);
     expect(find.textContaining('Toolchain status unknown'), findsOneWidget);
+  });
+
+  testWidgets('tapping hero crab triggers tickled state and giggle bubble', (
+    tester,
+  ) async {
+    final store = SettingsStore(InMemorySettingsBackend());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsStoreProvider.overrideWithValue(store),
+          projectsControllerProvider.overrideWith(
+            () => MockProjectsController([]),
+          ),
+        ],
+        child: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppThemes.buildTheme(AppThemes.githubDark),
+            home: const HomePage(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomePage)),
+    );
+    expect(container.read(crabCompanionControllerProvider).state, CrabState.idle);
+
+    await tester.tap(find.bySemanticsLabel('Tickle the crab mascot'));
+    await tester.pump();
+    expect(
+      container.read(crabCompanionControllerProvider).state,
+      CrabState.tickled,
+    );
+    expect(find.text('Hehe!'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(container.read(crabCompanionControllerProvider).state, CrabState.idle);
+    expect(find.text('Hehe!'), findsNothing);
   });
 }

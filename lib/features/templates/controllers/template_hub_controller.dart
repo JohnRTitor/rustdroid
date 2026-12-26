@@ -1,15 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
-import 'package:async/async.dart';
-import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/services/app_http_client.dart';
 import '../../../core/services/app_logger.dart';
 import '../../../src/rust/api/project.dart' as rust_api;
 import '../models/template_catalog.dart';
@@ -67,12 +64,13 @@ const int kRemoteTemplateIndexMaxBytes = 2 * 1024 * 1024;
 const String kTemplateCatalogUnavailableMessage =
     'The native template catalog is not available on this device.';
 
-/// The HTTP client the remote template index is downloaded with.
+/// The HTTP client the remote template index is downloaded with (backed by
+/// Rust `reqwest`).
 ///
-/// The tests override it with a mock client.
+/// The tests override it with a fake [AppHttpClient].
 @Riverpod(keepAlive: true)
-http.Client templateHubHttpClient(Ref ref) {
-  final client = http.Client();
+AppHttpClient templateHubHttpClient(Ref ref) {
+  const client = RustAppHttpClient();
   ref.onDispose(client.close);
   return client;
 }
@@ -131,7 +129,7 @@ abstract class TemplateHubState with _$TemplateHubState {
 @Riverpod(keepAlive: true)
 class TemplateHubController extends _$TemplateHubController {
   /// The client the remote template index is downloaded with.
-  http.Client get _client => ref.read(templateHubHttpClientProvider);
+  AppHttpClient get _client => ref.read(templateHubHttpClientProvider);
 
   /// The URL the remote template index is read from.
   String get remoteIndexUrl => ref.read(templateIndexUrlProvider);
@@ -313,34 +311,44 @@ class TemplateHubController extends _$TemplateHubController {
       return null;
     }
 
-    // The headers and the body share the time budget of the sync.
-    final deadline = clock.now().add(kRemoteTemplateSyncTimeout);
-
-    // The trigger of the abort closes the connection of the client.
-    final abort = Completer<void>();
-    void abortRequest() {
-      if (!abort.isCompleted) abort.complete();
-    }
-
-    final http.StreamedResponse response;
+    // The headers and the body share the time budget and byte cap inside Rust
+    // `reqwest`, so oversized responses fail immediately before entering Dart.
+    final AppHttpResponse response;
     try {
-      final request = http.AbortableRequest(
-        'GET',
-        uri,
-        abortTrigger: abort.future,
-      )..headers['Accept'] = 'application/json';
       response = await _client
-          .send(request)
-          .timeout(deadline.difference(clock.now()));
+          .get(
+            uri,
+            headers: const {'Accept': 'application/json'},
+            timeout: kRemoteTemplateSyncTimeout,
+            maxResponseBytes: kRemoteTemplateIndexMaxBytes,
+            rejectOversized: true,
+          )
+          .timeout(kRemoteTemplateSyncTimeout);
+    } on TimeoutException {
+      _log.warning('The remote template index took too long.');
+      _setSyncError('The remote template index could not be downloaded.');
+      return null;
+    } on AppHttpClientException catch (error) {
+      if (error.message.contains('maximum size')) {
+        _log.warning(
+          'The remote template index is bigger than the '
+          '$kRemoteTemplateIndexMaxBytes bytes the hub accepts.',
+        );
+        _setSyncError('The remote template index is too large to be used.');
+      } else {
+        _log.warning(
+          'The remote template index could not be downloaded: $error',
+        );
+        _setSyncError('The remote template index could not be downloaded.');
+      }
+      return null;
     } catch (error) {
-      abortRequest();
       _log.warning('The remote template index could not be downloaded: $error');
       _setSyncError('The remote template index could not be downloaded.');
       return null;
     }
 
     if (response.statusCode != 200) {
-      abortRequest();
       _log.warning(
         'The remote template index answered with HTTP ${response.statusCode}.',
       );
@@ -350,39 +358,7 @@ class TemplateHubController extends _$TemplateHubController {
       return null;
     }
 
-    // The announced size of the body is checked before it is read, so a huge
-    // index is never downloaded.
-    final contentLength = response.contentLength;
-    if (contentLength != null && contentLength > kRemoteTemplateIndexMaxBytes) {
-      abortRequest();
-      _log.warning(
-        'The remote template index announces $contentLength bytes, more than '
-        'the $kRemoteTemplateIndexMaxBytes bytes the hub accepts.',
-      );
-      _setSyncError('The remote template index is too large to be used.');
-      return null;
-    }
-
-    final bytes = await _readIndexBody(
-      response,
-      deadline.difference(clock.now()),
-      abortRequest,
-    );
-    if (bytes == null) {
-      abortRequest();
-      return null;
-    }
-    abortRequest();
-
-    final String body;
-    try {
-      body = utf8.decode(bytes);
-    } catch (error) {
-      _log.warning('The remote template index is not UTF-8 encoded: $error');
-      _setSyncError('The remote template index is not a valid JSON file.');
-      return null;
-    }
-
+    final String body = response.body;
     final Object? decoded;
     try {
       decoded = jsonDecode(body);
@@ -411,61 +387,6 @@ class TemplateHubController extends _$TemplateHubController {
       templates.add(template);
     }
     return templates;
-  }
-
-  /// Reads the body of the remote index, bounded in size and in time.
-  ///
-  /// The body is read from the stream of the response, so an index that does
-  /// not announce its length cannot exhaust the memory of the app: the read
-  /// is aborted as soon as the body is bigger than
-  /// [kRemoteTemplateIndexMaxBytes].
-  ///
-  /// Returns `null` when the body is too big, when the download took too
-  /// long or when the connection failed. The reason is reported through
-  /// [syncErrorMessage].
-  Future<Uint8List?> _readIndexBody(
-    http.StreamedResponse response,
-    Duration timeout,
-    void Function() abortRequest,
-  ) async {
-    final builder = BytesBuilder(copy: false);
-
-    // The read is a CancelableOperation so a timeout can cancel it: cancelling
-    // aborts the request, which closes the connection of the response too.
-    final CancelableOperation<Uint8List?> read =
-        CancelableOperation<Uint8List?>.fromFuture(() async {
-          await for (final chunk in response.stream) {
-            if (builder.length + chunk.length > kRemoteTemplateIndexMaxBytes) {
-              _log.warning(
-                'The remote template index is bigger than the '
-                '$kRemoteTemplateIndexMaxBytes bytes the hub accepts.',
-              );
-              _setSyncError(
-                'The remote template index is too large to be used.',
-              );
-              abortRequest();
-              return null;
-            }
-            builder.add(chunk);
-          }
-          return builder.takeBytes();
-        }(), onCancel: abortRequest);
-
-    try {
-      return await read.value.timeout(
-        timeout.isNegative ? Duration.zero : timeout,
-      );
-    } on TimeoutException {
-      _log.warning('The remote template index took too long.');
-      _setSyncError('The remote template index could not be downloaded.');
-      await read.cancel();
-      return null;
-    } catch (error) {
-      _log.warning('The remote template index could not be read: $error');
-      _setSyncError('The remote template index could not be downloaded.');
-      abortRequest();
-      return null;
-    }
   }
 
   /// Reads the template entries of the decoded remote index.

@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:rustdroid/core/services/app_http_client.dart';
+
+import '../../helpers/fake_app_http_client.dart';
 import 'package:rustdroid/features/toolchain/models/toolchain_release.dart';
 import 'package:rustdroid/features/toolchain/services/toolchain_release_service.dart';
 
@@ -97,17 +98,17 @@ Map<String, dynamic> _manifestPayload() {
 void main() {
   group('ToolchainRelease parsing', () {
     test('parses a realistic GitHub releases/latest payload', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() != _latestReleaseUrl) {
           // The release publishes no manifest, the checksum list is asked
           // for as the fallback of the digests.
-          return http.Response('not found', 404);
+          return fakeHttpResponse('not found', 404);
         }
         expect(request.headers['Accept'], 'application/vnd.github+json');
         expect(request.headers['X-GitHub-Api-Version'], '2022-11-28');
         expect(request.headers.containsKey('Authorization'), isFalse);
 
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode(
             _releasePayload(
               assets: <Map<String, dynamic>>[
@@ -240,9 +241,9 @@ void main() {
     });
 
     test('rejects a payload without a tag name', () async {
-      final client = MockClient(
+      final client = FakeAppHttpClient(
         (request) async =>
-            http.Response(jsonEncode(_releasePayload(tag: '')), 200),
+            fakeHttpResponse(jsonEncode(_releasePayload(tag: '')), 200),
       );
       final service = ToolchainReleaseService(
         client: client,
@@ -262,8 +263,8 @@ void main() {
     });
 
     test('rejects a payload whose assets are not a list', () async {
-      final client = MockClient(
-        (request) async => http.Response(
+      final client = FakeAppHttpClient(
+        (request) async => fakeHttpResponse(
           jsonEncode(<String, dynamic>{'tag_name': 'v1.0.0', 'assets': 'nope'}),
           200,
         ),
@@ -307,8 +308,8 @@ void main() {
     });
 
     test('exposes an unmodifiable asset list', () async {
-      final client = MockClient(
-        (request) async => http.Response(
+      final client = FakeAppHttpClient(
+        (request) async => fakeHttpResponse(
           jsonEncode(
             _releasePayload(
               assets: <Map<String, dynamic>>[_assetPayload('rust_aarch64.zip')],
@@ -420,9 +421,9 @@ void main() {
       entries.first['requires'] = <String>[];
       entries.last['requires'] = <String>['clang_toolchain'];
 
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -436,9 +437,9 @@ void main() {
           );
         }
         if (request.url.toString().endsWith('toolchain-release.json')) {
-          return http.Response(jsonEncode(manifest), 200);
+          return fakeHttpResponse(jsonEncode(manifest), 200);
         }
-        return http.Response('not found', 404);
+        return fakeHttpResponse('not found', 404);
       });
 
       final service = ToolchainReleaseService(
@@ -460,8 +461,8 @@ void main() {
 
   group('ToolchainReleaseService.fetchRelease', () {
     test('reports the status code of a failed lookup', () async {
-      final client = MockClient(
-        (request) async => http.Response('{"message": "Not Found"}', 404),
+      final client = FakeAppHttpClient(
+        (request) async => fakeHttpResponse('{"message": "Not Found"}', 404),
       );
       final service = ToolchainReleaseService(
         client: client,
@@ -483,7 +484,7 @@ void main() {
     });
 
     test('wraps transport failures', () async {
-      final client = MockClient(
+      final client = FakeAppHttpClient(
         (request) async => throw const SocketException('no route to host'),
       );
       final service = ToolchainReleaseService(
@@ -498,8 +499,8 @@ void main() {
     });
 
     test('wraps a malformed response body', () async {
-      final client = MockClient(
-        (request) async => http.Response('not json at all', 200),
+      final client = FakeAppHttpClient(
+        (request) async => fakeHttpResponse('not json at all', 200),
       );
       final service = ToolchainReleaseService(
         client: client,
@@ -513,9 +514,9 @@ void main() {
     });
 
     test('sends the bearer token when one is configured', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         expect(request.headers['Authorization'], 'Bearer secret-token');
-        return http.Response(jsonEncode(_releasePayload()), 200);
+        return fakeHttpResponse(jsonEncode(_releasePayload()), 200);
       });
       final service = ToolchainReleaseService(
         client: client,
@@ -527,9 +528,9 @@ void main() {
     });
 
     test('merges the release manifest into the assets', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -549,9 +550,9 @@ void main() {
           );
         }
         if (request.url.toString().endsWith('toolchain-release.json')) {
-          return http.Response(jsonEncode(_manifestPayload()), 200);
+          return fakeHttpResponse(jsonEncode(_manifestPayload()), 200);
         }
-        return http.Response('not found', 404);
+        return fakeHttpResponse('not found', 404);
       });
 
       final service = ToolchainReleaseService(
@@ -598,9 +599,9 @@ void main() {
       }
       entries.last['requires'] = <String>['clang_toolchain'];
 
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -620,9 +621,9 @@ void main() {
           );
         }
         if (request.url.toString().endsWith('toolchain-release.json')) {
-          return http.Response(jsonEncode(manifest), 200);
+          return fakeHttpResponse(jsonEncode(manifest), 200);
         }
-        return http.Response('not found', 404);
+        return fakeHttpResponse('not found', 404);
       });
 
       final service = ToolchainReleaseService(
@@ -653,9 +654,9 @@ void main() {
         entry['sizeBytes'] = entry.remove('size');
       }
 
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -672,9 +673,9 @@ void main() {
           );
         }
         if (request.url.toString().endsWith('toolchain-release.json')) {
-          return http.Response(jsonEncode(manifest), 200);
+          return fakeHttpResponse(jsonEncode(manifest), 200);
         }
-        return http.Response('not found', 404);
+        return fakeHttpResponse('not found', 404);
       });
 
       final service = ToolchainReleaseService(
@@ -698,9 +699,9 @@ void main() {
       entries.first['sha256'] = 'not-a-digest';
       entries.last['sha256'] = 'sha256:${_rustDigest.substring(0, 63)}';
 
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -714,9 +715,9 @@ void main() {
           );
         }
         if (request.url.toString().endsWith('toolchain-release.json')) {
-          return http.Response(jsonEncode(manifest), 200);
+          return fakeHttpResponse(jsonEncode(manifest), 200);
         }
-        return http.Response('not found', 404);
+        return fakeHttpResponse('not found', 404);
       });
 
       final service = ToolchainReleaseService(
@@ -748,9 +749,9 @@ void main() {
         entries.last['sizeBytes'] = 4194304;
         entries.last.remove('size');
 
-        final client = MockClient((request) async {
+        final client = FakeAppHttpClient((request) async {
           if (request.url.toString() == _latestReleaseUrl) {
-            return http.Response(
+            return fakeHttpResponse(
               jsonEncode(
                 _releasePayload(
                   assets: <Map<String, dynamic>>[
@@ -764,9 +765,9 @@ void main() {
             );
           }
           if (request.url.toString().endsWith('toolchain-release.json')) {
-            return http.Response(jsonEncode(manifest), 200);
+            return fakeHttpResponse(jsonEncode(manifest), 200);
           }
-          return http.Response('not found', 404);
+          return fakeHttpResponse('not found', 404);
         });
 
         final service = ToolchainReleaseService(
@@ -789,8 +790,8 @@ void main() {
     );
 
     test('succeeds without a manifest and keeps the digest unknown', () async {
-      final client = MockClient((request) async {
-        return http.Response(
+      final client = FakeAppHttpClient((request) async {
+        return fakeHttpResponse(
           jsonEncode(
             _releasePayload(
               assets: <Map<String, dynamic>>[
@@ -815,9 +816,9 @@ void main() {
     });
 
     test('succeeds when the manifest is malformed', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -829,7 +830,7 @@ void main() {
             200,
           );
         }
-        return http.Response('this is not json', 200);
+        return fakeHttpResponse('this is not json', 200);
       });
 
       final service = ToolchainReleaseService(
@@ -844,10 +845,10 @@ void main() {
 
     test('refuses a manifest that is published on a foreign host', () async {
       final requested = <String>[];
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         requested.add(request.url.toString());
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -864,7 +865,7 @@ void main() {
             200,
           );
         }
-        return http.Response('not found', 404);
+        return fakeHttpResponse('not found', 404);
       });
 
       final service = ToolchainReleaseService(
@@ -884,11 +885,11 @@ void main() {
       const cdnUrl =
           'https://objects.githubusercontent.com/github-production-release-asset/'
           'toolchain-release.json';
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         final url = request.url.toString();
         requested.add(url);
         if (url == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -901,13 +902,13 @@ void main() {
           );
         }
         if (url.startsWith(_downloadBase)) {
-          return http.Response(
+          return fakeHttpResponse(
             'moved',
             302,
             headers: <String, String>{'location': cdnUrl},
           );
         }
-        return http.Response(jsonEncode(_manifestPayload()), 200);
+        return fakeHttpResponse(jsonEncode(_manifestPayload()), 200);
       });
 
       final service = ToolchainReleaseService(
@@ -926,11 +927,11 @@ void main() {
 
     test('refuses a redirect of the manifest to a foreign host', () async {
       final requested = <String>[];
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         final url = request.url.toString();
         requested.add(url);
         if (url == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -942,7 +943,7 @@ void main() {
             200,
           );
         }
-        return http.Response(
+        return fakeHttpResponse(
           'moved',
           302,
           headers: <String, String>{
@@ -974,11 +975,11 @@ void main() {
       const cdnUrl =
           'https://objects.githubusercontent.com/github-production-release-asset/'
           'SHA256SUMS';
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         final url = request.url.toString();
         requested.add(url);
         if (url == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -991,13 +992,13 @@ void main() {
           );
         }
         if (url.startsWith(_downloadBase)) {
-          return http.Response(
+          return fakeHttpResponse(
             'moved',
             302,
             headers: <String, String>{'location': cdnUrl},
           );
         }
-        return http.Response(
+        return fakeHttpResponse(
           '$_clangDigest  clang_toolchain_aarch64.zip\n',
           200,
         );
@@ -1019,9 +1020,9 @@ void main() {
 
     test('rejects an invalid repository slug', () async {
       var requested = false;
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         requested = true;
-        return http.Response(jsonEncode(_releasePayload()), 200);
+        return fakeHttpResponse(jsonEncode(_releasePayload()), 200);
       });
 
       final service = ToolchainReleaseService(
@@ -1050,10 +1051,10 @@ void main() {
         String? manifestAuthorization;
         var manifestRequested = false;
 
-        final client = MockClient((request) async {
+        final client = FakeAppHttpClient((request) async {
           if (request.url.toString() == _latestReleaseUrl) {
             apiAuthorization = request.headers['Authorization'];
-            return http.Response(
+            return fakeHttpResponse(
               jsonEncode(
                 _releasePayload(
                   assets: <Map<String, dynamic>>[
@@ -1067,7 +1068,7 @@ void main() {
           }
           manifestRequested = true;
           manifestAuthorization = request.headers['Authorization'];
-          return http.Response(jsonEncode(_manifestPayload()), 200);
+          return fakeHttpResponse(jsonEncode(_manifestPayload()), 200);
         });
 
         final service = ToolchainReleaseService(
@@ -1090,9 +1091,9 @@ void main() {
     );
 
     test('recovers the digests from the published checksum list', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -1106,13 +1107,13 @@ void main() {
           );
         }
         if (request.url.toString().endsWith('SHA256SUMS')) {
-          return http.Response(
+          return fakeHttpResponse(
             '$_clangDigest  clang_toolchain_aarch64.zip\n'
             '$_rustDigest  rust_aarch64.zip\n',
             200,
           );
         }
-        return http.Response('not found', 404);
+        return fakeHttpResponse('not found', 404);
       });
 
       final service = ToolchainReleaseService(
@@ -1134,9 +1135,9 @@ void main() {
     test(
       'keeps the digests unknown when the checksum list is malformed',
       () async {
-        final client = MockClient((request) async {
+        final client = FakeAppHttpClient((request) async {
           if (request.url.toString() == _latestReleaseUrl) {
-            return http.Response(
+            return fakeHttpResponse(
               jsonEncode(
                 _releasePayload(
                   assets: <Map<String, dynamic>>[
@@ -1149,9 +1150,9 @@ void main() {
             );
           }
           if (request.url.toString().endsWith('SHA256SUMS')) {
-            return http.Response('this is not a checksum list', 200);
+            return fakeHttpResponse('this is not a checksum list', 200);
           }
-          return http.Response('not found', 404);
+          return fakeHttpResponse('not found', 404);
         });
 
         final service = ToolchainReleaseService(
@@ -1167,9 +1168,9 @@ void main() {
 
     test('keeps the digests unknown when neither the manifest nor the checksum '
         'list is published', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() == _latestReleaseUrl) {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(
               _releasePayload(
                 assets: <Map<String, dynamic>>[
@@ -1180,7 +1181,7 @@ void main() {
             200,
           );
         }
-        return http.Response('not found', 404);
+        return fakeHttpResponse('not found', 404);
       });
 
       final service = ToolchainReleaseService(
@@ -1195,7 +1196,7 @@ void main() {
 
     test('truncates a long server body in an error message', () async {
       final body = 'x' * 5000;
-      final client = MockClient((request) async => http.Response(body, 200));
+      final client = FakeAppHttpClient((request) async => fakeHttpResponse(body, 200));
 
       final service = ToolchainReleaseService(
         client: client,
@@ -1220,8 +1221,8 @@ void main() {
     });
 
     test('truncates a long error text in an error message', () async {
-      final client = MockClient(
-        (request) async => throw http.ClientException('y' * 5000),
+      final client = FakeAppHttpClient(
+        (request) async => throw AppHttpClientException('y' * 5000),
       );
 
       final service = ToolchainReleaseService(
@@ -1248,11 +1249,11 @@ void main() {
 
   group('ToolchainRelease.essentialAssets', () {
     test('reports the known components in a deterministic order', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.toString() != _latestReleaseUrl) {
-          return http.Response('not found', 404);
+          return fakeHttpResponse('not found', 404);
         }
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode(
             _releasePayload(
               assets: <Map<String, dynamic>>[
@@ -1342,9 +1343,9 @@ void main() {
   group('ToolchainReleaseService tag pinning and listing', () {
     test('requests the pinned tag instead of the latest release', () async {
       final requested = <Uri>[];
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         requested.add(request.url);
-        return http.Response(jsonEncode(_releasePayload()), 200);
+        return fakeHttpResponse(jsonEncode(_releasePayload()), 200);
       });
       final service = ToolchainReleaseService(
         client: client,
@@ -1366,9 +1367,9 @@ void main() {
 
     test('url-encodes the pinned tag', () async {
       final requested = <Uri>[];
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         requested.add(request.url);
-        return http.Response(jsonEncode(_releasePayload()), 200);
+        return fakeHttpResponse(jsonEncode(_releasePayload()), 200);
       });
       final service = ToolchainReleaseService(
         client: client,
@@ -1384,9 +1385,9 @@ void main() {
 
     test('an empty tag means the latest release', () async {
       final requested = <Uri>[];
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         requested.add(request.url);
-        return http.Response(jsonEncode(_releasePayload()), 200);
+        return fakeHttpResponse(jsonEncode(_releasePayload()), 200);
       });
       final service = ToolchainReleaseService(
         client: client,
@@ -1401,9 +1402,9 @@ void main() {
     });
 
     test('lists the published releases, newest first', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         expect(request.url.queryParameters['per_page'], '100');
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode(<Map<String, dynamic>>[
             _releasePayload(tag: 'toolchain-v2.0.0'),
             _releasePayload(tag: 'toolchain-v1.0.0'),
@@ -1426,17 +1427,17 @@ void main() {
 
     test('follows the next page link of api.github.com only', () async {
       final requested = <Uri>[];
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         requested.add(request.url);
         if (request.url.queryParameters['page'] == '2') {
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(<Map<String, dynamic>>[
               _releasePayload(tag: 'toolchain-v1.0.0'),
             ]),
             200,
           );
         }
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode(<Map<String, dynamic>>[
             _releasePayload(tag: 'toolchain-v2.0.0'),
           ]),
@@ -1467,9 +1468,9 @@ void main() {
 
     test('refuses to follow a next page on another host', () async {
       final requested = <Uri>[];
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         requested.add(request.url);
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode(<Map<String, dynamic>>[
             _releasePayload(tag: 'toolchain-v1.0.0'),
           ]),
@@ -1492,9 +1493,9 @@ void main() {
 
     test('bounds the number of release pages', () async {
       var requests = 0;
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         requests++;
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode(<Map<String, dynamic>>[
             _releasePayload(tag: 'toolchain-v1.0.0'),
           ]),
@@ -1517,8 +1518,8 @@ void main() {
     });
 
     test('describes a repository without releases', () async {
-      final client = MockClient(
-        (request) async => http.Response('not found', 404),
+      final client = FakeAppHttpClient(
+        (request) async => fakeHttpResponse('not found', 404),
       );
       final service = ToolchainReleaseService(
         client: client,
@@ -1538,8 +1539,8 @@ void main() {
     });
 
     test('skips drafts, empty tags and duplicate tags', () async {
-      final client = MockClient(
-        (request) async => http.Response(
+      final client = FakeAppHttpClient(
+        (request) async => fakeHttpResponse(
           jsonEncode(<dynamic>[
             _releasePayload(tag: 'toolchain-v2.0.0'),
             _releasePayload(tag: 'toolchain-v2.0.0'),
@@ -1569,8 +1570,8 @@ void main() {
     });
 
     test('keeps the prerelease flag of a release', () async {
-      final client = MockClient(
-        (request) async => http.Response(
+      final client = FakeAppHttpClient(
+        (request) async => fakeHttpResponse(
           jsonEncode(<Map<String, dynamic>>[
             <String, dynamic>{
               'tag_name': 'toolchain-v2.0.0-rc.1',
@@ -1600,9 +1601,9 @@ void main() {
         '<https://user@api.github.com/repos/$_repository/releases?page=2>',
       ]) {
         final requested = <Uri>[];
-        final client = MockClient((request) async {
+        final client = FakeAppHttpClient((request) async {
           requested.add(request.url);
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(<Map<String, dynamic>>[
               _releasePayload(tag: 'toolchain-v1.0.0'),
             ]),
@@ -1622,11 +1623,11 @@ void main() {
     });
 
     test('keeps the first page when a later page fails', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         if (request.url.queryParameters['page'] == '2') {
-          return http.Response('rate limited', 403);
+          return fakeHttpResponse('rate limited', 403);
         }
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode(<Map<String, dynamic>>[
             _releasePayload(tag: 'toolchain-v2.0.0'),
           ]),
@@ -1651,8 +1652,8 @@ void main() {
     });
 
     test('names the pinned tag when it does not exist', () async {
-      final client = MockClient(
-        (request) async => http.Response('not found', 404),
+      final client = FakeAppHttpClient(
+        (request) async => fakeHttpResponse('not found', 404),
       );
       final service = ToolchainReleaseService(
         client: client,
@@ -1675,7 +1676,7 @@ void main() {
 
   group('ToolchainReleaseService.downloadSizeLimit', () {
     final service = ToolchainReleaseService(
-      client: MockClient((_) async => http.Response('', 200)),
+      client: FakeAppHttpClient((_) async => fakeHttpResponse('', 200)),
       repository: _repository,
     );
 

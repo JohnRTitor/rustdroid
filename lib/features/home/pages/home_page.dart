@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
@@ -215,19 +218,31 @@ class _HomePageState extends ConsumerState<HomePage> {
               padding: const EdgeInsets.all(16),
               children: [
                 if (showBanner) ...[
-                  _GreetingCard(
-                    projectCount: activeCount,
-                    toolchainReady: rustcReady,
-                    rustcVersion: toolchainView.rustcVersion,
-                    rustAnalyzerReady: rustAnalyzerReady,
-                    seasonal: seasonal,
-                    crab: crab,
-                    burstTrigger: _burstTrigger,
-                    onPromptTap: () => _handleSecretGreetingTap(seasonal),
-                    onProjectsTap: () =>
-                        context.go(const ProjectsRoute().location),
-                    onBrowseTemplates: _openTemplateHub,
-                    onToolchainTap: () => const ToolchainRoute().push(context),
+                  AppEntrance(
+                    duration: const Duration(milliseconds: 480),
+                    slideY: 0.06,
+                    scaleBegin: 0.97,
+                    child: _GreetingCard(
+                      projectCount: activeCount,
+                      toolchainReady: rustcReady,
+                      rustcVersion: toolchainView.rustcVersion,
+                      rustAnalyzerReady: rustAnalyzerReady,
+                      seasonal: seasonal,
+                      crab: crab,
+                      burstTrigger: _burstTrigger,
+                      onPromptTap: () => _handleSecretGreetingTap(seasonal),
+                      onCrabTickle: () {
+                        HapticFeedback.lightImpact();
+                        ref
+                            .read(crabCompanionControllerProvider.notifier)
+                            .tickle();
+                      },
+                      onProjectsTap: () =>
+                          context.go(const ProjectsRoute().location),
+                      onBrowseTemplates: _openTemplateHub,
+                      onToolchainTap: () =>
+                          const ToolchainRoute().push(context),
+                    ),
                   ),
                   const SizedBox(height: 12),
                 ] else ...[
@@ -305,25 +320,37 @@ class _HomePageState extends ConsumerState<HomePage> {
                         constraints.maxWidth < 400 ||
                         context.ui.uiSize == AppUiSize.large;
                     final tiles = <Widget>[
-                      _QuickActionTile(
-                        icon: Icons.add_rounded,
-                        label: 'New',
-                        onTap: _showNewProjectDialog,
+                      AppEntrance(
+                        delay: const Duration(milliseconds: 120),
+                        child: _QuickActionTile(
+                          icon: Icons.add_rounded,
+                          label: 'New',
+                          onTap: _showNewProjectDialog,
+                        ),
                       ),
-                      _QuickActionTile(
-                        icon: Icons.terminal_rounded,
-                        label: 'Terminal',
-                        onTap: widget.onOpenTerminal,
+                      AppEntrance(
+                        delay: const Duration(milliseconds: 165),
+                        child: _QuickActionTile(
+                          icon: Icons.terminal_rounded,
+                          label: 'Terminal',
+                          onTap: widget.onOpenTerminal,
+                        ),
                       ),
-                      _QuickActionTile(
-                        icon: Icons.alt_route_rounded,
-                        label: 'Clone',
-                        onTap: widget.onOpenCloneGit,
+                      AppEntrance(
+                        delay: const Duration(milliseconds: 210),
+                        child: _QuickActionTile(
+                          icon: Icons.alt_route_rounded,
+                          label: 'Clone',
+                          onTap: widget.onOpenCloneGit,
+                        ),
                       ),
-                      _QuickActionTile(
-                        icon: Icons.api_rounded,
-                        label: 'REST API',
-                        onTap: () => context.push(const RestRoute().location),
+                      AppEntrance(
+                        delay: const Duration(milliseconds: 255),
+                        child: _QuickActionTile(
+                          icon: Icons.api_rounded,
+                          label: 'REST API',
+                          onTap: () => context.push(const RestRoute().location),
+                        ),
                       ),
                     ];
                     if (useTwoColumns) {
@@ -395,10 +422,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                 else
                   for (int i = 0; i < recentProjects.length; i++) ...[
                     if (i > 0) const SizedBox(height: 8),
-                    ProjectListCard(
-                      project: recentProjects[i],
-                      onTap: () =>
-                          widget.onOpenProject?.call(recentProjects[i]),
+                    AppEntrance(
+                      delay: Duration(milliseconds: 220 + i * 55),
+                      slideY: 0.1,
+                      child: AppPressableScale(
+                        pressedScale: 0.985,
+                        child: ProjectListCard(
+                          project: recentProjects[i],
+                          onTap: () =>
+                              widget.onOpenProject?.call(recentProjects[i]),
+                        ),
+                      ),
                     ),
                   ],
               ],
@@ -424,6 +458,7 @@ class _GreetingCard extends StatelessWidget {
     required this.crab,
     required this.burstTrigger,
     required this.onPromptTap,
+    required this.onCrabTickle,
     required this.onProjectsTap,
     required this.onBrowseTemplates,
     required this.onToolchainTap,
@@ -439,6 +474,7 @@ class _GreetingCard extends StatelessWidget {
   final CrabSnapshot crab;
   final int burstTrigger;
   final VoidCallback onPromptTap;
+  final VoidCallback onCrabTickle;
   final VoidCallback onProjectsTap;
   final VoidCallback onBrowseTemplates;
   final VoidCallback onToolchainTap;
@@ -449,8 +485,9 @@ class _GreetingCard extends StatelessWidget {
     final semantics = context.semantics;
     final timeGreeting = SeasonalConfig.timeGreetingForHour(clock.now().hour);
     final unitLabel = projectCount == 1 ? 'project' : 'projects';
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
-    return Container(
+    final cardContent = Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
@@ -489,63 +526,79 @@ class _GreetingCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  '~/crates \$',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: monoStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: semantics.success,
-                                  ),
-                                ),
-                              ),
-                              if (seasonal.promptGlyph.isNotEmpty) ...[
-                                const SizedBox(width: 6),
-                                Text(
-                                  seasonal.promptGlyph,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: seasonal.particleColor.withValues(
-                                      alpha: 0.9,
+                          AppEntrance(
+                            delay: const Duration(milliseconds: 60),
+                            slideY: 0.18,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    '~/crates \$',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: monoStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: semantics.success,
                                     ),
                                   ),
                                 ),
+                                if (seasonal.promptGlyph.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    seasonal.promptGlyph,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: seasonal.particleColor.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            timeGreeting,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
+                          AppEntrance(
+                            delay: const Duration(milliseconds: 110),
+                            slideY: 0.18,
+                            child: Text(
+                              timeGreeting,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
-                          Text(
-                            seasonal.salutation,
-                            style: monoStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: colorScheme.onSurface,
+                          AppEntrance(
+                            delay: const Duration(milliseconds: 150),
+                            slideY: 0.14,
+                            child: Text(
+                              seasonal.salutation,
+                              style: monoStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: colorScheme.onSurface,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            seasonal.tagline,
-                            style: monoStyle(
-                              fontSize: 11.5,
-                              color: colorScheme.onSurfaceVariant,
+                          AppEntrance(
+                            delay: const Duration(milliseconds: 195),
+                            slideY: 0.14,
+                            child: Text(
+                              seasonal.tagline,
+                              style: monoStyle(
+                                fontSize: 11.5,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -556,58 +609,59 @@ class _GreetingCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      CrabMascot(
+                      _TicklableCrab(
                         state: crab.state,
                         outfit: crab.outfit,
-                        size: 46,
-                        animate:
-                            crab.state.isBuilding ||
-                            crab.state == CrabState.dancing ||
-                            crab.state == CrabState.succeeded ||
-                            crab.state == CrabState.testsPassed,
+                        onTickle: onCrabTickle,
                       ),
                       const SizedBox(height: 6),
-                      Material(
-                        color: colorScheme.surface.withValues(alpha: 0.65),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: colorScheme.outlineVariant.withValues(
-                              alpha: 0.7,
-                            ),
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: onProjectsTap,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minWidth: 74),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
+                      AppEntrance(
+                        delay: const Duration(milliseconds: 160),
+                        scaleBegin: 0.9,
+                        child: AppPressableScale(
+                          child: Material(
+                            color: colorScheme.surface.withValues(alpha: 0.65),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(
+                                color: colorScheme.outlineVariant.withValues(
+                                  alpha: 0.7,
+                                ),
                               ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    '$projectCount',
-                                    style: monoStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                      color: colorScheme.primary,
-                                    ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: onProjectsTap,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(minWidth: 74),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
                                   ),
-                                  const SizedBox(height: 1),
-                                  Text(
-                                    unitLabel,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '$projectCount',
+                                        style: monoStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                          color: colorScheme.primary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        unitLabel,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
@@ -666,39 +720,199 @@ class _GreetingCard extends StatelessWidget {
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  AppStatusBadge(
-                    toolchainReady
-                        ? (rustcVersion ?? 'rustc ready')
-                        : 'Setup rustc',
-                    tone: toolchainReady
-                        ? AppBadgeTone.success
-                        : AppBadgeTone.warning,
-                    icon: toolchainReady
-                        ? Icons.check_circle_outline_rounded
-                        : Icons.build_circle_outlined,
-                    onTap: onToolchainTap,
-                  ),
-                  if (rustAnalyzerReady == true)
-                    const AppStatusBadge(
-                      'LSP ready',
-                      tone: AppBadgeTone.success,
-                      icon: Icons.auto_awesome_rounded,
-                    )
-                  else if (rustAnalyzerReady == false)
-                    AppStatusBadge(
-                      'Setup LSP',
-                      tone: AppBadgeTone.warning,
-                      icon: Icons.auto_awesome_outlined,
+                  AppEntrance(
+                    delay: const Duration(milliseconds: 220),
+                    scaleBegin: 0.92,
+                    child: AppStatusBadge(
+                      toolchainReady
+                          ? (rustcVersion ?? 'rustc ready')
+                          : 'Setup rustc',
+                      tone: toolchainReady
+                          ? AppBadgeTone.success
+                          : AppBadgeTone.warning,
+                      icon: toolchainReady
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.build_circle_outlined,
                       onTap: onToolchainTap,
                     ),
-                  AppStatusBadge(
-                    'Templates',
-                    tone: AppBadgeTone.info,
-                    icon: Icons.dashboard_customize_outlined,
-                    onTap: onBrowseTemplates,
+                  ),
+                  if (rustAnalyzerReady == true)
+                    const AppEntrance(
+                      delay: Duration(milliseconds: 270),
+                      scaleBegin: 0.92,
+                      child: AppStatusBadge(
+                        'LSP ready',
+                        tone: AppBadgeTone.success,
+                        icon: Icons.auto_awesome_rounded,
+                      ),
+                    )
+                  else if (rustAnalyzerReady == false)
+                    AppEntrance(
+                      delay: const Duration(milliseconds: 270),
+                      scaleBegin: 0.92,
+                      child: AppStatusBadge(
+                        'Setup LSP',
+                        tone: AppBadgeTone.warning,
+                        icon: Icons.auto_awesome_outlined,
+                        onTap: onToolchainTap,
+                      ),
+                    ),
+                  AppEntrance(
+                    delay: const Duration(milliseconds: 320),
+                    scaleBegin: 0.92,
+                    child: AppStatusBadge(
+                      'Templates',
+                      tone: AppBadgeTone.info,
+                      icon: Icons.dashboard_customize_outlined,
+                      onTap: onBrowseTemplates,
+                    ),
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (disableAnimations) return cardContent;
+    return cardContent
+        .animate(delay: const Duration(milliseconds: 220))
+        .shimmer(
+          duration: const Duration(milliseconds: 900),
+          color: colorScheme.primary.withValues(alpha: 0.14),
+        );
+  }
+}
+
+/// Interactive hero crab wrapper that bobs gently when idle and reacts with a
+/// playful squash/bounce + fleeting giggle bubble whenever the user tickles it.
+class _TicklableCrab extends StatefulWidget {
+  const _TicklableCrab({
+    required this.state,
+    required this.outfit,
+    required this.onTickle,
+  });
+
+  final CrabState state;
+  final CrabOutfit outfit;
+  final VoidCallback onTickle;
+
+  @override
+  State<_TicklableCrab> createState() => _TicklableCrabState();
+}
+
+class _TicklableCrabState extends State<_TicklableCrab>
+    with SingleTickerProviderStateMixin {
+  static const List<String> _giggles = <String>[
+    'Hehe!',
+    'Stop it!',
+    '*snips*',
+    'Ticklish!',
+    'Ok ok!',
+  ];
+
+  late final AnimationController _bounceController;
+  Timer? _bubbleTimer;
+  int _tapIndex = 0;
+  String? _bubbleText;
+
+  @override
+  void initState() {
+    super.initState();
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    );
+  }
+
+  @override
+  void dispose() {
+    _bubbleTimer?.cancel();
+    _bounceController.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    widget.onTickle();
+    final phrase = _giggles[_tapIndex % _giggles.length];
+    _tapIndex++;
+
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _bounceController.forward(from: 0);
+    }
+    setState(() => _bubbleText = phrase);
+    _bubbleTimer?.cancel();
+    _bubbleTimer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => _bubbleText = null);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _handleTap,
+      child: Semantics(
+        button: true,
+        label: 'Tickle the crab mascot',
+        child: SizedBox(
+          width: 64,
+          height: 54,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.centerRight,
+            children: [
+              AnimatedBuilder(
+                animation: _bounceController,
+                builder: (context, child) {
+                  final t = disableAnimations
+                      ? 0.0
+                      : Curves.elasticOut.transform(_bounceController.value);
+                  final scale = _bounceController.isAnimating
+                      ? (0.86 + 0.14 * t + (1 - _bounceController.value) * 0.12)
+                      : 1.0;
+                  return Transform.scale(scale: scale, child: child);
+                },
+                child: CrabMascot(
+                  state: widget.state,
+                  outfit: widget.outfit,
+                  size: 48,
+                  animate: true,
+                ),
+              ),
+              if (_bubbleText != null)
+                Positioned(
+                  right: 52,
+                  top: 0,
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: 1,
+                      duration: const Duration(milliseconds: 140),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          _bubbleText!,
+                          style: monoStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -792,40 +1006,42 @@ class _QuickActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(11),
-        side: BorderSide(color: colorScheme.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 68),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: context.ui.iconSize + 2,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: context.ui.labelFontSize + 0.5,
-                    fontWeight: FontWeight.w600,
-                    color: colorScheme.onSurface,
+    return AppPressableScale(
+      child: Material(
+        color: colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(11),
+          side: BorderSide(color: colorScheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 68),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: context.ui.iconSize + 2,
+                    color: colorScheme.primary,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: context.ui.labelFontSize + 0.5,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

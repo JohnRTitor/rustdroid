@@ -66,7 +66,7 @@ enum EditorBarLayout {
 /// Layout preset for the terminal virtual extra-keys bar.
 enum TerminalKeysLayout {
   singleRow('single_row', 'Single Row', 'Scrollable horizontal key strip'),
-  twoRow('two_row', 'Two-Row Grid', 'All 11 keys visible without scrolling');
+  twoRow('two_row', 'Two-Row Grid', 'Termux-style grid with arrow cluster');
 
   const TerminalKeysLayout(this.storageKey, this.label, this.description);
 

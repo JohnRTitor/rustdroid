@@ -8,23 +8,26 @@ part of 'template_hub_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The HTTP client the remote template index is downloaded with.
+/// The HTTP client the remote template index is downloaded with (backed by
+/// Rust `reqwest`).
 ///
-/// The tests override it with a mock client.
+/// The tests override it with a fake [AppHttpClient].
 
 @ProviderFor(templateHubHttpClient)
 final templateHubHttpClientProvider = TemplateHubHttpClientProvider._();
 
-/// The HTTP client the remote template index is downloaded with.
+/// The HTTP client the remote template index is downloaded with (backed by
+/// Rust `reqwest`).
 ///
-/// The tests override it with a mock client.
+/// The tests override it with a fake [AppHttpClient].
 
 final class TemplateHubHttpClientProvider
-    extends $FunctionalProvider<http.Client, http.Client, http.Client>
-    with $Provider<http.Client> {
-  /// The HTTP client the remote template index is downloaded with.
+    extends $FunctionalProvider<AppHttpClient, AppHttpClient, AppHttpClient>
+    with $Provider<AppHttpClient> {
+  /// The HTTP client the remote template index is downloaded with (backed by
+  /// Rust `reqwest`).
   ///
-  /// The tests override it with a mock client.
+  /// The tests override it with a fake [AppHttpClient].
   TemplateHubHttpClientProvider._()
     : super(
         from: null,
@@ -41,25 +44,25 @@ final class TemplateHubHttpClientProvider
 
   @$internal
   @override
-  $ProviderElement<http.Client> $createElement($ProviderPointer pointer) =>
+  $ProviderElement<AppHttpClient> $createElement($ProviderPointer pointer) =>
       $ProviderElement(pointer);
 
   @override
-  http.Client create(Ref ref) {
+  AppHttpClient create(Ref ref) {
     return templateHubHttpClient(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(http.Client value) {
+  Override overrideWithValue(AppHttpClient value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<http.Client>(value),
+      providerOverride: $SyncValueProvider<AppHttpClient>(value),
     );
   }
 }
 
 String _$templateHubHttpClientHash() =>
-    r'2738fc232af73ea6b9a1e3c428efccca8a7e213a';
+    r'83146f9267634e98104f8b6c939ff8f427df43a9';
 
 /// The URL the remote template index is read from.
 
@@ -156,7 +159,7 @@ final class TemplateHubControllerProvider
 }
 
 String _$templateHubControllerHash() =>
-    r'37604646e0c235477b26cf6209275b8545eb68d0';
+    r'280594a141d38aa3fe9667a9cb5743ecc1593c09';
 
 /// Loads the project templates of the Template Hub.
 ///

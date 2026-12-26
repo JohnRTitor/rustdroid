@@ -62,7 +62,7 @@ final class TerminalWorkspaceControllerProvider
 }
 
 String _$terminalWorkspaceControllerHash() =>
-    r'048354d8d69d776282f654d9b44bc5e579f8d5e7';
+    r'93ce4c23396e5d9e6a14f93b69b75fb7a5491133';
 
 /// Keep-alive controller owning all open terminal tabs and the VS Code-style
 /// bottom drawer state.

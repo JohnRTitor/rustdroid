@@ -21,6 +21,7 @@ enum CrabState {
   cancelled,
   dancing,
   floatingSpace,
+  tickled,
 }
 
 /// Optional cosmetic outfits the crab can wear without changing core UX.
@@ -166,6 +167,7 @@ extension CrabStateX on CrabState {
       CrabState.cancelled => 'Cancelled',
       CrabState.dancing => 'Crab dance!',
       CrabState.floatingSpace => 'Space crab!',
+      CrabState.tickled => 'Hehe!',
     };
   }
 
@@ -183,6 +185,7 @@ extension CrabStateX on CrabState {
     CrabState.cancelled => 'Relaxed',
     CrabState.dancing => 'Vibing',
     CrabState.floatingSpace => 'Zero-G',
+    CrabState.tickled => 'Ticklish',
   };
 }
 

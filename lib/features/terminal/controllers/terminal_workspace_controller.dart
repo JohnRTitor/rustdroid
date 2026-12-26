@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:xterm2/xterm.dart' as xterm;
+import 'package:terminal_view/terminal_view.dart' as tv;
 
 import '../../../app/providers.dart';
 import '../../../core/services/settings_store.dart';
@@ -92,8 +92,8 @@ class TerminalWorkspaceController extends _$TerminalWorkspaceController {
   int _localTabCounter = 1;
   bool _isDisposed = false;
 
-  final Map<int, xterm.TerminalController> _viewControllers =
-      <int, xterm.TerminalController>{};
+  final Map<int, tv.TerminalController> _viewControllers =
+      <int, tv.TerminalController>{};
 
   SettingsStore? _settings;
   String? _homeDir;
@@ -168,10 +168,10 @@ class TerminalWorkspaceController extends _$TerminalWorkspaceController {
     state = state.copyWith(tabs: List<TerminalTabEntry>.unmodifiable(nextTabs));
   }
 
-  /// Returns (creating if needed) the persistent xterm selection/scroll
+  /// Returns (creating if needed) the persistent terminal selection/scroll
   /// controller for [tabId].
-  xterm.TerminalController viewControllerFor(int tabId) {
-    return _viewControllers.putIfAbsent(tabId, xterm.TerminalController.new);
+  tv.TerminalController viewControllerFor(int tabId) {
+    return _viewControllers.putIfAbsent(tabId, tv.TerminalController.new);
   }
 
   /// Opens an existing matching tab or creates a new local terminal tab.

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_fonts.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_ui_metrics.dart';
+import 'app_entrance.dart';
 
 enum AppBadgeTone { neutral, info, success, warning, error, purple }
 
@@ -82,14 +83,17 @@ class AppStatusBadge extends StatelessWidget {
     );
 
     if (onTap == null) return badge;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: ui.chipMinHeight),
-          child: Center(widthFactor: 1, child: badge),
+    return AppPressableScale(
+      pressedScale: 0.94,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: ui.chipMinHeight),
+            child: Center(widthFactor: 1, child: badge),
+          ),
         ),
       ),
     );

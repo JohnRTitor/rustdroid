@@ -86,6 +86,8 @@ Future<void> _pumpAt360x13(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
+  // Let one-shot entrance/shimmer animations complete before teardown.
+  await tester.pump(const Duration(milliseconds: 1200));
 
   expect(tester.takeException(), isNull);
 }

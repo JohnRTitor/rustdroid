@@ -1,4 +1,5 @@
 export 'app_empty_state.dart';
+export 'app_entrance.dart';
 export 'app_grouped_card.dart';
 export 'app_nav_row.dart';
 export 'app_path_text.dart';

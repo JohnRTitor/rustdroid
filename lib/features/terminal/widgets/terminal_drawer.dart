@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:xterm2/xterm.dart' as xterm;
+import 'package:material_ui/material_ui.dart';
+import 'package:terminal_view/terminal_view.dart' as tv;
 
 import '../../../app/providers.dart';
 import '../../../core/services/settings_store.dart';
@@ -31,30 +33,47 @@ class TerminalDrawerHost extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final workspace = ref.watch(terminalWorkspaceControllerProvider);
-    final hasTabs = workspace.tabs.isNotEmpty;
-
+    final hasTabs = ref.watch(
+      terminalWorkspaceControllerProvider.select((s) => s.tabs.isNotEmpty),
+    );
     if (!hasTabs) return child;
+
+    final isDrawerOpen = ref.watch(
+      terminalWorkspaceControllerProvider.select((s) => s.isDrawerOpen),
+    );
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return Column(
       children: [
-        Expanded(child: child),
-        if (workspace.isDrawerOpen)
-          _TerminalDrawerPanel(defaultCwd: defaultCwd)
-        else
-          _MinimizedTerminalStrip(workspace: workspace),
+        Expanded(child: RepaintBoundary(child: child)),
+        AnimatedSwitcher(
+          duration: disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (widget, anim) =>
+              FadeTransition(opacity: anim, child: widget),
+          child: isDrawerOpen
+              ? _TerminalDrawerPanel(
+                  key: const ValueKey('drawer-open'),
+                  defaultCwd: defaultCwd,
+                )
+              : const _MinimizedTerminalStrip(
+                  key: ValueKey('drawer-minimized'),
+                ),
+        ),
       ],
     );
   }
 }
 
 class _MinimizedTerminalStrip extends ConsumerWidget {
-  const _MinimizedTerminalStrip({required this.workspace});
-
-  final TerminalWorkspaceState workspace;
+  const _MinimizedTerminalStrip({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final workspace = ref.watch(terminalWorkspaceControllerProvider);
     final colorScheme = Theme.of(context).colorScheme;
     final semantics = context.semantics;
     final ui = context.ui;
@@ -146,20 +165,41 @@ class _MinimizedTerminalStrip extends ConsumerWidget {
   }
 }
 
-class _TerminalDrawerPanel extends ConsumerWidget {
-  const _TerminalDrawerPanel({required this.defaultCwd});
+class _TerminalDrawerPanel extends ConsumerStatefulWidget {
+  const _TerminalDrawerPanel({super.key, required this.defaultCwd});
 
   final String defaultCwd;
 
-  Future<void> _pasteClipboard(xterm.Terminal terminal) async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text;
-    if (text != null && text.isNotEmpty) {
-      terminal.paste(text);
-    }
+  @override
+  ConsumerState<_TerminalDrawerPanel> createState() =>
+      _TerminalDrawerPanelState();
+}
+
+class _TerminalDrawerPanelState extends ConsumerState<_TerminalDrawerPanel> {
+  static const double _minFraction = 0.2;
+  static const double _maxFraction = 0.85;
+  static const double _dismissFlingVelocity = 650.0;
+
+  late final ValueNotifier<double> _heightFraction;
+  bool _isDragging = false;
+  bool _hitBoundHaptic = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = ref
+        .read(terminalWorkspaceControllerProvider)
+        .drawerHeightFraction;
+    _heightFraction = ValueNotifier<double>(initial);
   }
 
-  Future<void> _addSshTab(BuildContext context, WidgetRef ref) async {
+  @override
+  void dispose() {
+    _heightFraction.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addSshTab(BuildContext context) async {
     SettingsStore? store;
     try {
       store = ref.read(settingsStoreProvider);
@@ -168,10 +208,14 @@ class _TerminalDrawerPanel extends ConsumerWidget {
     if (connection == null) return;
     ref
         .read(terminalWorkspaceControllerProvider.notifier)
-        .createSshTab(connection, fallbackCwd: defaultCwd, openDrawer: true);
+        .createSshTab(
+          connection,
+          fallbackCwd: widget.defaultCwd,
+          openDrawer: true,
+        );
   }
 
-  void _maximize(BuildContext context, WidgetRef ref, TerminalTabEntry tab) {
+  void _maximize(BuildContext context, TerminalTabEntry tab) {
     ref.read(terminalWorkspaceControllerProvider.notifier).closeDrawer();
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
@@ -180,8 +224,64 @@ class _TerminalDrawerPanel extends ConsumerWidget {
     );
   }
 
+  void _onDragStart(DragStartDetails _) {
+    _isDragging = true;
+    _hitBoundHaptic = false;
+    HapticFeedback.selectionClick();
+    if (mounted) setState(() {});
+  }
+
+  void _onDragUpdate(DragUpdateDetails details, double mediaHeight) {
+    if (mediaHeight <= 0) return;
+    final raw = _heightFraction.value - (details.delta.dy / mediaHeight);
+    final clamped = raw.clamp(_minFraction, _maxFraction);
+    final atBound =
+        (clamped == _minFraction || clamped == _maxFraction) && raw != clamped;
+    if (atBound && !_hitBoundHaptic) {
+      _hitBoundHaptic = true;
+      HapticFeedback.selectionClick();
+    } else if (!atBound) {
+      _hitBoundHaptic = false;
+    }
+    // Update only the local ValueNotifier so dragging never rebuilds the
+    // background page, tab bar, or Riverpod tree on every pixel.
+    _heightFraction.value = clamped;
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    _isDragging = false;
+    _hitBoundHaptic = false;
+    final notifier = ref.read(terminalWorkspaceControllerProvider.notifier);
+    final velocityY = details.velocity.pixelsPerSecond.dy;
+    if (velocityY > _dismissFlingVelocity) {
+      HapticFeedback.lightImpact();
+      notifier.closeDrawer();
+      return;
+    }
+    notifier.setDrawerHeightFraction(_heightFraction.value);
+    if (mounted) setState(() {});
+  }
+
+  void _onDragCancel() {
+    _isDragging = false;
+    _hitBoundHaptic = false;
+    ref
+        .read(terminalWorkspaceControllerProvider.notifier)
+        .setDrawerHeightFraction(_heightFraction.value);
+    if (mounted) setState(() {});
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    ref.listen<double>(
+      terminalWorkspaceControllerProvider.select((s) => s.drawerHeightFraction),
+      (_, next) {
+        if (!_isDragging && (_heightFraction.value - next).abs() > 0.001) {
+          _heightFraction.value = next;
+        }
+      },
+    );
+
     final workspace = ref.watch(terminalWorkspaceControllerProvider);
     final notifier = ref.read(terminalWorkspaceControllerProvider.notifier);
     final activeTab = workspace.activeTab;
@@ -198,278 +298,282 @@ class _TerminalDrawerPanel extends ConsumerWidget {
     final mediaSize = MediaQuery.sizeOf(context);
     final mediaHeight = mediaSize.height;
     final isNarrow = mediaSize.width < 430;
-    final drawerHeight = (mediaHeight * workspace.drawerHeightFraction).clamp(
-      200.0,
-      mediaHeight * 0.82,
-    );
+    final handleHeight = math.max(ui.drawerHandleHeight, 36.0);
 
-    return Container(
-      height: drawerHeight,
-      decoration: BoxDecoration(
-        color: state.theme.background,
-        border: Border(
-          top: BorderSide(color: colorScheme.outlineVariant, width: 1.2),
-        ),
-      ),
-      child: Column(
-        children: [
-          // Drag handle to resize drawer height vertically.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragUpdate: (details) {
-              if (mediaHeight <= 0) return;
-              final deltaFraction = -details.delta.dy / mediaHeight;
-              notifier.setDrawerHeightFraction(
-                workspace.drawerHeightFraction + deltaFraction,
-              );
-            },
-            child: Container(
-              height: ui.drawerHandleHeight,
-              color: colorScheme.surface,
-              alignment: Alignment.center,
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+    final innerContent = Column(
+      children: [
+        // Generous drag handle isolated from heavy rebuilds.
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragStart: _onDragStart,
+          onVerticalDragUpdate: (d) => _onDragUpdate(d, mediaHeight),
+          onVerticalDragEnd: _onDragEnd,
+          onVerticalDragCancel: _onDragCancel,
+          child: Container(
+            height: handleHeight,
+            color: colorScheme.surface,
+            alignment: Alignment.center,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOut,
+              width: _isDragging ? 58 : 44,
+              height: _isDragging ? 5 : 4,
+              decoration: BoxDecoration(
+                color: _isDragging
+                    ? colorScheme.primary
+                    : colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
           ),
-          // VS Code-style tab & action bar.
-          Container(
-            height: ui.tabBarHeight,
-            color: colorScheme.surface,
-            padding: const EdgeInsets.only(left: 6, right: 2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: workspace.tabs.length,
-                    itemBuilder: (context, index) {
-                      final tab = workspace.tabs[index];
-                      final isSelected = tab.tabId == activeTab.tabId;
-                      final isRunning = ref.watch(
-                        terminalControllerProvider(tab.args)
-                            .select((s) => s.isRunning),
-                      );
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 2,
-                          vertical: 4,
-                        ),
-                        child: InkWell(
-                          onTap: () => notifier.selectTab(tab.tabId),
-                          onLongPress: () {
-                            HapticFeedback.mediumImpact();
-                            TerminalSessionDiagnosticsSheet.show(
-                              context,
-                              tab: tab,
-                              onKill: () => notifier.closeAndKillTab(tab.tabId),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            padding: const EdgeInsets.only(left: 10, right: 2),
-                            decoration: BoxDecoration(
+        ),
+        // VS Code-style tab & action bar.
+        Container(
+          height: ui.tabBarHeight,
+          color: colorScheme.surface,
+          padding: const EdgeInsets.only(left: 6, right: 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: workspace.tabs.length,
+                  itemBuilder: (context, index) {
+                    final tab = workspace.tabs[index];
+                    final isSelected = tab.tabId == activeTab.tabId;
+                    final isRunning = ref.watch(
+                      terminalControllerProvider(tab.args)
+                          .select((s) => s.isRunning),
+                    );
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 4,
+                      ),
+                      child: InkWell(
+                        onTap: () => notifier.selectTab(tab.tabId),
+                        onLongPress: () {
+                          HapticFeedback.mediumImpact();
+                          TerminalSessionDiagnosticsSheet.show(
+                            context,
+                            tab: tab,
+                            onKill: () => notifier.closeAndKillTab(tab.tabId),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.only(left: 10, right: 2),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? colorScheme.surfaceContainerHigh
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
                               color: isSelected
-                                  ? colorScheme.surfaceContainerHigh
+                                  ? colorScheme.primary
                                   : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: isSelected
-                                    ? colorScheme.primary
-                                    : Colors.transparent,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: isRunning
-                                        ? semantics.success
-                                        : colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  tab.title,
-                                  style: TextStyle(
-                                    fontSize: ui.labelFontSize,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: isSelected
-                                        ? colorScheme.onSurface
-                                        : colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(6),
-                                  onTap: () =>
-                                      notifier.closeAndKillTab(tab.tabId),
-                                  child: const SizedBox(
-                                    width: 30,
-                                    height: 30,
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.close_rounded,
-                                        size: 15,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
                             ),
                           ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isRunning
+                                      ? semantics.success
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                tab.title,
+                                style: TextStyle(
+                                  fontSize: ui.labelFontSize,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: isSelected
+                                      ? colorScheme.onSurface
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              InkWell(
+                                borderRadius: BorderRadius.circular(6),
+                                onTap: () =>
+                                    notifier.closeAndKillTab(tab.tabId),
+                                child: const SizedBox(
+                                  width: 30,
+                                  height: 30,
+                                  child: Center(
+                                    child: Icon(Icons.close_rounded, size: 15),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  },
                 ),
+              ),
+              IconButton(
+                icon: Icon(Icons.add_rounded, size: ui.iconSize),
+                tooltip: 'New Terminal',
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                onPressed: () => notifier.createLocalTab(
+                  cwd: notifier.resolveDefaultCwd(widget.defaultCwd),
+                  openDrawer: true,
+                ),
+              ),
+              if (isNarrow)
+                PopupMenuButton<String>(
+                  icon: Icon(Icons.more_vert_rounded, size: ui.iconSize),
+                  tooltip: 'Terminal actions',
+                  onSelected: (val) {
+                    switch (val) {
+                      case 'ssh':
+                        _addSshTab(context);
+                      case 'maximize':
+                        _maximize(context, activeTab);
+                      case 'kill':
+                        notifier.closeAndKillTab(activeTab.tabId);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'ssh',
+                      child: Row(
+                        children: [
+                          Icon(Icons.dns_outlined, size: 18),
+                          SizedBox(width: 10),
+                          Text('New SSH Tab'),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'maximize',
+                      child: Row(
+                        children: [
+                          Icon(Icons.open_in_full_rounded, size: 18),
+                          SizedBox(width: 10),
+                          Text('Maximize Terminal'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'kill',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: colorScheme.error,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Kill Terminal',
+                            style: TextStyle(color: colorScheme.error),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
                 IconButton(
-                  icon: Icon(Icons.add_rounded, size: ui.iconSize),
-                  tooltip: 'New Terminal',
+                  icon: Icon(Icons.dns_outlined, size: ui.iconSize - 1),
+                  tooltip: 'New SSH Tab',
                   constraints: const BoxConstraints(
                     minWidth: 40,
                     minHeight: 40,
                   ),
-                  onPressed: () => notifier.createLocalTab(
-                    cwd: notifier.resolveDefaultCwd(defaultCwd),
-                    openDrawer: true,
-                  ),
+                  onPressed: () => _addSshTab(context),
                 ),
-                if (isNarrow)
-                  PopupMenuButton<String>(
-                    icon: Icon(Icons.more_vert_rounded, size: ui.iconSize),
-                    tooltip: 'Terminal actions',
-                    onSelected: (val) {
-                      switch (val) {
-                        case 'ssh':
-                          _addSshTab(context, ref);
-                        case 'maximize':
-                          _maximize(context, ref, activeTab);
-                        case 'kill':
-                          notifier.closeAndKillTab(activeTab.tabId);
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(
-                        value: 'ssh',
-                        child: Row(
-                          children: [
-                            Icon(Icons.dns_outlined, size: 18),
-                            SizedBox(width: 10),
-                            Text('New SSH Tab'),
-                          ],
-                        ),
-                      ),
-                      const PopupMenuItem(
-                        value: 'maximize',
-                        child: Row(
-                          children: [
-                            Icon(Icons.open_in_full_rounded, size: 18),
-                            SizedBox(width: 10),
-                            Text('Maximize Terminal'),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'kill',
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.delete_outline_rounded,
-                              size: 18,
-                              color: colorScheme.error,
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              'Kill Terminal',
-                              style: TextStyle(color: colorScheme.error),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  )
-                else ...[
-                  IconButton(
-                    icon: Icon(Icons.dns_outlined, size: ui.iconSize - 1),
-                    tooltip: 'New SSH Tab',
-                    constraints: const BoxConstraints(
-                      minWidth: 40,
-                      minHeight: 40,
-                    ),
-                    onPressed: () => _addSshTab(context, ref),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.delete_outline_rounded,
-                      size: ui.iconSize,
-                      color: colorScheme.error,
-                    ),
-                    tooltip: 'Kill Terminal',
-                    constraints: const BoxConstraints(
-                      minWidth: 40,
-                      minHeight: 40,
-                    ),
-                    onPressed: () => notifier.closeAndKillTab(activeTab.tabId),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.open_in_full_rounded,
-                      size: ui.iconSize - 1,
-                    ),
-                    tooltip: 'Maximize Terminal',
-                    constraints: const BoxConstraints(
-                      minWidth: 40,
-                      minHeight: 40,
-                    ),
-                    onPressed: () => _maximize(context, ref, activeTab),
-                  ),
-                ],
                 IconButton(
                   icon: Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: ui.iconSize + 2,
+                    Icons.delete_outline_rounded,
+                    size: ui.iconSize,
+                    color: colorScheme.error,
                   ),
-                  tooltip: 'Hide Drawer (keep running)',
+                  tooltip: 'Kill Terminal',
                   constraints: const BoxConstraints(
                     minWidth: 40,
                     minHeight: 40,
                   ),
-                  onPressed: notifier.closeDrawer,
+                  onPressed: () => notifier.closeAndKillTab(activeTab.tabId),
+                ),
+                IconButton(
+                  icon: Icon(
+                    Icons.open_in_full_rounded,
+                    size: ui.iconSize - 1,
+                  ),
+                  tooltip: 'Maximize Terminal',
+                  constraints: const BoxConstraints(
+                    minWidth: 40,
+                    minHeight: 40,
+                  ),
+                  onPressed: () => _maximize(context, activeTab),
                 ),
               ],
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: xterm.TerminalView(
-                terminal,
-                controller: viewController,
-                theme: state.theme,
-                cursorBlink: state.cursorBlink,
-                textStyle: xterm.TerminalStyle(
-                  fontSize: state.fontSize,
-                  fontFamily: state.fontFamily,
+              IconButton(
+                icon: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: ui.iconSize + 2,
                 ),
-                onCopy: (text) => Clipboard.setData(ClipboardData(text: text)),
-                onPaste: () => _pasteClipboard(terminal),
+                tooltip: 'Hide Drawer (keep running)',
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                onPressed: notifier.closeDrawer,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: tv.TerminalView(
+              terminal,
+              controller: viewController,
+              theme: state.theme,
+              blinkInterval: state.cursorBlink
+                  ? const Duration(milliseconds: 530)
+                  : null,
+              deleteDetection: true,
+              glyphAtlas: true,
+              resizeSettleDelay: const Duration(milliseconds: 120),
+              textStyle: tv.TerminalStyle(
+                fontSize: state.fontSize,
+                fontFamily: state.fontFamily,
               ),
             ),
           ),
-          if (state.showExtraKeys) TerminalBottomBar(args: activeTab.args),
-        ],
-      ),
+        ),
+        if (state.showExtraKeys) TerminalBottomBar(args: activeTab.args),
+      ],
+    );
+
+    return ValueListenableBuilder<double>(
+      valueListenable: _heightFraction,
+      child: innerContent,
+      builder: (context, fraction, child) {
+        final drawerHeight = (mediaHeight * fraction).clamp(
+          200.0,
+          mediaHeight * 0.82,
+        );
+        return Container(
+          height: drawerHeight,
+          decoration: BoxDecoration(
+            color: state.theme.background,
+            border: Border(
+              top: BorderSide(color: colorScheme.outlineVariant, width: 1.2),
+            ),
+          ),
+          child: child,
+        );
+      },
     );
   }
 }

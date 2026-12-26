@@ -5,8 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:rustdroid/app/providers.dart';
 import 'package:rustdroid/core/services/secret_store.dart';
 import 'package:rustdroid/core/services/settings_backend.dart';
@@ -16,6 +14,8 @@ import 'package:rustdroid/core/widgets/ui/ui.dart';
 import 'package:rustdroid/features/settings/controllers/settings_providers.dart';
 import 'package:rustdroid/features/settings/pages/settings_page.dart';
 import 'package:rustdroid/features/toolchain/services/toolchain_release_service.dart';
+
+import '../../helpers/fake_app_http_client.dart';
 
 class _CacheStore extends SettingsStore {
   _CacheStore(super.backend, [this.report = const CacheClearReport()]);
@@ -105,13 +105,13 @@ Future<void> _closeKeyboard(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-MockClient _releasesClient(
+FakeAppHttpClient _releasesClient(
   List<Map<String, dynamic>> releases, {
-  void Function(http.Request request)? onRequest,
+  void Function(FakeHttpRequest request)? onRequest,
 }) {
-  return MockClient((request) async {
+  return FakeAppHttpClient((request) async {
     onRequest?.call(request);
-    return http.Response(jsonEncode(releases), 200);
+    return fakeHttpResponse(jsonEncode(releases), 200);
   });
 }
 
@@ -639,7 +639,7 @@ void main() {
     ) async {
       await SecretStore.shared.setGithubPat('ghp_release_token');
       final store = SettingsStore(backend);
-      final requests = <http.Request>[];
+      final requests = <FakeHttpRequest>[];
       await _pumpSettings(
         tester,
         store: store,
@@ -720,7 +720,7 @@ void main() {
         releaseServiceFactory: (repo, token) => ToolchainReleaseService(
           repository: repo,
           token: token,
-          client: MockClient((request) async => http.Response('{}', 500)),
+          client: FakeAppHttpClient((request) async => fakeHttpResponse('{}', 500)),
         ),
       );
 

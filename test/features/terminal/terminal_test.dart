@@ -293,10 +293,10 @@ void main() {
         expect(find.text('TAB'), findsOneWidget);
         expect(find.text('CTRL'), findsOneWidget);
         expect(find.text('ALT'), findsOneWidget);
-        expect(find.text('▲'), findsOneWidget);
-        expect(find.text('▼'), findsOneWidget);
-        expect(find.text('◀'), findsOneWidget);
-        expect(find.text('▶'), findsOneWidget);
+        expect(find.text('↑'), findsOneWidget);
+        expect(find.text('↓'), findsOneWidget);
+        expect(find.text('←'), findsOneWidget);
+        expect(find.text('→'), findsOneWidget);
         expect(find.text('HOME'), findsOneWidget);
         expect(find.text('END'), findsOneWidget);
         expect(find.text('DEL'), findsOneWidget);
@@ -345,7 +345,19 @@ void main() {
             expect(find.text('HOME'), findsOneWidget);
             expect(find.text('END'), findsOneWidget);
             expect(find.text('DEL'), findsOneWidget);
-            expect(find.text('▲'), findsOneWidget);
+            expect(find.text('↑'), findsOneWidget);
+            expect(find.text('←'), findsOneWidget);
+            expect(find.text('↓'), findsOneWidget);
+            expect(find.text('→'), findsOneWidget);
+            // Inverted-T check: ↑ sits above ↓ vertically.
+            final upCenter = tester.getCenter(find.text('↑'));
+            final downCenter = tester.getCenter(find.text('↓'));
+            final leftCenter = tester.getCenter(find.text('←'));
+            final rightCenter = tester.getCenter(find.text('→'));
+            expect(upCenter.dy, lessThan(downCenter.dy));
+            expect(upCenter.dx, closeTo(downCenter.dx, 2.0));
+            expect(leftCenter.dx, lessThan(downCenter.dx));
+            expect(rightCenter.dx, greaterThan(downCenter.dx));
           } else {
             await tester.scrollUntilVisible(
               find.text('DEL'),
@@ -490,5 +502,56 @@ void main() {
         expect(api.spawnCalls.length, before); // no restart without command
       },
     );
+
+    testWidgets('holding arrow key repeats writes and stops on release', (
+      tester,
+    ) async {
+      final api = FakeTerminalApi();
+      RustLib.initMock(api: api);
+      addTearDown(api.closeStreams);
+      addTearDown(RustLib.dispose);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final holdArgs = TerminalArgs(
+        tabId: 94,
+        target: LocalTerminalTarget(cwd: '/tmp'),
+      );
+      await tester.runAsync(
+        () => container
+            .read(terminalControllerProvider(holdArgs).notifier)
+            .startSession(),
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(body: TerminalExtraKeysBar(args: holdArgs)),
+          ),
+        ),
+      );
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('↑')),
+      );
+      // Trigger long-press threshold and allow several repeat ticks.
+      await tester.pump(const Duration(milliseconds: 900));
+      await gesture.up();
+      await tester.pump();
+
+      final upWrites = api.writes.where((w) {
+        final data = w['data'] as List<int>;
+        return data.length == 3 &&
+            data[0] == 0x1B &&
+            data[1] == 0x5B &&
+            data[2] == 0x41;
+      }).length;
+      expect(upWrites, greaterThanOrEqualTo(3));
+
+      final countAfterRelease = api.writes.length;
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(api.writes.length, countAfterRelease);
+    });
   });
 }

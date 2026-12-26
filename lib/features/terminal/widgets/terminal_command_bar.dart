@@ -164,122 +164,133 @@ class _TerminalCommandBarState extends State<TerminalCommandBar> {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: ui.barHorizontalPadding,
-        vertical: 5,
+        vertical: 6,
       ),
       decoration: BoxDecoration(
         color: colorScheme.surface,
         border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.onSwitchToExtraKeys != null)
-            IconButton(
-              icon: Icon(
-                Icons.keyboard_command_key_rounded,
-                size: ui.iconSize - 2,
-              ),
-              tooltip: 'Switch to Extra Keys',
-              constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
-              padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              onPressed: widget.onSwitchToExtraKeys,
-            ),
-          Padding(
-            padding: const EdgeInsets.only(left: 2, right: 6),
-            child: Text(
-              widget.isSsh ? '>' : r'$',
-              style: monoStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: widget.isRunning
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: IconButton(
+                icon: Icon(
+                  Icons.keyboard_command_key_rounded,
+                  size: ui.iconSize - 2,
+                ),
+                tooltip: 'Switch to Extra Keys',
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                onPressed: widget.onSwitchToExtraKeys,
               ),
             ),
-          ),
           Expanded(
             child: TextField(
               controller: _controller,
               focusNode: _focusNode,
               enabled: widget.isRunning,
-              minLines: 1,
-              maxLines: 3,
+              expands: true,
+              minLines: null,
+              maxLines: null,
+              textAlignVertical: TextAlignVertical.top,
+              keyboardType: TextInputType.text,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _submit(),
               autocorrect: false,
               enableSuggestions: true,
-              style: monoStyle(fontSize: 13, color: colorScheme.onSurface),
+              style: monoStyle(fontSize: 13.5, color: colorScheme.onSurface),
               decoration: InputDecoration(
+                prefixText: widget.isSsh ? '> ' : r'$ ',
+                prefixStyle: monoStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: widget.isRunning
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                ),
                 hintText: widget.isRunning ? 'Enter command…' : 'Session ended',
                 hintStyle: monoStyle(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                 ),
-                isDense: true,
                 filled: true,
                 fillColor: colorScheme.surfaceContainerHigh,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
+                contentPadding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide(color: colorScheme.outlineVariant),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide(color: colorScheme.outlineVariant),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide(
                     color: colorScheme.primary,
                     width: 1.2,
                   ),
                 ),
                 suffixIcon: hasText
-                    ? IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 16),
-                        tooltip: 'Clear',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 28,
-                          minHeight: 28,
+                    ? Align(
+                        alignment: Alignment.topCenter,
+                        widthFactor: 1,
+                        child: IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 16),
+                          tooltip: 'Clear',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 32,
+                          ),
+                          onPressed: _controller.clear,
                         ),
-                        onPressed: _controller.clear,
                       )
                     : null,
                 suffixIconConstraints: const BoxConstraints(
-                  minWidth: 28,
-                  minHeight: 28,
+                  minWidth: 32,
+                  minHeight: 32,
                 ),
               ),
             ),
           ),
-          if (widget.history.isNotEmpty)
-            IconButton(
-              icon: Icon(
-                Icons.history_rounded,
-                size: ui.iconSize - 1,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              tooltip: 'Command History',
-              constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
-              padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _showHistoryMenu(context),
-            ),
           const SizedBox(width: 4),
-          SizedBox(
-            width: 36,
-            height: 36,
-            child: IconButton.filled(
-              icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-              tooltip: 'Send Command',
-              padding: EdgeInsets.zero,
-              onPressed: widget.isRunning ? _submit : null,
-            ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            mainAxisSize: MainAxisSize.max,
+            children: [
+              if (widget.history.isNotEmpty)
+                IconButton(
+                  icon: Icon(
+                    Icons.history_rounded,
+                    size: ui.iconSize - 1,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  tooltip: 'Command History',
+                  constraints: const BoxConstraints(
+                    minWidth: 38,
+                    minHeight: 36,
+                  ),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _showHistoryMenu(context),
+                ),
+              const SizedBox(height: 2),
+              SizedBox(
+                width: 38,
+                height: 38,
+                child: IconButton.filled(
+                  icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                  tooltip: 'Send Command',
+                  padding: EdgeInsets.zero,
+                  onPressed: widget.isRunning ? _submit : null,
+                ),
+              ),
+            ],
           ),
         ],
       ),

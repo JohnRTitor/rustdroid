@@ -17,6 +17,8 @@ class CrabCompanionController extends _$CrabCompanionController {
   Timer? _settleTimer;
   Timer? _saveFlashTimer;
   Timer? _danceTimer;
+  Timer? _tickleTimer;
+  CrabState _preTickleState = CrabState.idle;
   bool _sawTestsPassed = false;
 
   @override
@@ -25,6 +27,7 @@ class CrabCompanionController extends _$CrabCompanionController {
       _settleTimer?.cancel();
       _saveFlashTimer?.cancel();
       _danceTimer?.cancel();
+      _tickleTimer?.cancel();
     });
     return const CrabSnapshot();
   }
@@ -190,6 +193,23 @@ class CrabCompanionController extends _$CrabCompanionController {
   /// Sets a specific outfit on the crab.
   void setOutfit(CrabOutfit outfit) {
     state = state.copyWith(outfit: outfit);
+  }
+
+  /// Plays a quick playful tickle animation when the user taps the hero crab.
+  void tickle() {
+    if (state.state.isBuilding) return;
+    if (state.state != CrabState.tickled) {
+      _preTickleState = state.state == CrabState.dancing
+          ? CrabState.idle
+          : state.state;
+    }
+    _tickleTimer?.cancel();
+    state = state.copyWith(state: CrabState.tickled);
+    _tickleTimer = Timer(const Duration(milliseconds: 1150), () {
+      if (state.state == CrabState.tickled) {
+        state = state.copyWith(state: _preTickleState);
+      }
+    });
   }
 
   /// Transitions an idle crab into its cozy coffee-break pose.

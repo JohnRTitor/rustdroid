@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:xterm2/xterm.dart' as xterm;
+import 'package:terminal_view/terminal_view.dart' as tv;
 
 import '../../../app/providers.dart';
 import '../../../core/services/settings_store.dart';
@@ -150,18 +150,18 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
   }
 
   Future<void> _copySelection(
-    xterm.Terminal terminal,
-    xterm.TerminalController viewController,
+    tv.Terminal terminal,
+    tv.TerminalController viewController,
   ) async {
-    final selection = viewController.selectionFor(terminal.buffer);
+    final selection = viewController.selection;
     if (selection == null) return;
-    final text = terminal.buffer.getText(selection, true);
+    final text = terminal.buffer.getText(selection);
     if (text.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: text));
     viewController.clearSelection();
   }
 
-  Future<void> _pasteClipboard(xterm.Terminal terminal) async {
+  Future<void> _pasteClipboard(tv.Terminal terminal) async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
     if (text != null && text.isNotEmpty) {
@@ -717,18 +717,20 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
                   horizontal: 10,
                   vertical: 6,
                 ),
-                child: xterm.TerminalView(
+                child: tv.TerminalView(
                   terminal,
                   controller: viewController,
                   theme: state.theme,
-                  cursorBlink: state.cursorBlink,
-                  textStyle: xterm.TerminalStyle(
+                  blinkInterval: state.cursorBlink
+                      ? const Duration(milliseconds: 530)
+                      : null,
+                  deleteDetection: true,
+                  glyphAtlas: true,
+                  resizeSettleDelay: const Duration(milliseconds: 80),
+                  textStyle: tv.TerminalStyle(
                     fontSize: state.fontSize,
                     fontFamily: state.fontFamily,
                   ),
-                  onCopy: (text) =>
-                      Clipboard.setData(ClipboardData(text: text)),
-                  onPaste: () => _pasteClipboard(terminal),
                 ),
               ),
             ),

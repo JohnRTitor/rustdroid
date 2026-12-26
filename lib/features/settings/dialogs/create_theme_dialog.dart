@@ -1,5 +1,5 @@
+import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 
 import '../../../core/theme/app_theme.dart';
 
@@ -201,13 +201,23 @@ class _CreateThemeDialogState extends State<CreateThemeDialog> {
             ),
             if (_showPrimaryPicker)
               ColorPicker(
-                pickerColor: _primary,
+                color: _primary,
                 onColorChanged: (c) => setState(() => _primary = c),
-                enableAlpha: false,
-                labelTypes: const [],
-                displayThumbColor: true,
-                portraitOnly: true,
-                pickerAreaHeightPercent: 0.55,
+                enableOpacity: false,
+                enableShadesSelection: true,
+                showColorCode: true,
+                wheelDiameter: 168,
+                wheelWidth: 16,
+                padding: const EdgeInsets.only(top: 6, bottom: 10),
+                pickersEnabled: const <ColorPickerType, bool>{
+                  ColorPickerType.both: false,
+                  ColorPickerType.primary: false,
+                  ColorPickerType.accent: false,
+                  ColorPickerType.bw: false,
+                  ColorPickerType.custom: false,
+                  ColorPickerType.customSecondary: false,
+                  ColorPickerType.wheel: true,
+                },
               ),
             const SizedBox(height: 8),
             const Text(
@@ -240,13 +250,23 @@ class _CreateThemeDialogState extends State<CreateThemeDialog> {
             ),
             if (_showBackgroundPicker)
               ColorPicker(
-                pickerColor: _background,
+                color: _background,
                 onColorChanged: (c) => setState(() => _background = c),
-                enableAlpha: false,
-                labelTypes: const [],
-                displayThumbColor: true,
-                portraitOnly: true,
-                pickerAreaHeightPercent: 0.55,
+                enableOpacity: false,
+                enableShadesSelection: true,
+                showColorCode: true,
+                wheelDiameter: 168,
+                wheelWidth: 16,
+                padding: const EdgeInsets.only(top: 6, bottom: 10),
+                pickersEnabled: const <ColorPickerType, bool>{
+                  ColorPickerType.both: false,
+                  ColorPickerType.primary: false,
+                  ColorPickerType.accent: false,
+                  ColorPickerType.bw: false,
+                  ColorPickerType.custom: false,
+                  ColorPickerType.customSecondary: false,
+                  ColorPickerType.wheel: true,
+                },
               ),
           ],
         ),

@@ -59,15 +59,33 @@ class _HubPageState extends State<HubPage> {
           ),
         ),
       ),
-      body: IndexedStack(
-        index: _tab == HubTab.templates ? 0 : 1,
-        children: [
-          TemplateHubPage(
-            embedded: true,
-            onProjectCreated: widget.onProjectCreated,
+      body: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.025, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
           ),
-          GithubPage(embedded: true, onProjectCloned: widget.onProjectCloned),
-        ],
+        ),
+        child: _tab == HubTab.templates
+            ? TemplateHubPage(
+                key: const ValueKey(HubTab.templates),
+                embedded: true,
+                onProjectCreated: widget.onProjectCreated,
+              )
+            : GithubPage(
+                key: const ValueKey(HubTab.github),
+                embedded: true,
+                onProjectCloned: widget.onProjectCloned,
+              ),
       ),
     );
   }

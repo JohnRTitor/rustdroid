@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../platform/host_apis.g.dart';
 import '../../src/rust/api/background.dart';
 import 'app_logger.dart';
@@ -27,6 +29,15 @@ class ForegroundServiceBridge {
 
   /// Whether the handler of the notification actions is installed.
   static bool _eventsHandlerInstalled = false;
+
+  static final StreamController<void> _sessionsStoppedController =
+      StreamController<void>.broadcast();
+
+  /// Emits whenever the user taps the Stop action on the foreground
+  /// notification so live controllers (e.g. terminal tabs) reconcile their UI
+  /// state immediately alongside the Rust-side shutdown.
+  static Stream<void> get onSessionsStopped =>
+      _sessionsStoppedController.stream;
 
   /// Installs the handler of the notification actions.
   ///
@@ -101,6 +112,7 @@ class ForegroundServiceBridge {
       _log.warning('Could not stop the background work: $error');
     }
     _active.clear();
+    _sessionsStoppedController.add(null);
     await stop();
   }
 }

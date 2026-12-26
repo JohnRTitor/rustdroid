@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:xterm2/xterm.dart';
+import 'package:terminal_view/terminal_view.dart';
 
 /// One selectable terminal color scheme.
 class TerminalThemePreset {

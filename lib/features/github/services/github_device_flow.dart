@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
-import 'package:http/http.dart' as http;
 import 'package:json_annotation/json_annotation.dart';
 
+import '../../../core/services/app_http_client.dart';
 import '../../../core/utils/json_converters.dart';
 
 part 'github_device_flow.g.dart';
@@ -109,11 +109,11 @@ class GitHubDeviceFlow {
   static const String apiHost = 'api.github.com';
 
   final String clientId;
-  final http.Client _client;
+  final AppHttpClient _client;
 
-  GitHubDeviceFlow({String? clientId, http.Client? client})
+  GitHubDeviceFlow({String? clientId, AppHttpClient? client})
     : clientId = clientId ?? configuredClientId,
-      _client = client ?? http.Client();
+      _client = client ?? const RustAppHttpClient();
 
   /// Whether an OAuth client id is configured.
   bool get isConfigured => clientId.isNotEmpty;
@@ -128,7 +128,7 @@ class GitHubDeviceFlow {
         '--dart-define=GITHUB_CLIENT_ID=... or use a personal access token.',
       );
     }
-    final http.Response response = await _client.post(
+    final AppHttpResponse response = await _client.post(
       Uri.https(oauthHost, '/login/device/code'),
       headers: const {
         'Accept': 'application/json',
@@ -180,7 +180,7 @@ class GitHubDeviceFlow {
       }
       if (!clock.now().isBefore(deadline)) break;
 
-      final http.Response response = await _client.post(
+      final AppHttpResponse response = await _client.post(
         Uri.https(oauthHost, '/login/oauth/access_token'),
         headers: const {
           'Accept': 'application/json',
@@ -223,7 +223,7 @@ class GitHubDeviceFlow {
 
   /// Load the profile of an authenticated user.
   Future<GitHubUser> fetchUser(String token) async {
-    final http.Response response = await _client.get(
+    final AppHttpResponse response = await _client.get(
       Uri.https(apiHost, '/user'),
       headers: {
         'Authorization': 'Bearer $token',
@@ -253,7 +253,7 @@ class GitHubDeviceFlow {
 
   Future<String?> _fetchPrimaryEmail(String token) async {
     try {
-      final http.Response response = await _client.get(
+      final AppHttpResponse response = await _client.get(
         Uri.https(apiHost, '/user/emails'),
         headers: {
           'Authorization': 'Bearer $token',

@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:xterm2/xterm.dart';
+import 'package:terminal_view/terminal_view.dart';
 
 import '../../../core/services/app_logger.dart';
 import '../../../core/services/foreground_service_bridge.dart';
@@ -130,7 +130,7 @@ abstract class TerminalArgs with _$TerminalArgs {
 
 /// The observable state of one terminal tab.
 ///
-/// The xterm2 [Terminal] buffer is deliberately not part of it: the terminal
+/// The `terminal_view` [Terminal] buffer is deliberately not part of it: the terminal
 /// view listens to the buffer directly, the state only holds the values the
 /// widgets rebuild on.
 @freezed
@@ -218,13 +218,16 @@ abstract class TerminalState with _$TerminalState {
 /// and is part of [TerminalArgs].
 @Riverpod(keepAlive: true)
 class TerminalController extends _$TerminalController {
-  /// The xterm2 buffer of the tab.
+  /// The `terminal_view` buffer of the tab.
   ///
   /// It is recreated by every build, the terminal view listens to it directly.
   late Terminal _terminal;
 
   /// The subscription to the output stream of the session.
   StreamSubscription<TerminalEvent>? _eventSubscription;
+
+  /// The subscription to global notification Stop actions.
+  StreamSubscription<void>? _stoppedSubscription;
 
   /// Streaming UTF-8 decoder so multi-byte characters split across PTY chunks
   /// are reassembled instead of replaced with U+FFFD.
@@ -281,6 +284,29 @@ class TerminalController extends _$TerminalController {
     _terminal = terminal;
     _resetUtf8Decoder();
 
+    unawaited(_stoppedSubscription?.cancel());
+    _stoppedSubscription = ForegroundServiceBridge.onSessionsStopped.listen((
+      _,
+    ) {
+      if (_isDisposed) return;
+      _foregroundToken = null;
+      if (_sessionId != null || state.isRunning) {
+        unawaited(_eventSubscription?.cancel());
+        _eventSubscription = null;
+        _sessionId = null;
+        try {
+          _utf8Sink?.close();
+        } catch (_) {}
+        _utf8Sink = null;
+        if (state.isRunning) {
+          state = state.copyWith(sessionId: null, isRunning: false);
+          _terminal.write(
+            '\r\n\x1b[33m[Session stopped from notification]\x1b[0m\r\n',
+          );
+        }
+      }
+    });
+
     ref.onDispose(_handleDispose);
 
     return TerminalState(
@@ -292,7 +318,7 @@ class TerminalController extends _$TerminalController {
     );
   }
 
-  /// The xterm2 buffer of the tab.
+  /// The `terminal_view` buffer of the tab.
   ///
   /// The terminal view listens to it directly; it is not copied into
   /// [TerminalState] on purpose.
@@ -588,6 +614,8 @@ class TerminalController extends _$TerminalController {
     _isDisposed = true;
     unawaited(_eventSubscription?.cancel());
     _eventSubscription = null;
+    unawaited(_stoppedSubscription?.cancel());
+    _stoppedSubscription = null;
     try {
       _utf8Sink?.close();
     } catch (_) {}

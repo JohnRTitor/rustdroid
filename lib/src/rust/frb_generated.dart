@@ -5654,6 +5654,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_u_64(raw);
+  }
+
+  @protected
   WorkspaceState dco_decode_box_autoadd_workspace_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_workspace_state(raw);
@@ -6272,13 +6278,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   HttpRequestSpec dco_decode_http_request_spec(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return HttpRequestSpec(
       method: dco_decode_http_method(arr[0]),
       url: dco_decode_String(arr[1]),
       headers: dco_decode_list_http_header(arr[2]),
       body: dco_decode_opt_String(arr[3]),
+      followRedirects: dco_decode_opt_box_autoadd_bool(arr[4]),
+      timeoutMs: dco_decode_opt_box_autoadd_u_64(arr[5]),
+      maxResponseBytes: dco_decode_opt_box_autoadd_u_64(arr[6]),
+      rejectOversized: dco_decode_opt_box_autoadd_bool(arr[7]),
     );
   }
 
@@ -6932,6 +6942,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
   }
 
   @protected
@@ -7725,6 +7741,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_64(deserializer));
+  }
+
+  @protected
   WorkspaceState sse_decode_box_autoadd_workspace_state(
     SseDeserializer deserializer,
   ) {
@@ -8434,11 +8456,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_url = sse_decode_String(deserializer);
     var var_headers = sse_decode_list_http_header(deserializer);
     var var_body = sse_decode_opt_String(deserializer);
+    var var_followRedirects = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_timeoutMs = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_maxResponseBytes = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_rejectOversized = sse_decode_opt_box_autoadd_bool(deserializer);
     return HttpRequestSpec(
       method: var_method,
       url: var_url,
       headers: var_headers,
       body: var_body,
+      followRedirects: var_followRedirects,
+      timeoutMs: var_timeoutMs,
+      maxResponseBytes: var_maxResponseBytes,
+      rejectOversized: var_rejectOversized,
     );
   }
 
@@ -9428,6 +9458,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_64(deserializer));
     } else {
       return null;
     }
@@ -10484,6 +10525,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_workspace_state(
     WorkspaceState self,
     SseSerializer serializer,
@@ -11012,6 +11059,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.url, serializer);
     sse_encode_list_http_header(self.headers, serializer);
     sse_encode_opt_String(self.body, serializer);
+    sse_encode_opt_box_autoadd_bool(self.followRedirects, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.timeoutMs, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.maxResponseBytes, serializer);
+    sse_encode_opt_box_autoadd_bool(self.rejectOversized, serializer);
   }
 
   @protected
@@ -11877,6 +11928,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_64(self, serializer);
     }
   }
 

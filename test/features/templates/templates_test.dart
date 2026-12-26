@@ -5,8 +5,10 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:rustdroid/core/services/app_http_client.dart';
+import 'package:rustdroid/src/rust/http/rest.dart';
+
+import '../../helpers/fake_app_http_client.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rustdroid/core/theme/app_theme.dart';
 import 'package:rustdroid/features/projects/controllers/projects_controller.dart';
@@ -83,10 +85,10 @@ RustLibApi _mockApi({
 }
 
 /// Builds a client that serves the remote template index.
-MockClient _indexClient({Object? body, int statusCode = 200}) {
-  return MockClient((request) async {
+FakeAppHttpClient _indexClient({Object? body, int statusCode = 200}) {
+  return FakeAppHttpClient((request) async {
     if (body is Exception) throw body;
-    return http.Response(
+    return fakeHttpResponse(
       body as String? ??
           jsonEncode(<String, dynamic>{
             'templates': <Map<String, dynamic>>[_remoteTemplate],
@@ -97,16 +99,16 @@ MockClient _indexClient({Object? body, int statusCode = 200}) {
 }
 
 /// Builds a client that is never asked for the remote template index.
-MockClient _quietClient() {
-  return MockClient((request) async => http.Response('{}', 200));
+FakeAppHttpClient _quietClient() {
+  return FakeAppHttpClient((request) async => fakeHttpResponse('{}', 200));
 }
 
 /// A client that answers with a body that does not announce its length.
 ///
-/// The body is delivered in chunks, so the hub has to count the bytes it
-/// read to know how big the index is.
-class _ChunkedClient extends http.BaseClient {
-  _ChunkedClient(this.chunks);
+/// The oversized check is enforced by [FakeAppHttpClient] when
+/// `rejectOversized: true`, mirroring Rust's `reqwest` streaming cap.
+class _ChunkedClient extends FakeAppHttpClient {
+  _ChunkedClient(this.chunks) : super((_) async => fakeHttpResponse('', 200));
 
   /// The chunks the body of the answer consists of.
   final List<List<int>> chunks;
@@ -115,13 +117,27 @@ class _ChunkedClient extends http.BaseClient {
   bool wasCalled = false;
 
   @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+  Future<AppHttpResponse> send({
+    required HttpMethod method,
+    required Uri uri,
+    Map<String, String> headers = const <String, String>{},
+    String? body,
+    bool followRedirects = true,
+    Duration? timeout,
+    int? maxResponseBytes,
+    bool rejectOversized = false,
+  }) async {
     wasCalled = true;
-    return http.StreamedResponse(
-      Stream<List<int>>.fromIterable(chunks),
-      200,
-      contentLength: null,
-    );
+    final bytes = chunks.expand((c) => c).toList();
+    if (rejectOversized &&
+        maxResponseBytes != null &&
+        bytes.length > maxResponseBytes) {
+      throw AppHttpClientException(
+        'Response exceeded maximum size of $maxResponseBytes bytes',
+        uri,
+      );
+    }
+    return fakeHttpResponse(utf8.decode(bytes), 200);
   }
 }
 
@@ -207,7 +223,7 @@ ProviderContainer? _hubContainer;
 /// The container is disposed after the test and [_pumpHub] pumps the widgets
 /// inside it, so the test and the widgets share one controller.
 TemplateHubController _hubController({
-  http.Client? client,
+  AppHttpClient? client,
   String? remoteIndexUrl,
 }) {
   final container = ProviderContainer(
@@ -685,9 +701,9 @@ void main() {
 
       final gate = Completer<void>();
       final controller = _hubController(
-        client: MockClient((request) async {
+        client: FakeAppHttpClient((request) async {
           await gate.future;
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(<String, dynamic>{
               'templates': <Map<String, dynamic>>[_remoteTemplate],
             }),
@@ -851,9 +867,9 @@ void main() {
       RustLib.initMock(api: _mockApi(templates: _builtinTemplates));
 
       final controller = _hubController(
-        client: MockClient((request) async {
+        client: FakeAppHttpClient((request) async {
           await Future<void>.delayed(const Duration(milliseconds: 200));
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode(<String, dynamic>{
               'templates': <Map<String, dynamic>>[_remoteTemplate],
             }),

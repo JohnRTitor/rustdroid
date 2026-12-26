@@ -2,20 +2,20 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:rustdroid/features/github/services/github_device_flow.dart';
+
+import '../../helpers/fake_app_http_client.dart';
 
 void main() {
   group('GitHubDeviceFlow', () {
     test('requestDeviceCode parses the GitHub response', () async {
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         expect(request.url.host, 'github.com');
         expect(request.url.path, '/login/device/code');
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final body = jsonDecode(request.body!) as Map<String, dynamic>;
         expect(body['client_id'], 'test-client');
         expect(body['scope'], 'repo user');
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode({
             'device_code': 'device-123',
             'user_code': 'ABCD-1234',
@@ -40,7 +40,7 @@ void main() {
     test('requestDeviceCode without a client id fails with guidance', () {
       final flow = GitHubDeviceFlow(
         clientId: '',
-        client: MockClient((_) async {
+        client: FakeAppHttpClient((_) async {
           fail('no request must be sent');
         }),
       );
@@ -62,21 +62,21 @@ void main() {
       'pollAccessToken waits through pending and returns the token',
       () async {
         int calls = 0;
-        final client = MockClient((request) async {
+        final client = FakeAppHttpClient((request) async {
           calls++;
           expect(request.url.path, '/login/oauth/access_token');
-          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final body = jsonDecode(request.body!) as Map<String, dynamic>;
           expect(
             body['grant_type'],
             'urn:ietf:params:oauth:grant-type:device_code',
           );
           if (calls == 1) {
-            return http.Response(
+            return fakeHttpResponse(
               jsonEncode({'error': 'authorization_pending'}),
               200,
             );
           }
-          return http.Response(jsonEncode({'access_token': 'ghu_token'}), 200);
+          return fakeHttpResponse(jsonEncode({'access_token': 'ghu_token'}), 200);
         });
         final flow = GitHubDeviceFlow(clientId: 'test-client', client: client);
         const code = GitHubDeviceCode(
@@ -101,12 +101,12 @@ void main() {
 
     test('pollAccessToken backs off after slow_down', () async {
       int calls = 0;
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         calls++;
         if (calls == 1) {
-          return http.Response(jsonEncode({'error': 'slow_down'}), 200);
+          return fakeHttpResponse(jsonEncode({'error': 'slow_down'}), 200);
         }
-        return http.Response(jsonEncode({'access_token': 'ghu_token'}), 200);
+        return fakeHttpResponse(jsonEncode({'access_token': 'ghu_token'}), 200);
       });
       final flow = GitHubDeviceFlow(clientId: 'test-client', client: client);
       const code = GitHubDeviceCode(
@@ -129,8 +129,8 @@ void main() {
     });
 
     test('pollAccessToken returns null when the code expired', () async {
-      final client = MockClient(
-        (_) async => http.Response(jsonEncode({'error': 'expired_token'}), 200),
+      final client = FakeAppHttpClient(
+        (_) async => fakeHttpResponse(jsonEncode({'error': 'expired_token'}), 200),
       );
       final flow = GitHubDeviceFlow(clientId: 'test-client', client: client);
       const code = GitHubDeviceCode(
@@ -149,11 +149,11 @@ void main() {
     test('pollAccessToken stops polling when it is cancelled', () async {
       final cancel = Completer<void>();
       int calls = 0;
-      final client = MockClient((request) async {
+      final client = FakeAppHttpClient((request) async {
         calls++;
         // The dialog is closed while the first poll is in flight.
         cancel.complete();
-        return http.Response(
+        return fakeHttpResponse(
           jsonEncode({'error': 'authorization_pending'}),
           200,
         );
@@ -181,10 +181,10 @@ void main() {
     test(
       'fetchUser returns the profile and falls back to the emails',
       () async {
-        final client = MockClient((request) async {
+        final client = FakeAppHttpClient((request) async {
           if (request.url.path == '/user') {
             expect(request.headers['Authorization'], 'Bearer token');
-            return http.Response(
+            return fakeHttpResponse(
               jsonEncode({
                 'login': 'octocat',
                 'name': 'The Octocat',
@@ -194,7 +194,7 @@ void main() {
             );
           }
           expect(request.url.path, '/user/emails');
-          return http.Response(
+          return fakeHttpResponse(
             jsonEncode([
               {'email': 'secondary@example.com', 'primary': false},
               {'email': 'octocat@example.com', 'primary': true},

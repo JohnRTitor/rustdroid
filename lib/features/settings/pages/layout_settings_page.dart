@@ -581,12 +581,16 @@ class _TerminalBarWireframe extends StatelessWidget {
       TerminalKeysLayout.twoRow => Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(children: [key(mod), key(mod), key(mod), key(mod), key(nav)]),
+          Row(
+            children: handedness.isLeft
+                ? [key(nav), key(nav), key(nav), key(mod), key(mod), key(mod)]
+                : [key(mod), key(mod), key(mod), key(nav), key(nav), key(nav)],
+          ),
           const SizedBox(height: 4),
           Row(
             children: handedness.isLeft
-                ? [key(nav), key(nav), key(nav), key(nav), key(mod)]
-                : [key(mod), key(nav), key(nav), key(nav), key(nav)],
+                ? [key(nav), key(nav), key(nav), key(mod), key(mod), key(mod)]
+                : [key(mod), key(mod), key(mod), key(nav), key(nav), key(nav)],
           ),
         ],
       ),

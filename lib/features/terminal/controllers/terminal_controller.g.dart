@@ -104,7 +104,7 @@ final class TerminalControllerProvider
 }
 
 String _$terminalControllerHash() =>
-    r'cd200ac039e404787217b5a30b7a418591e65a14';
+    r'025d63e5d3c76384e017ad1dc7ae05f9e26e4c18';
 
 /// Controller of one terminal tab, local PTY or SSH: the session lifecycle,
 /// the I/O streaming and the virtual extra keys.

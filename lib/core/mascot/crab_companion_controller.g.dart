@@ -57,7 +57,7 @@ final class CrabCompanionControllerProvider
 }
 
 String _$crabCompanionControllerHash() =>
-    r'9e505bf0d21be74f489fbd8b27de28865d5150e3';
+    r'44f4532703a75521858f66f2002ba0f9e532af22';
 
 /// App-wide controller driving RustDroid's crab companion state machine.
 ///

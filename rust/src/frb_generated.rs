@@ -28,7 +28,7 @@
 // Section: imports
 
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
-use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
+use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
 use flutter_rust_bridge::{Handler, IntoIntoDart};
 
 // Section: boilerplate
@@ -7104,11 +7104,19 @@ impl SseDecode for crate::http::rest::HttpRequestSpec {
         let mut var_url = <String>::sse_decode(deserializer);
         let mut var_headers = <Vec<crate::http::rest::HttpHeader>>::sse_decode(deserializer);
         let mut var_body = <Option<String>>::sse_decode(deserializer);
+        let mut var_followRedirects = <Option<bool>>::sse_decode(deserializer);
+        let mut var_timeoutMs = <Option<u64>>::sse_decode(deserializer);
+        let mut var_maxResponseBytes = <Option<u64>>::sse_decode(deserializer);
+        let mut var_rejectOversized = <Option<bool>>::sse_decode(deserializer);
         return crate::http::rest::HttpRequestSpec {
             method: var_method,
             url: var_url,
             headers: var_headers,
             body: var_body,
+            follow_redirects: var_followRedirects,
+            timeout_ms: var_timeoutMs,
+            max_response_bytes: var_maxResponseBytes,
+            reject_oversized: var_rejectOversized,
         };
     }
 }
@@ -8159,6 +8167,17 @@ impl SseDecode for Option<u32> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<u32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u64>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -10460,6 +10479,10 @@ impl flutter_rust_bridge::IntoDart for crate::http::rest::HttpRequestSpec {
             self.url.into_into_dart().into_dart(),
             self.headers.into_into_dart().into_dart(),
             self.body.into_into_dart().into_dart(),
+            self.follow_redirects.into_into_dart().into_dart(),
+            self.timeout_ms.into_into_dart().into_dart(),
+            self.max_response_bytes.into_into_dart().into_dart(),
+            self.reject_oversized.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -12631,6 +12654,10 @@ impl SseEncode for crate::http::rest::HttpRequestSpec {
         <String>::sse_encode(self.url, serializer);
         <Vec<crate::http::rest::HttpHeader>>::sse_encode(self.headers, serializer);
         <Option<String>>::sse_encode(self.body, serializer);
+        <Option<bool>>::sse_encode(self.follow_redirects, serializer);
+        <Option<u64>>::sse_encode(self.timeout_ms, serializer);
+        <Option<u64>>::sse_encode(self.max_response_bytes, serializer);
+        <Option<bool>>::sse_encode(self.reject_oversized, serializer);
     }
 }
 
@@ -13446,6 +13473,16 @@ impl SseEncode for Option<u32> {
     }
 }
 
+impl SseEncode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::editor::workspace::WorkspaceState> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -13967,7 +14004,7 @@ mod io {
     use flutter_rust_bridge::for_generated::byteorder::{
         NativeEndian, ReadBytesExt, WriteBytesExt,
     };
-    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
+    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate
@@ -13991,7 +14028,7 @@ mod web {
     };
     use flutter_rust_bridge::for_generated::wasm_bindgen;
     use flutter_rust_bridge::for_generated::wasm_bindgen::prelude::*;
-    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
+    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate

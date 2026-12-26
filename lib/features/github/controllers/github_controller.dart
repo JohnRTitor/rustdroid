@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/services/app_http_client.dart';
 import '../../../core/services/secret_store.dart';
 import '../models/github_repo.dart';
 
@@ -73,12 +73,12 @@ abstract class GithubState with _$GithubState {
       'isLoading: $isLoading, errorMessage: $errorMessage)';
 }
 
-/// The client the GitHub API is talked to.
+/// The client the GitHub API is talked to (backed by Rust `reqwest`).
 ///
-/// The tests override it with a mock client.
+/// The tests override it with a fake [AppHttpClient].
 @Riverpod(keepAlive: true)
-http.Client githubHttpClient(Ref ref) {
-  final client = http.Client();
+AppHttpClient githubHttpClient(Ref ref) {
+  const client = RustAppHttpClient();
   ref.onDispose(client.close);
   return client;
 }
@@ -89,7 +89,7 @@ class GithubController extends _$GithubController {
   @override
   GithubState build() => const GithubState();
 
-  http.Client get _client => ref.read(githubHttpClientProvider);
+  AppHttpClient get _client => ref.read(githubHttpClientProvider);
 
   /// Applies the local search query to the repository list.
   void setSearchQuery(String q) {

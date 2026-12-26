@@ -118,6 +118,24 @@ class MainActivity : FlutterActivity(), ImportApi, RuntimeApi, ServiceApi, Share
         SystemUiApi.setUp(messenger, this)
         importEventsApi = ImportEventsApi(messenger)
         serviceEventsApi = ServiceEventsApi(messenger)
+        RustDroidService.stopSessionsCallback = {
+            val api = serviceEventsApi
+            if (api == null) {
+                false
+            } else {
+                api.stopSessionsRequested { result ->
+                    if (result.isFailure) {
+                        Log.w(
+                            TAG,
+                            "The stop action could not be delivered from service.",
+                            result.exceptionOrNull(),
+                        )
+                        RustDroidService.stop(this)
+                    }
+                }
+                true
+            }
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -127,6 +145,7 @@ class MainActivity : FlutterActivity(), ImportApi, RuntimeApi, ServiceApi, Share
         ServiceApi.setUp(messenger, null)
         ShareApi.setUp(messenger, null)
         SystemUiApi.setUp(messenger, null)
+        RustDroidService.stopSessionsCallback = null
         importEventsApi = null
         serviceEventsApi = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -134,8 +153,8 @@ class MainActivity : FlutterActivity(), ImportApi, RuntimeApi, ServiceApi, Share
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        collectSharedUris(intent)
         collectNotificationAction(intent)
+        collectSharedUris(intent)
         // A staged copy that outlived the process is garbage: nothing would
         // ever remove it. The sweep runs in the background, the UI thread
         // must not wait for the file system.
@@ -152,11 +171,11 @@ class MainActivity : FlutterActivity(), ImportApi, RuntimeApi, ServiceApi, Share
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        collectNotificationAction(intent)
+        deliverNotificationAction()
         collectSharedUris(intent)
         // Tell Dart that new files arrived while the app is running.
         importEventsApi?.sharedFilesAvailable { _ -> }
-        collectNotificationAction(intent)
-        deliverNotificationAction()
     }
 
     override fun onDestroy() {
@@ -658,7 +677,13 @@ class MainActivity : FlutterActivity(), ImportApi, RuntimeApi, ServiceApi, Share
      */
     private fun collectSharedUris(intent: Intent?) {
         if (intent == null) return
-        when (intent.action) {
+        val action = intent.action
+        val isShareAction =
+            action == Intent.ACTION_VIEW ||
+                action == Intent.ACTION_SEND ||
+                action == Intent.ACTION_SEND_MULTIPLE
+        if (!isShareAction) return
+        when (action) {
             Intent.ACTION_VIEW -> intent.data?.let { pendingSharedUris.add(it) }
             Intent.ACTION_SEND ->
                 (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)?.let { pendingSharedUris.add(it) }

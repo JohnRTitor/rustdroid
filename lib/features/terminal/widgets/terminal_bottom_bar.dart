@@ -65,19 +65,25 @@ class _TerminalBottomBarState extends ConsumerState<TerminalBottomBar> {
     super.dispose();
   }
 
-  double _barHeight(BuildContext context) {
-    final ui = context.ui;
-    if (_showingCommandBar) {
-      return 52.0;
-    }
-    if (ui.terminalKeysLayout == TerminalKeysLayout.singleRow) {
-      return ui.terminalBarRowHeight;
-    }
+  double _twoRowHeight(AppUiMetrics ui) {
     final effectiveRowHeight = (ui.terminalBarRowHeight - 2).clamp(
       AppUiMetrics.minBarHeight,
       AppUiMetrics.maxBarHeight,
     );
     return (effectiveRowHeight * 2) + ui.keyGap + 11;
+  }
+
+  double _barHeight(BuildContext context) {
+    final ui = context.ui;
+    // Always give the command textbox the full two-row grid height in both
+    // two-row and single-row modes so editing longer commands has room.
+    if (_showingCommandBar) {
+      return _twoRowHeight(ui);
+    }
+    if (ui.terminalKeysLayout == TerminalKeysLayout.singleRow) {
+      return ui.terminalBarRowHeight;
+    }
+    return _twoRowHeight(ui);
   }
 
   @override
@@ -105,19 +111,16 @@ class _TerminalBottomBarState extends ConsumerState<TerminalBottomBar> {
             alignment: Alignment.bottomCenter,
             child: TerminalExtraKeysBar(args: widget.args),
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: TerminalCommandBar(
-              isSsh: isSsh,
-              isRunning: state.isRunning,
-              history: state.commandHistory,
-              focusNode: widget.commandFocusNode,
-              onSend: notifier.sendCommandLine,
-              onSwitchToExtraKeys: () {
-                _animateTo(false);
-                widget.onCommandInputVisibilityChanged?.call(false);
-              },
-            ),
+          TerminalCommandBar(
+            isSsh: isSsh,
+            isRunning: state.isRunning,
+            history: state.commandHistory,
+            focusNode: widget.commandFocusNode,
+            onSend: notifier.sendCommandLine,
+            onSwitchToExtraKeys: () {
+              _animateTo(false);
+              widget.onCommandInputVisibilityChanged?.call(false);
+            },
           ),
         ],
       ),

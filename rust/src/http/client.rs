@@ -14,12 +14,18 @@ use super::HttpError;
 /// The lifetime of the shared client.
 static CLIENT: OnceLock<Client> = OnceLock::new();
 
+/// The lifetime of the shared client that does not follow redirects.
+static CLIENT_NO_REDIRECT: OnceLock<Client> = OnceLock::new();
+
 /// Serialises the first initialization of [CLIENT].
 ///
 /// Without the guard two callers could both build a client and one of them
 /// would be dropped right away: the guard makes every caller share the first
 /// client that was built.
 static CLIENT_INIT: Mutex<()> = Mutex::new(());
+
+/// Serialises the first initialization of [`CLIENT_NO_REDIRECT`].
+static CLIENT_NO_REDIRECT_INIT: Mutex<()> = Mutex::new(());
 
 /// The shared client, built on first use.
 ///
@@ -38,6 +44,28 @@ pub fn shared_client() -> Result<Client, HttpError> {
     }
     let client = build_client()?;
     Ok(CLIENT.get_or_init(|| client).clone())
+}
+
+/// The shared client that returns redirects verbatim to the caller.
+///
+/// Callers that validate every redirect hop against a host allowlist (such as
+/// toolchain metadata downloads) use this client so `reqwest` never follows an
+/// untrusted redirect automatically.
+///
+/// # Errors
+///
+/// Returns an error when the TLS backend cannot be initialized.
+pub fn shared_client_no_redirect() -> Result<Client, HttpError> {
+    if let Some(client) = CLIENT_NO_REDIRECT.get() {
+        return Ok(client.clone());
+    }
+
+    let _guard = CLIENT_NO_REDIRECT_INIT.lock();
+    if let Some(client) = CLIENT_NO_REDIRECT.get() {
+        return Ok(client.clone());
+    }
+    let client = build_client_with_redirects(false)?;
+    Ok(CLIENT_NO_REDIRECT.get_or_init(|| client).clone())
 }
 
 /// Adds the bundled CA certificates of the app to [builder].
@@ -65,13 +93,19 @@ pub fn with_ca_bundle(builder: ClientBuilder) -> ClientBuilder {
 ///
 /// Returns an error when the TLS backend cannot be initialized.
 pub fn build_client() -> Result<Client, HttpError> {
-    with_ca_bundle(
+    build_client_with_redirects(true)
+}
+
+fn build_client_with_redirects(follow_redirects: bool) -> Result<Client, HttpError> {
+    let mut builder = with_ca_bundle(
         Client::builder()
             .user_agent(concat!("RustDroid/", env!("CARGO_PKG_VERSION")))
             .timeout(Duration::from_mins(2)),
-    )
-    .build()
-    .map_err(|error| HttpError::Request {
+    );
+    if !follow_redirects {
+        builder = builder.redirect(reqwest::redirect::Policy::none());
+    }
+    builder.build().map_err(|error| HttpError::Request {
         message: error.to_string(),
     })
 }

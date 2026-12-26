@@ -9,7 +9,7 @@
 RustDroid marries a high-performance **Rust backend** with a sleek, polished **Flutter frontend** using `flutter_rust_bridge` (FRB 2.x):
 
 1. **Rust Backend (`rust/`)**: Owns all system interactions — process spawning, terminal PTY multiplexing, `rust-analyzer` JSON-RPC communication, Cargo command orchestration, file system operations and watching, project search, HTTP, and Git VCS via `git2`. The non-secret settings live in the Rust-owned `settings.toml`. The HTTP client of the core is the target for every network call; the small GitHub / device-flow / template-index JSON requests that still use `package:http` are a documented stopgap, migrating incrementally.
-2. **Flutter Frontend (`lib/`)**: Owns presentation, interaction, gestures, virtual keyboards/symbol bars, and the native `code_forge` editor and `xterm2` terminal. State is injected with Riverpod and navigation runs on `go_router`.
+2. **Flutter Frontend (`lib/`)**: Owns presentation, interaction, gestures, virtual keyboards/symbol bars, and the native `code_forge` editor and `terminal_view` terminal. State is injected with Riverpod and navigation runs on `go_router`.
 3. **Strict Separation of Concerns**: Flutter never directly manages OS processes or raw subprocess pipes; it communicates exclusively through typed FRB APIs defined in `rust/src/api/`. Secrets (GitHub tokens, SSH credentials) live in `flutter_secure_storage` (Android Keystore), never in `settings.toml` or the logs.
 
 ---
@@ -85,7 +85,7 @@ The workspace MSRV is Rust 1.100, declared as `rust-version` in `rust/Cargo.toml
   │   ├── home/           # Dashboard, welcome banner, quick action cards
   │   ├── projects/       # Project list, creation wizard, import dialogs
   │   ├── editor/         # code_forge editor, tabs, symbol bar, status footer, diff viewer, Markdown preview
-  │   ├── terminal/       # xterm2 view, extra keys bar, settings dialog
+  │   ├── terminal/       # terminal_view view, extra keys bar, settings dialog
   │   ├── git/            # Git status sheet, commit graph, clone dialog
   │   ├── github/         # GitHub hub and device login
   │   ├── toolchain/      # Toolchain catalog, release service, manager page

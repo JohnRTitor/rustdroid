@@ -1,15 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/retry.dart';
-import 'package:http_parser/http_parser.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/services/app_http_client.dart';
 import '../../../core/services/app_logger.dart';
+import '../../../src/rust/http/rest.dart';
 import '../models/toolchain_release.dart';
 
 final Logger _log = appLogger('toolchain.release');
@@ -91,42 +89,32 @@ bool isValidToolchainRepositorySlug(String slug) {
 /// assets and downloads the metadata of the release. The archives themselves
 /// are streamed to disk by the Rust core, not by this service.
 class ToolchainReleaseService {
-  final http.Client _client;
+  final AppHttpClient _client;
   final String _repository;
   final String? _tag;
   final String? _token;
   final bool _ownsClient;
+  final bool _useRetry;
 
   /// Creates a service talking to the releases of [repository].
   ///
   /// When [tag] is given, the release with that tag is used instead of the
   /// latest published one. An optional [token] is sent as a bearer token,
   /// which lifts the GitHub API rate limit and allows private repositories
-  /// to be read. When no [client] is given the service creates (and owns)
-  /// its own, wrapped in a [RetryClient] so a transient 429/5xx or a broken
-  /// connection is retried instead of failing the lookup.
+  /// to be read. When no [client] is given the service uses the shared Rust
+  /// `reqwest` client with retry on transient 429/5xx or transport errors.
   ToolchainReleaseService({
-    http.Client? client,
+    AppHttpClient? client,
     this._repository = kToolchainReleaseRepository,
     String? tag,
     String? token,
-  }) : _client =
-           client ??
-           RetryClient(
-             http.Client(),
-             retries: 2,
-             when: (response) =>
-                 response.statusCode == 429 || response.statusCode >= 500,
-             whenError: (error, _) =>
-                 error is http.ClientException ||
-                 error is SocketException ||
-                 error is TimeoutException,
-           ),
+  }) : _client = client ?? const RustAppHttpClient(),
        _tag = _normalizeTag(tag),
        _token = (token != null && token.trim().isNotEmpty)
            ? token.trim()
            : null,
-       _ownsClient = client == null;
+       _ownsClient = client == null,
+       _useRetry = client == null;
 
   /// The `owner/repo` slug the toolchain releases are published to.
   String get repository => _repository;
@@ -165,7 +153,7 @@ class ToolchainReleaseService {
       );
     }
 
-    final http.Response response = await _getApi(uri);
+    final AppHttpResponse response = await _getApi(uri);
     final Map<String, dynamic> payload = _decodeObject(response, tag: tag);
 
     final release = ToolchainRelease.fromGitHubJson(payload);
@@ -196,7 +184,7 @@ class ToolchainReleaseService {
     );
 
     for (var page = 0; page < maxPages; page++) {
-      final http.Response response;
+      final AppHttpResponse response;
       final List<dynamic> payload;
       try {
         response = await _getApi(uri);
@@ -230,8 +218,15 @@ class ToolchainReleaseService {
   /// Performs the API request [uri] and returns the response.
   ///
   /// A transport failure is reported as a [ToolchainReleaseException].
-  Future<http.Response> _getApi(Uri uri) async {
+  Future<AppHttpResponse> _getApi(Uri uri) async {
     try {
+      if (_useRetry) {
+        return await _client.sendWithRetry(
+          method: HttpMethod.get_,
+          uri: uri,
+          headers: _apiHeaders,
+        );
+      }
       return await _client.get(uri, headers: _apiHeaders);
     } catch (error) {
       throw ToolchainReleaseException(
@@ -254,7 +249,7 @@ class ToolchainReleaseService {
   /// A failed status and a malformed body are reported as a
   /// [ToolchainReleaseException]. [tag] names the pinned release of the
   /// lookup, if any.
-  Map<String, dynamic> _decodeObject(http.Response response, {String? tag}) {
+  Map<String, dynamic> _decodeObject(AppHttpResponse response, {String? tag}) {
     if (response.statusCode != 200) {
       throw ToolchainReleaseException(
         _describeLookupFailure(response.statusCode, tag: tag),
@@ -278,7 +273,7 @@ class ToolchainReleaseService {
   ///
   /// A malformed body is reported as a [ToolchainReleaseException], the
   /// status is checked by the caller.
-  List<dynamic> _decodeList(http.Response response) {
+  List<dynamic> _decodeList(AppHttpResponse response) {
     try {
       final decoded = jsonDecode(response.body);
       if (decoded is! List<dynamic>) {
@@ -299,7 +294,7 @@ class ToolchainReleaseService {
   /// Only a `https` link to `api.github.com` is followed: the bearer token is
   /// sent with the request, so the `Link` header must never be able to send it
   /// to another host.
-  Uri? _nextPage(http.Response response) {
+  Uri? _nextPage(AppHttpResponse response) {
     final String? header = _headerValue(response, 'link');
     if (header == null) return null;
 
@@ -326,7 +321,7 @@ class ToolchainReleaseService {
 
   /// Sends the request for a published file and follows the redirects.
   ///
-  /// `package:http` follows the redirects transparently, which would only
+  /// Rust `reqwest` follows redirects transparently by default, which would only
   /// check the first URL against the allow list: a redirect to a foreign
   /// host would be followed without any check at all. The redirects are
   /// therefore followed by this method, and every hop is validated like the
@@ -338,24 +333,25 @@ class ToolchainReleaseService {
   ///
   /// At most [_kMaxDownloadRedirects] redirects are followed, a longer chain
   /// is refused.
-  Future<http.StreamedResponse> _sendDownloadRequest(
+  Future<AppHttpResponse> _sendDownloadRequest(
     Uri uri,
     String description,
   ) async {
     var target = uri;
     for (var hop = 0; hop <= _kMaxDownloadRedirects; hop++) {
-      final request = http.Request('GET', target);
-      // The redirects are followed by this method, not by the client.
-      request.followRedirects = false;
-      // The download headers carry no `Authorization`: the assets are public
-      // files, the API token must not leak to the CDN of GitHub.
-      request.headers.addAll(_downloadHeaders);
-
-      final response = await _client.send(request);
+      // Redirects are disabled inside Rust reqwest for this request so every
+      // hop is validated against `_trustedDownloadUri`. The download headers
+      // carry no `Authorization` so API tokens never leak to GitHub's CDN.
+      final response = await _client.get(
+        target,
+        headers: _downloadHeaders,
+        followRedirects: false,
+        maxResponseBytes: _kMaxTextDownloadBytes,
+        rejectOversized: true,
+      );
       if (!_isRedirectStatus(response.statusCode)) return response;
 
       final location = _headerValue(response, 'location');
-      await _drainQuietly(response);
 
       if (location == null || location.trim().isEmpty) {
         throw ToolchainReleaseException(
@@ -409,7 +405,7 @@ class ToolchainReleaseService {
   /// degrades to "no manifest" respectively "no digest". The failure is
   /// reported through the debug log, it never escapes this method.
   Future<String?> _downloadText(Uri uri, {required String description}) async {
-    final http.StreamedResponse response;
+    final AppHttpResponse response;
     try {
       response = await _sendDownloadRequest(uri, description);
     } on ToolchainReleaseException catch (error) {
@@ -426,9 +422,6 @@ class ToolchainReleaseService {
     }
 
     if (response.statusCode != 200) {
-      // The body of a failed download is not used, but it has to be read so
-      // the connection is returned to the idle pool of the client.
-      await _drainQuietly(response);
       _log.warning(
         '${_sentence(description)} could not be downloaded: '
         'HTTP ${response.statusCode}',
@@ -436,26 +429,14 @@ class ToolchainReleaseService {
       return null;
     }
 
-    try {
-      // The manifest is small: anything bigger than the cap is not a
-      // manifest and must not fill the memory of the device.
-      final List<int> bytes = <int>[];
-      await for (final List<int> chunk in response.stream) {
-        bytes.addAll(chunk);
-        if (bytes.length > _kMaxTextDownloadBytes) {
-          throw const ToolchainReleaseException(
-            'the response is larger than the allowed manifest size',
-          );
-        }
-      }
-      return utf8.decode(bytes, allowMalformed: true);
-    } catch (error) {
+    if (utf8.encode(response.body).length > _kMaxTextDownloadBytes) {
       _log.warning(
         '${_sentence(description)} could not be read: '
-        '${_sanitizeServerText('$error')}',
+        'the response is larger than the allowed manifest size',
       );
       return null;
     }
+    return response.body;
   }
 
   /// Headers sent with every request against the GitHub API.
@@ -838,21 +819,8 @@ bool _isRedirectStatus(int statusCode) {
 }
 
 /// Reads the header [name] of [response], ignoring the case of its name.
-String? _headerValue(http.BaseResponse response, String name) {
-  return CaseInsensitiveMap<String>.from(response.headers)[name.toLowerCase()];
-}
-
-/// Reads the body of [response] and discards it.
-///
-/// The body of a redirect is not used, but it has to be read so the
-/// connection can be reused for the next hop.
-Future<void> _drainQuietly(http.StreamedResponse response) async {
-  try {
-    await response.stream.drain<void>();
-  } catch (_) {
-    // The body of the redirect is irrelevant, a broken body is not an error.
-    return;
-  }
+String? _headerValue(AppHttpResponse response, String name) {
+  return response.header(name);
 }
 
 /// Trims [tag], returning `null` for an empty value.

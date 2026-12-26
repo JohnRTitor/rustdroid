@@ -2,21 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:rustdroid/core/services/app_http_client.dart';
 import 'package:rustdroid/core/services/secret_store.dart';
 import 'package:rustdroid/features/github/controllers/github_controller.dart';
 import 'package:rustdroid/features/github/models/github_repo.dart';
 import 'package:rustdroid/features/github/pages/github_page.dart';
 
+import '../../helpers/fake_app_http_client.dart';
+
 /// A client that answers the requests of the GitHub API.
-http.Client _githubClient(List<http.Request> requests) {
-  return MockClient((http.Request request) async {
+AppHttpClient _githubClient(List<FakeHttpRequest> requests) {
+  return FakeAppHttpClient((FakeHttpRequest request) async {
     requests.add(request);
     if (request.url.path == '/user') {
-      return http.Response('{"login":"ada","name":"Ada Lovelace"}', 200);
+      return fakeHttpResponse('{"login":"ada","name":"Ada Lovelace"}', 200);
     }
-    return http.Response('[]', 200);
+    return fakeHttpResponse('[]', 200);
   });
 }
 
@@ -127,7 +128,7 @@ void main() {
     });
 
     test('stores the token when it connects', () async {
-      final List<http.Request> requests = <http.Request>[];
+      final List<FakeHttpRequest> requests = <FakeHttpRequest>[];
       final container = ProviderContainer(
         overrides: [
           githubHttpClientProvider.overrideWith(
@@ -157,7 +158,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           githubHttpClientProvider.overrideWith(
-            (ref) => _githubClient(<http.Request>[]),
+            (ref) => _githubClient(<FakeHttpRequest>[]),
           ),
         ],
       );
@@ -190,7 +191,7 @@ void main() {
         ProviderScope(
           overrides: [
             githubHttpClientProvider.overrideWith(
-              (ref) => _githubClient(<http.Request>[]),
+              (ref) => _githubClient(<FakeHttpRequest>[]),
             ),
           ],
           child: MaterialApp(home: GithubPage()),
@@ -230,7 +231,7 @@ void main() {
         ProviderScope(
           overrides: [
             githubHttpClientProvider.overrideWith(
-              (ref) => _githubClient(<http.Request>[]),
+              (ref) => _githubClient(<FakeHttpRequest>[]),
             ),
           ],
           child: MaterialApp(home: GithubPage()),

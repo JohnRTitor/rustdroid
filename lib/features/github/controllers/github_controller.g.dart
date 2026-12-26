@@ -8,23 +8,23 @@ part of 'github_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The client the GitHub API is talked to.
+/// The client the GitHub API is talked to (backed by Rust `reqwest`).
 ///
-/// The tests override it with a mock client.
+/// The tests override it with a fake [AppHttpClient].
 
 @ProviderFor(githubHttpClient)
 final githubHttpClientProvider = GithubHttpClientProvider._();
 
-/// The client the GitHub API is talked to.
+/// The client the GitHub API is talked to (backed by Rust `reqwest`).
 ///
-/// The tests override it with a mock client.
+/// The tests override it with a fake [AppHttpClient].
 
 final class GithubHttpClientProvider
-    extends $FunctionalProvider<http.Client, http.Client, http.Client>
-    with $Provider<http.Client> {
-  /// The client the GitHub API is talked to.
+    extends $FunctionalProvider<AppHttpClient, AppHttpClient, AppHttpClient>
+    with $Provider<AppHttpClient> {
+  /// The client the GitHub API is talked to (backed by Rust `reqwest`).
   ///
-  /// The tests override it with a mock client.
+  /// The tests override it with a fake [AppHttpClient].
   GithubHttpClientProvider._()
     : super(
         from: null,
@@ -41,24 +41,24 @@ final class GithubHttpClientProvider
 
   @$internal
   @override
-  $ProviderElement<http.Client> $createElement($ProviderPointer pointer) =>
+  $ProviderElement<AppHttpClient> $createElement($ProviderPointer pointer) =>
       $ProviderElement(pointer);
 
   @override
-  http.Client create(Ref ref) {
+  AppHttpClient create(Ref ref) {
     return githubHttpClient(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(http.Client value) {
+  Override overrideWithValue(AppHttpClient value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<http.Client>(value),
+      providerOverride: $SyncValueProvider<AppHttpClient>(value),
     );
   }
 }
 
-String _$githubHttpClientHash() => r'e08a28b02a29fa0955ac743193adbacc950e2264';
+String _$githubHttpClientHash() => r'b795b5b573d7b5023d3ea72404956e5f01e0921f';
 
 /// Controller of the GitHub hub: the token, the repositories and the profile.
 
@@ -96,7 +96,7 @@ final class GithubControllerProvider
   }
 }
 
-String _$githubControllerHash() => r'7dd95905ad0e6ae95c77c9d9157256543d882df0';
+String _$githubControllerHash() => r'32f782353e0ec6a9c2002181a82600d671882a0f';
 
 /// Controller of the GitHub hub: the token, the repositories and the profile.
 

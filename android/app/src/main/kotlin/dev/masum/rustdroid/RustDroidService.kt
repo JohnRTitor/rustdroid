@@ -9,8 +9,11 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
@@ -31,12 +34,53 @@ class RustDroidService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP_SESSIONS) {
+            val token = intent.getStringExtra(EXTRA_STOP_TOKEN)
+            if (token != stopToken) {
+                Log.w(TAG, "Ignoring a Stop action without the process token.")
+                return START_NOT_STICKY
+            }
+            handleStopAction()
+            return START_NOT_STICKY
+        }
+
         val label = intent?.getStringExtra(EXTRA_LABEL) ?: DEFAULT_LABEL
         startForeground(NOTIFICATION_ID, buildNotification(label))
         acquireWakeLock()
         // The sessions do not survive the death of the process: a restart of
         // the service would show a notification for nothing.
         return START_NOT_STICKY
+    }
+
+    private fun handleStopAction() {
+        val callback = stopSessionsCallback
+        if (callback == null) {
+            stopAndRemoveNotification()
+            return
+        }
+        val mainHandler = Handler(Looper.getMainLooper())
+        mainHandler.post {
+            val handled = try {
+                callback.invoke()
+            } catch (error: Throwable) {
+                Log.w(TAG, "Failed to forward Stop action to Flutter.", error)
+                false
+            }
+            if (!handled) {
+                stopAndRemoveNotification()
+            }
+        }
+    }
+
+    private fun stopAndRemoveNotification() {
+        releaseWakeLock()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
+        stopSelf()
     }
 
     override fun onDestroy() {
@@ -69,13 +113,11 @@ class RustDroidService : Service() {
     private fun buildNotification(label: String): Notification {
         createChannel()
 
-        // The Stop action has to end the Rust sessions, which only the Dart
-        // layer can reach: the intent opens the activity, which forwards the
-        // action to Flutter.
-        val stopIntent = Intent(this, MainActivity::class.java).apply {
+        // Send the Stop action directly to this service so tapping Stop ends
+        // running sessions silently without bringing MainActivity to the front.
+        val stopIntent = Intent(this, RustDroidService::class.java).apply {
             action = ACTION_STOP_SESSIONS
             putExtra(EXTRA_STOP_TOKEN, stopToken)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         val openIntent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -101,7 +143,7 @@ class RustDroidService : Service() {
             .addAction(
                 0,
                 "Stop",
-                PendingIntent.getActivity(this, 3, stopIntent, flags)
+                PendingIntent.getService(this, 3, stopIntent, flags)
             )
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -125,6 +167,7 @@ class RustDroidService : Service() {
     }
 
     companion object {
+        private const val TAG = "RustDroidService"
         const val CHANNEL_ID = "rustdroid_session"
         const val NOTIFICATION_ID = 4310
         const val ACTION_START = "dev.masum.rustdroid.SESSION_START"
@@ -135,6 +178,14 @@ class RustDroidService : Service() {
 
         /** The extra that authenticates the Stop action of the notification. */
         const val EXTRA_STOP_TOKEN = "stop_token"
+
+        /**
+         * Optional callback registered by [MainActivity] while its Flutter
+         * engine is alive, allowing the Stop notification action to invoke
+         * Dart's `stopAll()` without launching or foregrounding the Activity.
+         */
+        @Volatile
+        var stopSessionsCallback: (() -> Boolean)? = null
 
         /**
          * The token of the Stop action of this process.

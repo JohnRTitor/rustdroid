@@ -46,16 +46,41 @@ class HttpRequestSpec {
   /// The body of the request.
   final String? body;
 
+  /// Whether HTTP redirects should be followed automatically (`true` by
+  /// default). Set to `false` when the caller validates redirect hops.
+  final bool? followRedirects;
+
+  /// Optional per-request timeout in milliseconds.
+  final BigInt? timeoutMs;
+
+  /// Optional response body cap in bytes (clamped to [`MAX_RESPONSE_BODY`]).
+  final BigInt? maxResponseBytes;
+
+  /// When `true`, abort with [`HttpError::Request`] as soon as the response
+  /// exceeds `max_response_bytes` instead of truncating it.
+  final bool? rejectOversized;
+
   const HttpRequestSpec({
     required this.method,
     required this.url,
     required this.headers,
     this.body,
+    this.followRedirects,
+    this.timeoutMs,
+    this.maxResponseBytes,
+    this.rejectOversized,
   });
 
   @override
   int get hashCode =>
-      method.hashCode ^ url.hashCode ^ headers.hashCode ^ body.hashCode;
+      method.hashCode ^
+      url.hashCode ^
+      headers.hashCode ^
+      body.hashCode ^
+      followRedirects.hashCode ^
+      timeoutMs.hashCode ^
+      maxResponseBytes.hashCode ^
+      rejectOversized.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -65,7 +90,11 @@ class HttpRequestSpec {
           method == other.method &&
           url == other.url &&
           headers == other.headers &&
-          body == other.body;
+          body == other.body &&
+          followRedirects == other.followRedirects &&
+          timeoutMs == other.timeoutMs &&
+          maxResponseBytes == other.maxResponseBytes &&
+          rejectOversized == other.rejectOversized;
 }
 
 /// The response of a REST request.

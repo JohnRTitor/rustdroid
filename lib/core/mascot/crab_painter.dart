@@ -41,6 +41,7 @@ class _CrabMascotState extends State<CrabMascot>
   AnimationController? _controller;
 
   Duration _durationFor(CrabState state) => switch (state) {
+    CrabState.tickled => const Duration(milliseconds: 420),
     CrabState.dancing => const Duration(milliseconds: 620),
     CrabState.compiling ||
     CrabState.running ||
@@ -186,11 +187,19 @@ class CrabPainter extends CustomPainter {
     // Whole-crab playful transform per state
     double bobY = 0;
     double tilt = 0;
+    double scaleX = 1;
+    double scaleY = 1;
     switch (state) {
       case CrabState.idle:
         bobY = sinP * 0.015;
       case CrabState.coffeeBreak:
         bobY = sinP * 0.01;
+      case CrabState.tickled:
+        bobY = -sinP.abs() * 0.11;
+        tilt = math.sin(phase * 2) * 0.22;
+        final squash = math.cos(phase * 2) * 0.07;
+        scaleX = 1 + squash;
+        scaleY = 1 - squash;
       case CrabState.dancing:
         bobY = -sinP.abs() * 0.09;
         tilt = sinP * 0.14;
@@ -214,6 +223,7 @@ class CrabPainter extends CustomPainter {
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2 + bobY * s);
     canvas.rotate(tilt);
+    canvas.scale(scaleX, scaleY);
 
     // Coordinate system: centered at (0,0), nominal radius ~0.5 * s
     final legPaint = Paint()
@@ -224,6 +234,7 @@ class CrabPainter extends CustomPainter {
 
     // 1. Legs (3 pairs)
     final legWiggle = switch (state) {
+      CrabState.tickled => math.sin(phase * 2) * 0.09,
       CrabState.dancing ||
       CrabState.running ||
       CrabState.downloading => sinP * 0.06,
@@ -248,6 +259,7 @@ class CrabPainter extends CustomPainter {
 
     // 2. Arms & claws
     final leftArmAngle = switch (state) {
+      CrabState.tickled => -0.78 + math.sin(phase * 2) * 0.38,
       CrabState.succeeded || CrabState.testsPassed => -0.85 - sinP.abs() * 0.25,
       CrabState.dancing => -0.65 + sinP * 0.35,
       CrabState.cancelled => -0.55 + sinP * 0.35,
@@ -263,6 +275,7 @@ class CrabPainter extends CustomPainter {
     };
 
     final rightArmAngle = switch (state) {
+      CrabState.tickled => -0.78 - math.sin(phase * 2) * 0.38,
       CrabState.succeeded || CrabState.testsPassed => -0.85 - sinP.abs() * 0.25,
       CrabState.dancing => -0.65 - sinP * 0.35,
       CrabState.compiling => -0.55 + (sinP > 0 ? sinP * 0.65 : sinP * 0.15),
@@ -368,7 +381,8 @@ class CrabPainter extends CustomPainter {
     final isHappy =
         state == CrabState.succeeded ||
         state == CrabState.testsPassed ||
-        state == CrabState.dancing;
+        state == CrabState.dancing ||
+        state == CrabState.tickled;
     final isBlinking =
         (state == CrabState.idle || state == CrabState.coffeeBreak) &&
         progress > 0.90;
@@ -635,6 +649,42 @@ class CrabPainter extends CustomPainter {
           Offset(0.38 * s, -0.32 * s),
           0.05 * s,
           const Color(0xFFFFD166).withValues(alpha: sparkAlpha),
+        );
+
+      case CrabState.tickled:
+        // Rosy blush cheeks
+        final blushPaint = Paint()
+          ..color = const Color(0xFFFF8FAB).withValues(alpha: 0.65);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(-0.18 * s, 0.05 * s),
+            width: 0.10 * s,
+            height: 0.055 * s,
+          ),
+          blushPaint,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(0.18 * s, 0.05 * s),
+            width: 0.10 * s,
+            height: 0.055 * s,
+          ),
+          blushPaint,
+        );
+        // Playful giggle sparkles popping outward
+        final t = (progress * 1.4).clamp(0.0, 1.0);
+        final alpha = (0.55 + 0.45 * math.sin(phase * 2)).clamp(0.2, 1.0);
+        _drawSpark(
+          canvas,
+          Offset((-0.36 - 0.08 * t) * s, (-0.30 - 0.08 * t) * s),
+          0.055 * s,
+          const Color(0xFFFFD166).withValues(alpha: alpha),
+        );
+        _drawSpark(
+          canvas,
+          Offset((0.36 + 0.08 * t) * s, (-0.28 - 0.08 * t) * s),
+          0.048 * s,
+          const Color(0xFFFF8FAB).withValues(alpha: alpha),
         );
 
       default:
