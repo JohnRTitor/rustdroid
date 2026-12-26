@@ -152,6 +152,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuildOutcome dco_decode_build_outcome(dynamic raw);
 
   @protected
+  BuildPhase dco_decode_build_phase(dynamic raw);
+
+  @protected
   BuildProfile dco_decode_build_profile(dynamic raw);
 
   @protected
@@ -770,6 +773,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BuildOutcome sse_decode_build_outcome(SseDeserializer deserializer);
+
+  @protected
+  BuildPhase sse_decode_build_phase(SseDeserializer deserializer);
 
   @protected
   BuildProfile sse_decode_build_profile(SseDeserializer deserializer);
@@ -1510,6 +1516,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_build_outcome(BuildOutcome self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_build_phase(BuildPhase self, SseSerializer serializer);
 
   @protected
   void sse_encode_build_profile(BuildProfile self, SseSerializer serializer);

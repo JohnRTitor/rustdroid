@@ -7,6 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
+import '../../../core/mascot/crab_aquarium_sheet.dart';
+import '../../../core/mascot/crab_companion_controller.dart';
+import '../../../core/mascot/crab_painter.dart';
+import '../../../core/mascot/crab_state.dart';
 import '../../../core/services/app_logger.dart';
 import '../../../core/services/app_paths_service.dart';
 import '../../../core/services/seasonal_effects.dart';
@@ -1101,9 +1105,21 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   /// (a restart that failed differently) is reported.
   String? _dismissedLspError;
 
+  /// Quiet idle timer that lets the crab take a coffee break after resting.
+  Timer? _idleCoffeeTimer;
+
+  void _resetIdleCoffeeTimer() {
+    _idleCoffeeTimer?.cancel();
+    _idleCoffeeTimer = Timer(const Duration(minutes: 2), () {
+      if (!mounted) return;
+      ref.read(crabCompanionControllerProvider.notifier).enterCoffeeBreak();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    _resetIdleCoffeeTimer();
     // The controller is a provider: its state must not be modified while the
     // page builds, so the workspace restore and the language server start
     // after the first frame.
@@ -1263,7 +1279,10 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   Future<void> _saveCurrentFile() async {
     final saved = await _controller.saveCurrentFile();
-    if (!saved && mounted && _controller.activeTab != null) {
+    if (saved) {
+      HapticFeedback.selectionClick();
+      ref.read(crabCompanionControllerProvider.notifier).triggerSavedFlash();
+    } else if (mounted && _controller.activeTab != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Failed to save the file.')),
       );
@@ -1272,7 +1291,10 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   Future<void> _saveAllFiles() async {
     final saved = await _controller.saveAllFiles();
-    if (!saved && mounted) {
+    if (saved) {
+      HapticFeedback.selectionClick();
+      ref.read(crabCompanionControllerProvider.notifier).triggerSavedFlash();
+    } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('One or more files could not be saved.')),
       );
@@ -1300,6 +1322,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   @override
   void dispose() {
+    _idleCoffeeTimer?.cancel();
     // The Rust watcher runs until it is told to stop: cancelling the Dart
     // subscription alone would leave its thread blocked.
     unawaited(_fsSubscription?.cancel());
@@ -1325,18 +1348,95 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 
   void _openCommandPalette() {
-    final actions = EditorPage.buildCommandPaletteActions(
-      context: context,
-      controller: _controller,
-      buildController: _buildController,
-      projectPath: widget.projectPath,
-      projectName: widget.projectName,
-      settingsStore: ref.read(settingsStoreProvider),
-      toolchainState: ref.read(toolchainControllerProvider),
-      toolchainController: ref.read(toolchainControllerProvider.notifier),
-    );
+    final crabNotifier = ref.read(crabCompanionControllerProvider.notifier);
+    final crabSnapshot = ref.read(crabCompanionControllerProvider);
+    final actions = <CommandPaletteAction>[
+      ...EditorPage.buildCommandPaletteActions(
+        context: context,
+        controller: _controller,
+        buildController: _buildController,
+        projectPath: widget.projectPath,
+        projectName: widget.projectName,
+        settingsStore: ref.read(settingsStoreProvider),
+        toolchainState: ref.read(toolchainControllerProvider),
+        toolchainController: ref.read(toolchainControllerProvider.notifier),
+      ),
+      CommandPaletteAction(
+        id: 'easter_crab_dance',
+        title: ':crab  Crab Dance',
+        description: 'Let the crab celebrate in the corner for a moment',
+        category: 'Fun',
+        icon: Icons.celebration_rounded,
+        onExecute: () {
+          HapticFeedback.lightImpact();
+          crabNotifier.triggerDance();
+        },
+      ),
+      CommandPaletteAction(
+        id: 'easter_captain_outfit',
+        title: ':captain  Cargo Cult Outfit',
+        description: crabSnapshot.outfit == CrabOutfit.captain
+            ? 'Remove the cargo ship captain hat'
+            : 'Dress the crab as a cargo ship captain',
+        category: 'Fun',
+        icon: Icons.directions_boat_rounded,
+        onExecute: () {
+          crabNotifier.toggleCaptainOutfit();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                ref.read(crabCompanionControllerProvider).outfit ==
+                        CrabOutfit.captain
+                    ? 'All aboard! Cargo Captain mode enabled.'
+                    : 'Captain hat stowed away.',
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        },
+      ),
+      CommandPaletteAction(
+        id: 'easter_retro_mode',
+        title: ':retro  Retro Phosphor Mode',
+        description:
+            ref.read(themeIdProvider) == AppThemes.retroPhosphor.id
+            ? 'Restore your previous IDE theme'
+            : 'Switch temporarily to old-school green phosphor',
+        category: 'Fun',
+        icon: Icons.terminal_rounded,
+        onExecute: _toggleRetroPhosphorTheme,
+      ),
+      CommandPaletteAction(
+        id: 'easter_aquarium',
+        title: ':aquarium  Crab Aquarium',
+        description: 'Open a calm underwater breather with the crab',
+        category: 'Fun',
+        icon: Icons.water_rounded,
+        onExecute: () => CrabAquariumSheet.show(
+          context,
+          outfit: ref.read(crabCompanionControllerProvider).outfit,
+        ),
+      ),
+    ];
 
     CommandPaletteDialog.show(context: context, actions: actions);
+  }
+
+  void _toggleRetroPhosphorTheme() {
+    final currentId = ref.read(themeIdProvider);
+    final restoreNotifier = ref.read(retroPreviousThemeIdProvider.notifier);
+    final appearance = ref.read(appearanceSettingsProvider.notifier);
+    if (currentId == AppThemes.retroPhosphor.id) {
+      final previous =
+          ref.read(retroPreviousThemeIdProvider) ?? AppThemes.githubDark.id;
+      restoreNotifier.set(null);
+      appearance.setTheme(previous);
+      _controller.setTheme(previous);
+    } else {
+      restoreNotifier.set(currentId);
+      appearance.setTheme(AppThemes.retroPhosphor.id);
+      _controller.setTheme(AppThemes.retroPhosphor.id);
+    }
   }
 
   /// Quick Open (Ctrl+P): fuzzy-search and open a project file.
@@ -1776,44 +1876,115 @@ class _EditorPageState extends ConsumerState<EditorPage> {
             body: SafeArea(
               child: TerminalDrawerHost(
                 defaultCwd: widget.projectPath,
-                child: Column(
-                  children: [
-                  // A missing tool is announced before the user runs into it:
-                  // the strip leads to the installer.
-                  if (missingTools.isNotEmpty)
-                    _buildSetupStrip(context, missingTools),
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (_) {
+                    _resetIdleCoffeeTimer();
+                    ref
+                        .read(crabCompanionControllerProvider.notifier)
+                        .markUserActivity();
+                  },
+                  child: Stack(
+                    children: [
+                      Column(
+                        children: [
+                          // A missing tool is announced before the user runs into it:
+                          // the strip leads to the installer.
+                          if (missingTools.isNotEmpty)
+                            _buildSetupStrip(context, missingTools),
 
-                  // A language server that failed explains itself and can be
-                  // retried instead of leaving a red dot.
-                  if (lspError != null) _buildLspErrorBanner(context, lspError),
+                          // A language server that failed explains itself and can be
+                          // retried instead of leaving a red dot.
+                          if (lspError != null)
+                            _buildLspErrorBanner(context, lspError),
 
-                  // Open tabs row
-                  OpenedTabsBar(projectRoot: widget.projectPath),
+                          // Open tabs row
+                          OpenedTabsBar(projectRoot: widget.projectPath),
 
-                  // Editor main viewport
-                  Expanded(
-                    child: !hasOpenFiles
-                        ? _buildEmptyState(context)
-                        : (editorState.isMarkdownPreviewActive &&
-                              activeTab != null &&
-                              activeTab.isMarkdown)
-                        ? MarkdownPreviewView(
-                            content: activeTab.content,
-                            themeName: editorState.currentTheme,
-                          )
-                        : CodeForgeView(
-                            projectRoot: widget.projectPath,
-                            tab: activeTab!,
+                          // Editor main viewport
+                          Expanded(
+                            child: !hasOpenFiles
+                                ? _buildEmptyState(context)
+                                : (editorState.isMarkdownPreviewActive &&
+                                      activeTab != null &&
+                                      activeTab.isMarkdown)
+                                ? MarkdownPreviewView(
+                                    content: activeTab.content,
+                                    themeName: editorState.currentTheme,
+                                  )
+                                : CodeForgeView(
+                                    projectRoot: widget.projectPath,
+                                    tab: activeTab!,
+                                  ),
                           ),
+
+                          // Accessory symbols bar (only active if an editor tab is open)
+                          if (hasOpenFiles &&
+                              !editorState.isMarkdownPreviewActive)
+                            SymbolBar(projectRoot: widget.projectPath),
+
+                          // Status footer bar
+                          EditorStatusFooter(projectRoot: widget.projectPath),
+                        ],
+                      ),
+                      if (ref.watch(
+                        crabCompanionControllerProvider.select(
+                          (c) => c.danceOverlayVisible,
+                        ),
+                      ))
+                        Positioned(
+                          right: 16,
+                          bottom: 48,
+                          child: GestureDetector(
+                            onTap: () => ref
+                                .read(crabCompanionControllerProvider.notifier)
+                                .dismissDance(),
+                            child: Material(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.surface.withValues(alpha: 0.92),
+                              elevation: 4,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: BorderSide(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.outlineVariant,
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CrabMascot(
+                                      state: CrabState.dancing,
+                                      outfit: ref.watch(
+                                        crabCompanionControllerProvider.select(
+                                          (c) => c.outfit,
+                                        ),
+                                      ),
+                                      size: 38,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Text(
+                                      'Crab dance!',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-
-                  // Accessory symbols bar (only active if an editor tab is open)
-                  if (hasOpenFiles && !editorState.isMarkdownPreviewActive)
-                    SymbolBar(projectRoot: widget.projectPath),
-
-                  // Status footer bar
-                  EditorStatusFooter(projectRoot: widget.projectPath),
-                  ],
                 ),
               ),
             ),
@@ -1923,11 +2094,18 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   Widget _buildEmptyState(BuildContext context) {
     final seasonal = ref.watch(seasonalConfigProvider);
+    final crab = ref.watch(crabCompanionControllerProvider);
     final hint = seasonal.effectsEnabled
-        ? 'Pick a file from the explorer or use Quick Open.\n${seasonal.promptGlyph} ${seasonal.editorEmptyHint}'
-        : 'Pick a file from the explorer or use Quick Open.';
+        ? 'Create something or pick a file from the explorer.\n${seasonal.promptGlyph} ${seasonal.editorEmptyHint}'
+        : 'Create something or pick a file from the explorer.';
     return AppEmptyState(
       icon: Icons.code_rounded,
+      illustration: CrabMascot(
+        state: crab.state == CrabState.failed ? CrabState.failed : CrabState.idle,
+        outfit: crab.outfit,
+        size: 62,
+        animate: crab.state.isBuilding || crab.state == CrabState.dancing,
+      ),
       title: 'No files open',
       subtitle: hint,
       action: Wrap(

@@ -147,5 +147,19 @@ void main() {
       expect(container.read(themeProvider).id, custom.id);
       expect(store.customThemes.map((t) => t.id), contains(custom.id));
     });
+
+    test('supports retroPhosphor lookup and accent override helper', () {
+      expect(
+        AppThemes.getTheme(AppThemes.retroPhosphor.id),
+        AppThemes.retroPhosphor,
+      );
+      final overridden = AppThemes.withAccent(
+        AppThemes.midnightOcean,
+        const Color(0xFFFF6B4A),
+      );
+      expect(overridden.id, AppThemes.midnightOcean.id);
+      expect(overridden.primary, const Color(0xFFFF6B4A));
+      expect(overridden.background, AppThemes.midnightOcean.background);
+    });
   });
 }

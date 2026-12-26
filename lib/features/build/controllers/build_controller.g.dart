@@ -47,7 +47,7 @@ final class BuildControllerProvider
   }
 }
 
-String _$buildControllerHash() => r'd664d249cc811820ea76b5323ab9ec9e53f32b61';
+String _$buildControllerHash() => r'fa0300614affc34bf28ebc2912bf53569444b9a9';
 
 /// Controller managing Cargo compilation runs, compiler diagnostics, and
 /// toolchain status.

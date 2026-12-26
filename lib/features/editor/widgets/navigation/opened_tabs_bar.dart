@@ -37,7 +37,9 @@ class OpenedTabsBar extends ConsumerWidget {
 
           return InkWell(
             onTap: () => controller.switchTab(index),
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.easeOut,
               padding: const EdgeInsets.only(left: 14, right: 4),
               decoration: BoxDecoration(
                 color: isActive

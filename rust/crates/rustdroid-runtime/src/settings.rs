@@ -114,7 +114,7 @@ impl Default for EditorSettings {
 }
 
 /// A saved terminal working-directory preset.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TerminalCwdPreset {
     /// Stable unique id of the preset.
@@ -125,23 +125,9 @@ pub struct TerminalCwdPreset {
     pub path: String,
 }
 
-impl Default for TerminalCwdPreset {
-    fn default() -> Self {
-        Self {
-            id: String::new(),
-            label: String::new(),
-            path: String::new(),
-        }
-    }
-}
-
 /// The terminal settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the flags mirror the persisted settings schema"
-)]
 pub struct TerminalSettings {
     /// The id of the terminal color scheme.
     pub theme_id: String,

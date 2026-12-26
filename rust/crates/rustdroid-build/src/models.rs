@@ -80,6 +80,21 @@ pub struct CompilerMessage {
     pub rendered: Option<String>,
 }
 
+/// High-level phase parsed from Cargo's live output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BuildPhase {
+    Checking,
+    ResolvingDependencies,
+    Downloading,
+    Compiling,
+    Linking,
+    Running,
+    TestsPassed,
+    Succeeded,
+    Failed,
+    Cancelled,
+}
+
 /// The outcome of a finished Cargo invocation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuildOutcome {

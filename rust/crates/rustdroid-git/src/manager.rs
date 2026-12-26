@@ -21,6 +21,38 @@ use crate::{
 /// The maximum time a network operation with a remote may take.
 pub const NETWORK_TIMEOUT: Duration = Duration::from_mins(1);
 
+/// Builds a [`GitFileEntry`] from an optional status delta, preserving rename/copy origin.
+fn file_entry_from_delta(
+    raw_path: &str,
+    delta: Option<git2::DiffDelta<'_>>,
+    kind: GitChangeKind,
+) -> GitFileEntry {
+    let (path, old_path) = if let Some(delta) = delta {
+        let np = delta
+            .new_file()
+            .path()
+            .map_or_else(|| raw_path.to_string(), |p| p.to_string_lossy().into_owned());
+        let op = if matches!(kind, GitChangeKind::Renamed | GitChangeKind::Copied) {
+            delta
+                .old_file()
+                .path()
+                .map(|p| p.to_string_lossy().into_owned())
+                .filter(|p| p != &np)
+        } else {
+            None
+        };
+        (np, op)
+    } else {
+        (raw_path.to_string(), None)
+    };
+    GitFileEntry {
+        path,
+        old_path,
+        kind,
+        is_dir: false,
+    }
+}
+
 pub struct GitManager;
 
 impl GitManager {
@@ -111,57 +143,15 @@ impl GitManager {
             }
 
             if let Some(kind) = index_change_kind(s) {
-                let (path_str, old_path) = if let Some(delta) = entry.head_to_index() {
-                    let np = delta
-                        .new_file()
-                        .path()
-                        .map_or_else(|| raw_path.clone(), |p| p.to_string_lossy().into_owned());
-                    let op = if matches!(kind, GitChangeKind::Renamed | GitChangeKind::Copied) {
-                        delta
-                            .old_file()
-                            .path()
-                            .map(|p| p.to_string_lossy().into_owned())
-                            .filter(|p| p != &np)
-                    } else {
-                        None
-                    };
-                    (np, op)
-                } else {
-                    (raw_path.clone(), None)
-                };
-                staged.push(GitFileEntry {
-                    path: path_str,
-                    old_path,
-                    kind,
-                    is_dir: false,
-                });
+                staged.push(file_entry_from_delta(&raw_path, entry.head_to_index(), kind));
             }
 
             if let Some(kind) = workdir_change_kind(s) {
-                let (path_str, old_path) = if let Some(delta) = entry.index_to_workdir() {
-                    let np = delta
-                        .new_file()
-                        .path()
-                        .map_or_else(|| raw_path.clone(), |p| p.to_string_lossy().into_owned());
-                    let op = if matches!(kind, GitChangeKind::Renamed | GitChangeKind::Copied) {
-                        delta
-                            .old_file()
-                            .path()
-                            .map(|p| p.to_string_lossy().into_owned())
-                            .filter(|p| p != &np)
-                    } else {
-                        None
-                    };
-                    (np, op)
-                } else {
-                    (raw_path.clone(), None)
-                };
-                unstaged.push(GitFileEntry {
-                    path: path_str,
-                    old_path,
+                unstaged.push(file_entry_from_delta(
+                    &raw_path,
+                    entry.index_to_workdir(),
                     kind,
-                    is_dir: false,
-                });
+                ));
             }
 
             if s.intersects(Status::WT_NEW) {

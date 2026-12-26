@@ -43,10 +43,16 @@ class _AppearanceSettingsPageState
   Widget build(BuildContext context) {
     final settings = ref.watch(appearanceSettingsProvider);
     final customThemes = ref.watch(customThemesProvider);
-    final palette = AppThemes.getTheme(
+    final basePalette = AppThemes.getTheme(
       settings.themeId,
       customThemes: customThemes,
     );
+    final accentOverride = ref.watch(accentColorOverrideProvider);
+    final palette =
+        (accentOverride == null ||
+            basePalette.id == AppThemes.retroPhosphor.id)
+        ? basePalette
+        : AppThemes.withAccent(basePalette, Color(accentOverride));
     final fontSize = _draggingFontSize ?? settings.editorFontSize;
     final colorScheme = Theme.of(context).colorScheme;
     final semantics = context.semantics;
@@ -141,6 +147,75 @@ class _AppearanceSettingsPageState
                   ],
                 ),
                 onTap: () => _pickTheme(settings.themeId),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Accent Color',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        if (accentOverride != null)
+                          TextButton(
+                            onPressed: () => ref
+                                .read(accentColorOverrideProvider.notifier)
+                                .select(null),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 32),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            child: const Text(
+                              'Theme default',
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        for (final swatch in const <Color>[
+                          Color(0xFF56C2D6),
+                          Color(0xFFFF6B4A),
+                          Color(0xFF7BC9A6),
+                          Color(0xFFC099FF),
+                          Color(0xFF58A6FF),
+                          Color(0xFFD99B52),
+                          Color(0xFFF0A6CA),
+                        ])
+                          _AccentSwatch(
+                            color: swatch,
+                            selected: accentOverride == swatch.toARGB32(),
+                            onTap: () {
+                              final argb = swatch.toARGB32();
+                              ref
+                                  .read(accentColorOverrideProvider.notifier)
+                                  .select(accentOverride == argb ? null : argb);
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -256,6 +331,41 @@ class _AppearanceSettingsPageState
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AccentSwatch extends StatelessWidget {
+  const _AccentSwatch({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = selected
+        ? Theme.of(context).colorScheme.onSurface
+        : Colors.transparent;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: border, width: 2),
+        ),
+        padding: const EdgeInsets.all(2),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
       ),
     );
   }

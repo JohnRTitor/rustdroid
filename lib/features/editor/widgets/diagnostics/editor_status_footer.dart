@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../core/mascot/crab_companion_controller.dart';
+import '../../../../core/mascot/crab_painter.dart';
+import '../../../../core/mascot/crab_state.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_ui_metrics.dart';
@@ -35,6 +38,7 @@ class EditorStatusFooter extends ConsumerWidget {
     final state = ref.watch(provider);
     final controller = ref.read(provider.notifier);
     final activeTab = state.activeTab;
+    final crab = ref.watch(crabCompanionControllerProvider);
 
     final errorCount = state.diagnostics.where((d) => d.isError).length;
     final warningCount = state.diagnostics.where((d) => d.isWarning).length;
@@ -180,8 +184,99 @@ class EditorStatusFooter extends ConsumerWidget {
           )
         : null;
 
+    final Widget? crabStatusPill =
+        (crab.state.isBuilding ||
+            crab.state == CrabState.failed ||
+            crab.state == CrabState.succeeded ||
+            crab.state == CrabState.testsPassed ||
+            crab.state == CrabState.cancelled ||
+            crab.state == CrabState.coffeeBreak)
+        ? _FooterPill(
+            height: height,
+            tooltip: crab.state.shortLabel(detail: crab.activeDetail),
+            onTap: () {
+              if (crab.state == CrabState.coffeeBreak) {
+                ref
+                    .read(crabCompanionControllerProvider.notifier)
+                    .markUserActivity();
+                return;
+              }
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                builder: (ctx) => DiagnosticsSheet(
+                  diagnostics: state.diagnostics,
+                  onSelectDiagnostic: controller.openDiagnostic,
+                ),
+              );
+            },
+            backgroundColor: switch (crab.state) {
+              CrabState.failed => semantics.error.withValues(alpha: 0.14),
+              CrabState.succeeded || CrabState.testsPassed =>
+                semantics.success.withValues(alpha: 0.14),
+              _ => colorScheme.primary.withValues(alpha: 0.10),
+            },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CrabMascot(
+                  state: crab.state,
+                  outfit: crab.outfit,
+                  size: isCompact ? 15 : 17,
+                  animate: crab.state != CrabState.coffeeBreak,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  crab.state.shortLabel(detail: crab.activeDetail),
+                  style: TextStyle(
+                    fontSize: fontSize - 0.5,
+                    fontWeight: FontWeight.w600,
+                    color: switch (crab.state) {
+                      CrabState.failed => semantics.error,
+                      CrabState.succeeded || CrabState.testsPassed =>
+                        semantics.success,
+                      _ => colorScheme.onSurface,
+                    },
+                  ),
+                ),
+              ],
+            ),
+          )
+        : null;
+
+    final Widget savedFlash = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 160),
+      child: crab.savedFlashVisible
+          ? Padding(
+              key: const ValueKey('saved_flash'),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.check_rounded,
+                    size: fontSize + 1,
+                    color: semantics.success,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    'Saved',
+                    style: TextStyle(
+                      fontSize: fontSize - 0.5,
+                      fontWeight: FontWeight.w600,
+                      color: semantics.success,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : const SizedBox.shrink(key: ValueKey('saved_hidden')),
+    );
+
     final leftGroup = <Widget>[
       ?diagnosticsPill,
+      ?crabStatusPill,
+      savedFlash,
     ];
     final rightGroup = <Widget>[
       ?cursorPill,

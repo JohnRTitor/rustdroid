@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/services/settings_store.dart';
@@ -50,12 +52,39 @@ class ThemeId extends _$ThemeId {
   }
 }
 
+/// Optional user-selected accent color override (ARGB int) applied on top of
+/// the active [ThemePalette] without creating a separate custom theme.
+@Riverpod(keepAlive: true)
+class AccentColorOverride extends _$AccentColorOverride {
+  @override
+  int? build() => null;
+
+  void select(int? argb) => state = argb;
+}
+
+/// Remembers the theme active before `:retro` phosphor mode was toggled on so
+/// disabling it restores the user's previous theme cleanly.
+@Riverpod(keepAlive: true)
+class RetroPreviousThemeId extends _$RetroPreviousThemeId {
+  @override
+  String? build() => null;
+
+  void set(String? id) => state = id;
+}
+
 /// The palette of the selected theme.
 @Riverpod(keepAlive: true)
-ThemePalette theme(Ref ref) => AppThemes.getTheme(
-  ref.watch(themeIdProvider),
-  customThemes: ref.watch(customThemesProvider),
-);
+ThemePalette theme(Ref ref) {
+  final base = AppThemes.getTheme(
+    ref.watch(themeIdProvider),
+    customThemes: ref.watch(customThemesProvider),
+  );
+  final accentArgb = ref.watch(accentColorOverrideProvider);
+  if (accentArgb == null || base.id == AppThemes.retroPhosphor.id) {
+    return base;
+  }
+  return AppThemes.withAccent(base, Color(accentArgb));
+}
 
 /// Whether the compact welcome banner is shown on the Home dashboard.
 @Riverpod(keepAlive: true)

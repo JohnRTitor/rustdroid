@@ -5383,6 +5383,15 @@ const _: fn() = || {
         crate::api::build::BuildEvent::Diagnostic { message } => {
             let _: crate::api::build::CompilerMessage = message;
         }
+        crate::api::build::BuildEvent::Phase {
+            phase,
+            detail,
+            passed_count,
+        } => {
+            let _: crate::api::build::BuildPhase = phase;
+            let _: Option<String> = detail;
+            let _: Option<u32> = passed_count;
+        }
         crate::api::build::BuildEvent::ToolMissing { tool, message } => {
             let _: String = tool;
             let _: String = message;
@@ -6205,6 +6214,16 @@ impl SseDecode for crate::api::build::BuildEvent {
                 };
             }
             2 => {
+                let mut var_phase = <crate::api::build::BuildPhase>::sse_decode(deserializer);
+                let mut var_detail = <Option<String>>::sse_decode(deserializer);
+                let mut var_passedCount = <Option<u32>>::sse_decode(deserializer);
+                return crate::api::build::BuildEvent::Phase {
+                    phase: var_phase,
+                    detail: var_detail,
+                    passed_count: var_passedCount,
+                };
+            }
+            3 => {
                 let mut var_tool = <String>::sse_decode(deserializer);
                 let mut var_message = <String>::sse_decode(deserializer);
                 return crate::api::build::BuildEvent::ToolMissing {
@@ -6212,7 +6231,7 @@ impl SseDecode for crate::api::build::BuildEvent {
                     message: var_message,
                 };
             }
-            3 => {
+            4 => {
                 let mut var_outcome = <crate::api::build::BuildOutcome>::sse_decode(deserializer);
                 return crate::api::build::BuildEvent::Finished {
                     outcome: var_outcome,
@@ -6235,6 +6254,26 @@ impl SseDecode for crate::api::build::BuildOutcome {
             success: var_success,
             exit_code: var_exitCode,
             duration_ms: var_durationMs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::build::BuildPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::build::BuildPhase::Checking,
+            1 => crate::api::build::BuildPhase::ResolvingDependencies,
+            2 => crate::api::build::BuildPhase::Downloading,
+            3 => crate::api::build::BuildPhase::Compiling,
+            4 => crate::api::build::BuildPhase::Linking,
+            5 => crate::api::build::BuildPhase::Running,
+            6 => crate::api::build::BuildPhase::TestsPassed,
+            7 => crate::api::build::BuildPhase::Succeeded,
+            8 => crate::api::build::BuildPhase::Failed,
+            9 => crate::api::build::BuildPhase::Cancelled,
+            _ => unreachable!("Invalid variant for BuildPhase: {}", inner),
         };
     }
 }
@@ -9232,14 +9271,25 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::build::BuildEvent>
             crate::api::build::BuildEvent::Diagnostic { message } => {
                 [1.into_dart(), message.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::build::BuildEvent::ToolMissing { tool, message } => [
+            crate::api::build::BuildEvent::Phase {
+                phase,
+                detail,
+                passed_count,
+            } => [
                 2.into_dart(),
+                phase.into_into_dart().into_dart(),
+                detail.into_into_dart().into_dart(),
+                passed_count.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::build::BuildEvent::ToolMissing { tool, message } => [
+                3.into_dart(),
                 tool.into_into_dart().into_dart(),
                 message.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::build::BuildEvent::Finished { outcome } => {
-                [3.into_dart(), outcome.into_into_dart().into_dart()].into_dart()
+                [4.into_dart(), outcome.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -9277,6 +9327,35 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::build::BuildOutcom
     for crate::api::build::BuildOutcome
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::build::BuildOutcome> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::build::BuildPhase> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::build::BuildPhase::Checking => 0.into_dart(),
+            crate::api::build::BuildPhase::ResolvingDependencies => 1.into_dart(),
+            crate::api::build::BuildPhase::Downloading => 2.into_dart(),
+            crate::api::build::BuildPhase::Compiling => 3.into_dart(),
+            crate::api::build::BuildPhase::Linking => 4.into_dart(),
+            crate::api::build::BuildPhase::Running => 5.into_dart(),
+            crate::api::build::BuildPhase::TestsPassed => 6.into_dart(),
+            crate::api::build::BuildPhase::Succeeded => 7.into_dart(),
+            crate::api::build::BuildPhase::Failed => 8.into_dart(),
+            crate::api::build::BuildPhase::Cancelled => 9.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::build::BuildPhase>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::build::BuildPhase>>
+    for crate::api::build::BuildPhase
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::build::BuildPhase> {
         self.into()
     }
 }
@@ -11828,13 +11907,23 @@ impl SseEncode for crate::api::build::BuildEvent {
                 <i32>::sse_encode(1, serializer);
                 <crate::api::build::CompilerMessage>::sse_encode(message, serializer);
             }
-            crate::api::build::BuildEvent::ToolMissing { tool, message } => {
+            crate::api::build::BuildEvent::Phase {
+                phase,
+                detail,
+                passed_count,
+            } => {
                 <i32>::sse_encode(2, serializer);
+                <crate::api::build::BuildPhase>::sse_encode(phase, serializer);
+                <Option<String>>::sse_encode(detail, serializer);
+                <Option<u32>>::sse_encode(passed_count, serializer);
+            }
+            crate::api::build::BuildEvent::ToolMissing { tool, message } => {
+                <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(tool, serializer);
                 <String>::sse_encode(message, serializer);
             }
             crate::api::build::BuildEvent::Finished { outcome } => {
-                <i32>::sse_encode(3, serializer);
+                <i32>::sse_encode(4, serializer);
                 <crate::api::build::BuildOutcome>::sse_encode(outcome, serializer);
             }
             _ => {
@@ -11850,6 +11939,30 @@ impl SseEncode for crate::api::build::BuildOutcome {
         <bool>::sse_encode(self.success, serializer);
         <i32>::sse_encode(self.exit_code, serializer);
         <u64>::sse_encode(self.duration_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::build::BuildPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::build::BuildPhase::Checking => 0,
+                crate::api::build::BuildPhase::ResolvingDependencies => 1,
+                crate::api::build::BuildPhase::Downloading => 2,
+                crate::api::build::BuildPhase::Compiling => 3,
+                crate::api::build::BuildPhase::Linking => 4,
+                crate::api::build::BuildPhase::Running => 5,
+                crate::api::build::BuildPhase::TestsPassed => 6,
+                crate::api::build::BuildPhase::Succeeded => 7,
+                crate::api::build::BuildPhase::Failed => 8,
+                crate::api::build::BuildPhase::Cancelled => 9,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

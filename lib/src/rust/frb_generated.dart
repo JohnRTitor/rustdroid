@@ -5647,11 +5647,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           message: dco_decode_box_autoadd_compiler_message(raw[1]),
         );
       case 2:
+        return BuildEvent_Phase(
+          phase: dco_decode_build_phase(raw[1]),
+          detail: dco_decode_opt_String(raw[2]),
+          passedCount: dco_decode_opt_box_autoadd_u_32(raw[3]),
+        );
+      case 3:
         return BuildEvent_ToolMissing(
           tool: dco_decode_String(raw[1]),
           message: dco_decode_String(raw[2]),
         );
-      case 3:
+      case 4:
         return BuildEvent_Finished(
           outcome: dco_decode_box_autoadd_build_outcome(raw[1]),
         );
@@ -5671,6 +5677,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       exitCode: dco_decode_i_32(arr[1]),
       durationMs: dco_decode_u_64(arr[2]),
     );
+  }
+
+  @protected
+  BuildPhase dco_decode_build_phase(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return BuildPhase.values[raw as int];
   }
 
   @protected
@@ -7707,10 +7719,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_message = sse_decode_box_autoadd_compiler_message(deserializer);
         return BuildEvent_Diagnostic(message: var_message);
       case 2:
+        var var_phase = sse_decode_build_phase(deserializer);
+        var var_detail = sse_decode_opt_String(deserializer);
+        var var_passedCount = sse_decode_opt_box_autoadd_u_32(deserializer);
+        return BuildEvent_Phase(
+          phase: var_phase,
+          detail: var_detail,
+          passedCount: var_passedCount,
+        );
+      case 3:
         var var_tool = sse_decode_String(deserializer);
         var var_message = sse_decode_String(deserializer);
         return BuildEvent_ToolMissing(tool: var_tool, message: var_message);
-      case 3:
+      case 4:
         var var_outcome = sse_decode_box_autoadd_build_outcome(deserializer);
         return BuildEvent_Finished(outcome: var_outcome);
       default:
@@ -7729,6 +7750,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       exitCode: var_exitCode,
       durationMs: var_durationMs,
     );
+  }
+
+  @protected
+  BuildPhase sse_decode_build_phase(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return BuildPhase.values[inner];
   }
 
   @protected
@@ -10439,12 +10467,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case BuildEvent_Diagnostic(message: final message):
         sse_encode_i_32(1, serializer);
         sse_encode_box_autoadd_compiler_message(message, serializer);
-      case BuildEvent_ToolMissing(tool: final tool, message: final message):
+      case BuildEvent_Phase(
+        phase: final phase,
+        detail: final detail,
+        passedCount: final passedCount,
+      ):
         sse_encode_i_32(2, serializer);
+        sse_encode_build_phase(phase, serializer);
+        sse_encode_opt_String(detail, serializer);
+        sse_encode_opt_box_autoadd_u_32(passedCount, serializer);
+      case BuildEvent_ToolMissing(tool: final tool, message: final message):
+        sse_encode_i_32(3, serializer);
         sse_encode_String(tool, serializer);
         sse_encode_String(message, serializer);
       case BuildEvent_Finished(outcome: final outcome):
-        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(4, serializer);
         sse_encode_box_autoadd_build_outcome(outcome, serializer);
     }
   }
@@ -10455,6 +10492,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.success, serializer);
     sse_encode_i_32(self.exitCode, serializer);
     sse_encode_u_64(self.durationMs, serializer);
+  }
+
+  @protected
+  void sse_encode_build_phase(BuildPhase self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

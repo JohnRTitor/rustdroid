@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/mascot/crab_painter.dart';
+import '../../../core/mascot/crab_state.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../src/rust/api/build.dart' as build_api;
@@ -114,6 +117,8 @@ class _StreamingBuildSheetState extends State<StreamingBuildSheet>
   bool _success = false;
   bool _cancelling = false;
   bool _reported = false;
+  CrabState _crabState = CrabState.checking;
+  String? _phaseDetail;
 
   /// The tool the build could not start, if any.
   String? _missingTool;
@@ -161,8 +166,16 @@ class _StreamingBuildSheetState extends State<StreamingBuildSheet>
         case BuildEvent_Diagnostic(:final message):
           _messages.add(message);
           _lines.add(message.rendered ?? message.message);
+        case BuildEvent_Phase(:final phase, :final detail):
+          if (phase == BuildPhase.cancelled) {
+            _cancelling = true;
+          }
+          _crabState = crabStateFromBuildPhase(phase);
+          _phaseDetail = detail;
         case BuildEvent_ToolMissing(:final tool, :final message):
           _missingTool = tool;
+          _crabState = CrabState.failed;
+          _phaseDetail = tool;
           _lines.add('error: $message');
           _lines.add(
             'hint: $tool could not be started - install the Rust toolchain '
@@ -173,6 +186,13 @@ class _StreamingBuildSheetState extends State<StreamingBuildSheet>
           _success = outcome.success;
           _exitCode = outcome.exitCode;
           _durationMs = outcome.durationMs;
+          if (_cancelling) {
+            _crabState = CrabState.cancelled;
+          } else if (_crabState != CrabState.testsPassed) {
+            _crabState = outcome.success
+                ? CrabState.succeeded
+                : CrabState.failed;
+          }
       }
     });
     if (event is BuildEvent_Finished) _finish();
@@ -183,6 +203,7 @@ class _StreamingBuildSheetState extends State<StreamingBuildSheet>
   void _finish() {
     if (_reported) return;
     _reported = true;
+    HapticFeedback.lightImpact();
     final BuildResult result = BuildResult(
       outcome: BuildOutcome(
         success: _success && !_cancelling,
@@ -201,7 +222,10 @@ class _StreamingBuildSheetState extends State<StreamingBuildSheet>
   /// Requests the cancellation of the running build.
   void _cancel() {
     if (_finished || _cancelling) return;
-    setState(() => _cancelling = true);
+    setState(() {
+      _cancelling = true;
+      _crabState = CrabState.cancelled;
+    });
     widget.stopBuild();
   }
 
@@ -250,28 +274,33 @@ class _StreamingBuildSheetState extends State<StreamingBuildSheet>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Row(
                 children: [
-                  if (!_finished)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  else
-                    Icon(
-                      _success && !_cancelling
-                          ? Icons.check_circle_rounded
-                          : Icons.cancel_rounded,
-                      color: statusColor,
-                      size: 20,
-                    ),
+                  CrabMascot(
+                    state: _crabState,
+                    size: 28,
+                    accentColor: statusColor,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      widget.commandName,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.commandName,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (!_finished || _phaseDetail != null)
+                          Text(
+                            _crabState.shortLabel(detail: _phaseDetail),
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   Container(

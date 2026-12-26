@@ -2,8 +2,11 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/mascot/crab_painter.dart';
+import '../../../../core/mascot/crab_state.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/ui/app_empty_state.dart';
 
 class CommandPaletteAction {
   final String id;
@@ -12,6 +15,10 @@ class CommandPaletteAction {
   final IconData icon;
   final VoidCallback onExecute;
   final String? shortcut;
+
+  /// Optional concise description shown beneath the command title and matched
+  /// by the palette search filter.
+  final String? description;
 
   /// Whether the command can be executed right now.
   ///
@@ -39,6 +46,7 @@ class CommandPaletteAction {
     required this.icon,
     required this.onExecute,
     this.shortcut,
+    this.description,
     this.enabled = true,
     this.disabledReason,
     this.onDisabledTap,
@@ -80,7 +88,8 @@ class _CommandPaletteDialogState extends State<CommandPaletteDialog> {
     final q = _query.toLowerCase().trim();
     return widget.actions.where((a) {
       return a.title.toLowerCase().contains(q) ||
-          a.category.toLowerCase().contains(q);
+          a.category.toLowerCase().contains(q) ||
+          (a.description?.toLowerCase().contains(q) ?? false);
     }).toList();
   }
 
@@ -103,6 +112,8 @@ class _CommandPaletteDialogState extends State<CommandPaletteDialog> {
           return semantics.success;
         case 'appearance':
           return semantics.pin;
+        case 'fun':
+          return const Color(0xFFE06D53);
         default:
           return colorScheme.primary;
       }
@@ -193,14 +204,15 @@ class _CommandPaletteDialogState extends State<CommandPaletteDialog> {
                   // Command list
                   Expanded(
                     child: actions.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                'No matching commands found.',
-                                style: TextStyle(color: colorScheme.outline),
-                              ),
+                        ? AppEmptyState(
+                            icon: Icons.search_off_rounded,
+                            illustration: const CrabMascot(
+                              state: CrabState.failed,
+                              size: 46,
+                              animate: false,
                             ),
+                            title: 'No matching commands found.',
+                            subtitle: 'Try ":crab", ":retro", or ":aquarium".',
                           )
                         : ListView.separated(
                             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -296,7 +308,19 @@ class _CommandPaletteDialogState extends State<CommandPaletteDialog> {
                                             ),
                                         ],
                                       )
-                                    : null,
+                                    : (cmd.description != null &&
+                                              cmd.description!.isNotEmpty
+                                          ? Text(
+                                              cmd.description!,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            )
+                                          : null),
                                 trailing: cmd.shortcut != null
                                     ? Container(
                                         padding: const EdgeInsets.symmetric(

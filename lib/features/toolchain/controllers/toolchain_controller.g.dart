@@ -494,7 +494,7 @@ final class ToolchainControllerProvider
 }
 
 String _$toolchainControllerHash() =>
-    r'72bd7048213ab54bddedebcddba1455a676ada56';
+    r'242a781d37bb1973f3d1c6da137cc67c438bb483';
 
 /// Manages the toolchain release and the parallel download / serialized
 /// extraction of its components.

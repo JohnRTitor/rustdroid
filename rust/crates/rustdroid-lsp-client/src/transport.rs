@@ -34,6 +34,7 @@ impl Decoder for LspMessageCodec {
     type Item = String;
     type Error = anyhow::Error;
 
+    #[optimize(speed)]
     fn decode(&mut self, src: &mut BytesMut) -> Result<Option<Self::Item>> {
         let Some(header_end) = find_header_separator(src) else {
             if src.len() > MAX_HEADER_LEN {
@@ -109,6 +110,7 @@ impl Encoder<String> for LspMessageCodec {
 }
 
 /// The position of the header separator in [bytes].
+#[optimize(speed)]
 fn find_header_separator(bytes: &[u8]) -> Option<usize> {
     bytes
         .windows(HEADER_SEPARATOR.len())

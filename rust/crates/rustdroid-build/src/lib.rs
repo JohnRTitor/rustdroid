@@ -1,5 +1,6 @@
 pub mod models;
 pub mod parser;
+pub mod phase;
 pub mod runner;
 pub mod stream;
 pub mod targets;

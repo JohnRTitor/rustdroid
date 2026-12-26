@@ -2348,6 +2348,7 @@ fn parse_inlay_hints_response(result: &Value) -> Vec<LspInlayHint> {
         .collect()
 }
 
+#[optimize(speed)]
 fn parse_semantic_tokens_response(
     result: &Value,
     legend_types: Vec<String>,
@@ -2565,6 +2566,7 @@ fn lsp_language_id(file_path: &str) -> &'static str {
 }
 
 /// Slices `text` using LSP UTF-16 code unit `[start_utf16, end_utf16)` offsets.
+#[optimize(speed)]
 fn slice_utf16_range(text: &str, start_utf16: usize, end_utf16: usize) -> Option<&str> {
     if start_utf16 > end_utf16 {
         return None;
@@ -2601,6 +2603,7 @@ fn line_utf16_len(text: &str, line_1based: u32) -> Option<u32> {
 
 /// Converts an LSP `(line, character)` position (0-based line, UTF-16 code unit
 /// column) into a byte offset inside `text`.
+#[optimize(speed)]
 fn lsp_pos_to_byte_offset(text: &str, pos: Position) -> Option<usize> {
     let mut line_start = 0usize;
     let mut current_line = 0u32;
@@ -2631,6 +2634,7 @@ fn lsp_pos_to_byte_offset(text: &str, pos: Position) -> Option<usize> {
 ///
 /// Edits are applied from the end of the document backwards so earlier offsets
 /// stay valid.
+#[optimize(speed)]
 fn apply_lsp_text_edits(original: &str, edits: &[TextEdit]) -> Option<String> {
     let mut resolved: Vec<(usize, usize, &str)> = Vec::with_capacity(edits.len());
     for edit in edits {

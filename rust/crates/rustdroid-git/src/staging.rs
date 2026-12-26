@@ -423,30 +423,22 @@ fn extract_single_hunk_patch(diff: &Diff<'_>, rel: &str, target_hunk: usize) -> 
         if let Some(h) = hunk {
             match line.origin() {
                 'H' => {
-                    if let Ok(text) = std::str::from_utf8(line.content()) {
-                        if current_hunk == target_hunk {
-                            found = true;
-                            header.push_str(text);
-                        }
+                    if let Ok(text) = std::str::from_utf8(line.content())
+                        && current_hunk == target_hunk
+                    {
+                        found = true;
+                        header.push_str(text);
                     }
                     let _ = h;
                     current_hunk += 1;
                 }
-                origin @ ('+' | '-' | ' ') => {
+                origin @ ('+' | '-' | ' ' | '=' | '>' | '<')
+                    if found && current_hunk == target_hunk + 1 =>
+                {
                     // `current_hunk` was already incremented after the hunk header line.
-                    if found && current_hunk == target_hunk + 1 {
-                        body.push(origin);
-                        if let Ok(text) = std::str::from_utf8(line.content()) {
-                            body.push_str(text);
-                        }
-                    }
-                }
-                origin @ ('=' | '>' | '<') => {
-                    if found && current_hunk == target_hunk + 1 {
-                        body.push(origin);
-                        if let Ok(text) = std::str::from_utf8(line.content()) {
-                            body.push_str(text);
-                        }
+                    body.push(origin);
+                    if let Ok(text) = std::str::from_utf8(line.content()) {
+                        body.push_str(text);
                     }
                 }
                 _ => {}

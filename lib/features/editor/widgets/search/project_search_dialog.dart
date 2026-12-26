@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/mascot/crab_painter.dart';
+import '../../../../core/mascot/crab_state.dart';
 import '../../../../core/theme/app_fonts.dart';
+import '../../../../core/widgets/ui/app_empty_state.dart';
 import '../../../../src/rust/api/search.dart';
 
 /// A file position the project search opened.
@@ -223,12 +226,15 @@ class _ProjectSearchDialogState extends State<ProjectSearchDialog> {
             else if (!_isSearching &&
                 _query.text.isNotEmpty &&
                 _results.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'No match in the project.',
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+              const AppEmptyState(
+                icon: Icons.search_off_rounded,
+                illustration: CrabMascot(
+                  state: CrabState.failed,
+                  size: 46,
+                  animate: false,
                 ),
+                title: 'No match in the project.',
+                subtitle: 'The crab checked under every crate.',
               ),
             Flexible(
               child: ListView.builder(

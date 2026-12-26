@@ -254,6 +254,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              '  _~^~^~_\n\\) / o o \\ (/\n  \'_  -  _\'\n  / \'---\' \\',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 9.5,
+                height: 1.15,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
         ],
       ),
     );

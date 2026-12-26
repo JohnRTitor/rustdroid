@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:path/path.dart' as p;
 import 'package:rustdroid/features/toolchain/models/toolchain_release.dart';
 import 'package:rustdroid/features/toolchain/services/toolchain_release_service.dart';
 

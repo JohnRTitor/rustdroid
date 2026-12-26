@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/mascot/crab_companion_controller.dart';
 import '../../../core/services/foreground_service_bridge.dart';
 import '../../../src/rust/api/build.dart' as build_api;
 import '../../../src/rust/api/build.dart';
@@ -50,6 +51,8 @@ class BuildController extends _$BuildController {
     List<String> extraArgs = const [],
   }) async {
     state = state.copyWith(isBuilding: true, activeCommand: command);
+    final crab = ref.read(crabCompanionControllerProvider.notifier);
+    crab.onBuildStarted(command);
     final int session = await ForegroundServiceBridge.begin(
       label: 'Cargo ${command.name.toLowerCase()} running',
     );
@@ -62,6 +65,11 @@ class BuildController extends _$BuildController {
         extraArgs: extraArgs,
       );
       state = state.copyWith(lastResult: result);
+      crab.onBuildFinished(
+        result.outcome,
+        cancelled: false,
+        command: command,
+      );
       return result;
     } catch (e) {
       final BuildResult errorResult = BuildResult(
@@ -84,6 +92,11 @@ class BuildController extends _$BuildController {
         rawOutput: 'Failed to run cargo: $e',
       );
       state = state.copyWith(lastResult: errorResult);
+      crab.onBuildFinished(
+        errorResult.outcome,
+        cancelled: false,
+        command: command,
+      );
       return errorResult;
     } finally {
       state = state.copyWith(isBuilding: false);
@@ -102,17 +115,37 @@ class BuildController extends _$BuildController {
     List<String> extraArgs = const [],
   }) async* {
     state = state.copyWith(isBuilding: true, activeCommand: command);
+    final crab = ref.read(crabCompanionControllerProvider.notifier);
+    crab.onBuildStarted(command);
     final int session = await ForegroundServiceBridge.begin(
       label: 'Cargo ${command.name.toLowerCase()} running',
     );
 
+    bool cancelled = false;
     try {
-      yield* build_api.streamCargoBuildEvents(
+      await for (final event in build_api.streamCargoBuildEvents(
         projectPath: projectPath,
         command: command,
         profile: profileOverride ?? state.profile,
         extraArgs: extraArgs,
-      );
+      )) {
+        switch (event) {
+          case BuildEvent_Phase(:final phase, :final detail, :final passedCount):
+            if (phase == BuildPhase.cancelled) cancelled = true;
+            crab.onBuildPhase(phase, detail: detail, passedCount: passedCount);
+          case BuildEvent_Finished(:final outcome):
+            crab.onBuildFinished(
+              outcome,
+              cancelled: cancelled,
+              command: command,
+            );
+          case BuildEvent_Output():
+          case BuildEvent_Diagnostic():
+          case BuildEvent_ToolMissing():
+            break;
+        }
+        yield event;
+      }
     } finally {
       state = state.copyWith(isBuilding: false);
       await ForegroundServiceBridge.end(session);

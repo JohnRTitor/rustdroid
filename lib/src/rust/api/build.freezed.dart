@@ -56,12 +56,13 @@ extension BuildEventPatterns on BuildEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( BuildEvent_Output value)?  output,TResult Function( BuildEvent_Diagnostic value)?  diagnostic,TResult Function( BuildEvent_ToolMissing value)?  toolMissing,TResult Function( BuildEvent_Finished value)?  finished,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( BuildEvent_Output value)?  output,TResult Function( BuildEvent_Diagnostic value)?  diagnostic,TResult Function( BuildEvent_Phase value)?  phase,TResult Function( BuildEvent_ToolMissing value)?  toolMissing,TResult Function( BuildEvent_Finished value)?  finished,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case BuildEvent_Output() when output != null:
 return output(_that);case BuildEvent_Diagnostic() when diagnostic != null:
-return diagnostic(_that);case BuildEvent_ToolMissing() when toolMissing != null:
+return diagnostic(_that);case BuildEvent_Phase() when phase != null:
+return phase(_that);case BuildEvent_ToolMissing() when toolMissing != null:
 return toolMissing(_that);case BuildEvent_Finished() when finished != null:
 return finished(_that);case _:
   return orElse();
@@ -81,12 +82,13 @@ return finished(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( BuildEvent_Output value)  output,required TResult Function( BuildEvent_Diagnostic value)  diagnostic,required TResult Function( BuildEvent_ToolMissing value)  toolMissing,required TResult Function( BuildEvent_Finished value)  finished,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( BuildEvent_Output value)  output,required TResult Function( BuildEvent_Diagnostic value)  diagnostic,required TResult Function( BuildEvent_Phase value)  phase,required TResult Function( BuildEvent_ToolMissing value)  toolMissing,required TResult Function( BuildEvent_Finished value)  finished,}){
 final _that = this;
 switch (_that) {
 case BuildEvent_Output():
 return output(_that);case BuildEvent_Diagnostic():
-return diagnostic(_that);case BuildEvent_ToolMissing():
+return diagnostic(_that);case BuildEvent_Phase():
+return phase(_that);case BuildEvent_ToolMissing():
 return toolMissing(_that);case BuildEvent_Finished():
 return finished(_that);}
 }
@@ -102,12 +104,13 @@ return finished(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( BuildEvent_Output value)?  output,TResult? Function( BuildEvent_Diagnostic value)?  diagnostic,TResult? Function( BuildEvent_ToolMissing value)?  toolMissing,TResult? Function( BuildEvent_Finished value)?  finished,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( BuildEvent_Output value)?  output,TResult? Function( BuildEvent_Diagnostic value)?  diagnostic,TResult? Function( BuildEvent_Phase value)?  phase,TResult? Function( BuildEvent_ToolMissing value)?  toolMissing,TResult? Function( BuildEvent_Finished value)?  finished,}){
 final _that = this;
 switch (_that) {
 case BuildEvent_Output() when output != null:
 return output(_that);case BuildEvent_Diagnostic() when diagnostic != null:
-return diagnostic(_that);case BuildEvent_ToolMissing() when toolMissing != null:
+return diagnostic(_that);case BuildEvent_Phase() when phase != null:
+return phase(_that);case BuildEvent_ToolMissing() when toolMissing != null:
 return toolMissing(_that);case BuildEvent_Finished() when finished != null:
 return finished(_that);case _:
   return null;
@@ -126,11 +129,12 @@ return finished(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String line)?  output,TResult Function( CompilerMessage message)?  diagnostic,TResult Function( String tool,  String message)?  toolMissing,TResult Function( BuildOutcome outcome)?  finished,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String line)?  output,TResult Function( CompilerMessage message)?  diagnostic,TResult Function( BuildPhase phase,  String? detail,  int? passedCount)?  phase,TResult Function( String tool,  String message)?  toolMissing,TResult Function( BuildOutcome outcome)?  finished,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case BuildEvent_Output() when output != null:
 return output(_that.line);case BuildEvent_Diagnostic() when diagnostic != null:
-return diagnostic(_that.message);case BuildEvent_ToolMissing() when toolMissing != null:
+return diagnostic(_that.message);case BuildEvent_Phase() when phase != null:
+return phase(_that.phase,_that.detail,_that.passedCount);case BuildEvent_ToolMissing() when toolMissing != null:
 return toolMissing(_that.tool,_that.message);case BuildEvent_Finished() when finished != null:
 return finished(_that.outcome);case _:
   return orElse();
@@ -150,11 +154,12 @@ return finished(_that.outcome);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String line)  output,required TResult Function( CompilerMessage message)  diagnostic,required TResult Function( String tool,  String message)  toolMissing,required TResult Function( BuildOutcome outcome)  finished,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String line)  output,required TResult Function( CompilerMessage message)  diagnostic,required TResult Function( BuildPhase phase,  String? detail,  int? passedCount)  phase,required TResult Function( String tool,  String message)  toolMissing,required TResult Function( BuildOutcome outcome)  finished,}) {final _that = this;
 switch (_that) {
 case BuildEvent_Output():
 return output(_that.line);case BuildEvent_Diagnostic():
-return diagnostic(_that.message);case BuildEvent_ToolMissing():
+return diagnostic(_that.message);case BuildEvent_Phase():
+return phase(_that.phase,_that.detail,_that.passedCount);case BuildEvent_ToolMissing():
 return toolMissing(_that.tool,_that.message);case BuildEvent_Finished():
 return finished(_that.outcome);}
 }
@@ -170,11 +175,12 @@ return finished(_that.outcome);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String line)?  output,TResult? Function( CompilerMessage message)?  diagnostic,TResult? Function( String tool,  String message)?  toolMissing,TResult? Function( BuildOutcome outcome)?  finished,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String line)?  output,TResult? Function( CompilerMessage message)?  diagnostic,TResult? Function( BuildPhase phase,  String? detail,  int? passedCount)?  phase,TResult? Function( String tool,  String message)?  toolMissing,TResult? Function( BuildOutcome outcome)?  finished,}) {final _that = this;
 switch (_that) {
 case BuildEvent_Output() when output != null:
 return output(_that.line);case BuildEvent_Diagnostic() when diagnostic != null:
-return diagnostic(_that.message);case BuildEvent_ToolMissing() when toolMissing != null:
+return diagnostic(_that.message);case BuildEvent_Phase() when phase != null:
+return phase(_that.phase,_that.detail,_that.passedCount);case BuildEvent_ToolMissing() when toolMissing != null:
 return toolMissing(_that.tool,_that.message);case BuildEvent_Finished() when finished != null:
 return finished(_that.outcome);case _:
   return null;
@@ -314,6 +320,78 @@ class _$BuildEvent_DiagnosticCopyWithImpl<$Res>
   return _then(BuildEvent_Diagnostic(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as CompilerMessage,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class BuildEvent_Phase extends BuildEvent {
+  const BuildEvent_Phase({required this.phase, this.detail, this.passedCount}): super._();
+  
+
+ final  BuildPhase phase;
+ final  String? detail;
+ final  int? passedCount;
+
+/// Create a copy of BuildEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BuildEvent_PhaseCopyWith<BuildEvent_Phase> get copyWith => _$BuildEvent_PhaseCopyWithImpl<BuildEvent_Phase>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BuildEvent_Phase&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.detail, detail) || other.detail == detail)&&(identical(other.passedCount, passedCount) || other.passedCount == passedCount));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,phase,detail,passedCount);
+}
+
+@override
+String toString() {
+    return 'BuildEvent.phase(phase: $phase, detail: $detail, passedCount: $passedCount)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BuildEvent_PhaseCopyWith<$Res> implements $BuildEventCopyWith<$Res> {
+  factory $BuildEvent_PhaseCopyWith(BuildEvent_Phase value, $Res Function(BuildEvent_Phase) _then) = _$BuildEvent_PhaseCopyWithImpl;
+@useResult
+$Res call({
+ BuildPhase phase, String? detail, int? passedCount
+});
+
+
+
+
+}
+/// @nodoc
+class _$BuildEvent_PhaseCopyWithImpl<$Res>
+    implements $BuildEvent_PhaseCopyWith<$Res> {
+  _$BuildEvent_PhaseCopyWithImpl(this._self, this._then);
+
+  final BuildEvent_Phase _self;
+  final $Res Function(BuildEvent_Phase) _then;
+
+/// Create a copy of BuildEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? phase = null,Object? detail = freezed,Object? passedCount = freezed,}) {
+  return _then(BuildEvent_Phase(
+phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
+as BuildPhase,detail: freezed == detail ? _self.detail : detail // ignore: cast_nullable_to_non_nullable
+as String?,passedCount: freezed == passedCount ? _self.passedCount : passedCount // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

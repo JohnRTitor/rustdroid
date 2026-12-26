@@ -41,8 +41,8 @@ exclude = ["exec_shim"]
 [workspace.package]
 version = "1.0.0"
 edition = "2024"
-# The code uses DropGuard (1.100); notify 9 needs 1.91.
-rust-version = "1.100"
+# DropGuard needs 1.100; `#[optimize(...)]` needs 1.101; notify 9 needs 1.91.
+rust-version = "1.101"
 
 [workspace.dependencies]
 # The workspace members themselves. A member that uses another inherits it

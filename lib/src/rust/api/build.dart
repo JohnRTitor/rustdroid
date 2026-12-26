@@ -85,6 +85,11 @@ sealed class BuildEvent with _$BuildEvent {
   const factory BuildEvent.output({required String line}) = BuildEvent_Output;
   const factory BuildEvent.diagnostic({required CompilerMessage message}) =
       BuildEvent_Diagnostic;
+  const factory BuildEvent.phase({
+    required BuildPhase phase,
+    String? detail,
+    int? passedCount,
+  }) = BuildEvent_Phase;
   const factory BuildEvent.toolMissing({
     required String tool,
     required String message,
@@ -116,6 +121,19 @@ class BuildOutcome {
           success == other.success &&
           exitCode == other.exitCode &&
           durationMs == other.durationMs;
+}
+
+enum BuildPhase {
+  checking,
+  resolvingDependencies,
+  downloading,
+  compiling,
+  linking,
+  running,
+  testsPassed,
+  succeeded,
+  failed,
+  cancelled,
 }
 
 enum BuildProfile { debug, release }

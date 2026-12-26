@@ -7,7 +7,33 @@ void main() {
     test('detects dark vs light editor themes accurately', () {
       expect(EditorThemes.isDarkTheme('github_dark'), isTrue);
       expect(EditorThemes.isDarkTheme('dracula'), isTrue);
+      expect(EditorThemes.isDarkTheme('midnight_ocean'), isTrue);
+      expect(EditorThemes.isDarkTheme('amethyst'), isTrue);
+      expect(EditorThemes.isDarkTheme('forest'), isTrue);
+      expect(EditorThemes.isDarkTheme('retro_phosphor'), isTrue);
       expect(EditorThemes.isDarkTheme('github_light'), isFalse);
+      expect(EditorThemes.isDarkTheme('paper_and_ink'), isFalse);
+    });
+
+    test('maps tokyo_night, neon_rust, and curated themes distinctly', () {
+      final githubDark = EditorThemes.getTheme('github_dark');
+      for (final id in const [
+        'tokyo_night',
+        'neon_rust',
+        'midnight_ocean',
+        'paper_and_ink',
+        'amethyst',
+        'forest',
+        'retro_phosphor',
+      ]) {
+        final theme = EditorThemes.getTheme(id);
+        expect(theme, isNotEmpty, reason: '$id should map to a valid theme');
+        expect(
+          identical(theme, githubDark),
+          isFalse,
+          reason: '$id must not fall back to github_dark',
+        );
+      }
     });
 
     test('returns translucent accent fill instead of opaque white', () {

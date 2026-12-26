@@ -19,6 +19,7 @@ pub struct MarkdownHeading {
 
 /// Extracts the headings of `markdown` in document order.
 #[must_use]
+#[optimize(speed)]
 pub fn extract_toc(markdown: &str) -> Vec<MarkdownHeading> {
     let mut headings = Vec::new();
     // The heading that is currently being parsed: level, title, byte offset.
@@ -90,6 +91,7 @@ impl<'a> LineCounter<'a> {
     ///
     /// The line endings are the ones of CommonMark: `\n`, `\r\n` and a lone
     /// `\r` all start a new line.
+    #[optimize(speed)]
     fn line_of(&mut self, target: usize) -> u32 {
         let target = target.min(self.source.len());
         while self.offset < target {

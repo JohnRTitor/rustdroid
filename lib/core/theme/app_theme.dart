@@ -285,6 +285,80 @@ class AppThemes {
     border: Color(0xFF35354A),
   );
 
+  static const midnightOcean = ThemePalette(
+    id: 'midnight_ocean',
+    name: 'Midnight Ocean',
+    isDark: true,
+    background: Color(0xFF0B1320),
+    surface: Color(0xFF111C2D),
+    card: Color(0xFF19273D),
+    primary: Color(0xFF56C2D6),
+    accent: Color(0xFF3A86FF),
+    text: Color(0xFFE3EFF7),
+    textDark: Color(0xFF7E99B2),
+    border: Color(0xFF263852),
+  );
+
+  static const paperAndInk = ThemePalette(
+    id: 'paper_and_ink',
+    name: 'Paper & Ink',
+    isDark: false,
+    background: Color(0xFFFBF7EE),
+    surface: Color(0xFFF4EEE1),
+    card: Color(0xFFEAE1CE),
+    primary: Color(0xFFB45309),
+    accent: Color(0xFF4D7C5F),
+    text: Color(0xFF2B2620),
+    textDark: Color(0xFF6B6257),
+    border: Color(0xFFD6CBB7),
+  );
+
+  static const amethyst = ThemePalette(
+    id: 'amethyst',
+    name: 'Amethyst',
+    isDark: true,
+    background: Color(0xFF1A1625),
+    surface: Color(0xFF231D31),
+    card: Color(0xFF2E2640),
+    primary: Color(0xFFC099FF),
+    accent: Color(0xFFF0A6CA),
+    text: Color(0xFFEEE8F6),
+    textDark: Color(0xFF9183AB),
+    border: Color(0xFF3D3354),
+  );
+
+  static const forest = ThemePalette(
+    id: 'forest',
+    name: 'Forest',
+    isDark: true,
+    background: Color(0xFF111A16),
+    surface: Color(0xFF18241E),
+    card: Color(0xFF213029),
+    primary: Color(0xFF7BC9A6),
+    accent: Color(0xFF9AD1B8),
+    text: Color(0xFFE4F0EA),
+    textDark: Color(0xFF7B9689),
+    border: Color(0xFF2C3F36),
+  );
+
+  /// Hidden old-school green phosphor theme unlocked via `:retro`.
+  static const retroPhosphor = ThemePalette(
+    id: 'retro_phosphor',
+    name: 'Retro Phosphor',
+    isDark: true,
+    background: Color(0xFF050A05),
+    surface: Color(0xFF0A140A),
+    card: Color(0xFF102010),
+    primary: Color(0xFF33FF66),
+    accent: Color(0xFF00CC44),
+    text: Color(0xFF99FFAA),
+    textDark: Color(0xFF3E8E4F),
+    border: Color(0xFF1D4D26),
+    error: Color(0xFFFFB000),
+    warning: Color(0xFFCCFF33),
+    success: Color(0xFF33FF66),
+  );
+
   static const List<ThemePalette> predefinedThemes = [
     githubDark,
     neonRust,
@@ -295,13 +369,38 @@ class AppThemes {
     nord,
     monokai,
     sublime,
+    midnightOcean,
+    amethyst,
+    forest,
     githubLight,
+    paperAndInk,
   ];
+
+  /// Returns a copy of [base] with a custom [primary] accent color.
+  static ThemePalette withAccent(ThemePalette base, Color primary) {
+    return ThemePalette(
+      id: base.id,
+      name: base.name,
+      isDark: base.isDark,
+      background: base.background,
+      surface: base.surface,
+      card: base.card,
+      primary: primary,
+      accent: Color.lerp(primary, base.accent, 0.35) ?? primary,
+      text: base.text,
+      textDark: base.textDark,
+      border: base.border,
+      error: base.error,
+      warning: base.warning,
+      success: base.success,
+    );
+  }
 
   static ThemePalette getTheme(
     String id, {
     Iterable<ThemePalette> customThemes = const <ThemePalette>[],
   }) {
+    if (id == retroPhosphor.id) return retroPhosphor;
     for (final t in predefinedThemes) {
       if (t.id == id) return t;
     }

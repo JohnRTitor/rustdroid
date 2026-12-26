@@ -4,17 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rustdroid/app/app.dart';
 import 'package:rustdroid/app/providers.dart';
 import 'package:rustdroid/app/routes.dart';
+import 'package:rustdroid/core/services/seasonal_effects.dart';
 import 'package:rustdroid/core/services/settings_backend.dart';
 import 'package:rustdroid/core/services/settings_store.dart';
 import 'package:rustdroid/core/theme/app_theme.dart';
 import 'package:rustdroid/features/editor/pages/editor_page.dart';
 import 'package:rustdroid/features/home/pages/home_page.dart';
 
+/// Disables repeating ambient seasonal tickers so `pumpAndSettle` completes.
+class _SeasonalOffNotifier extends SeasonalOverrideNotifier {
+  @override
+  SeasonalOverride? build() => SeasonalOverride.off;
+}
+
 /// Pumps the app with [store] as its persisted settings.
 Future<void> pumpApp(WidgetTester tester, SettingsStore store) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [settingsStoreProvider.overrideWithValue(store)],
+      overrides: [
+        settingsStoreProvider.overrideWithValue(store),
+        seasonalOverrideProvider.overrideWith(_SeasonalOffNotifier.new),
+      ],
       child: const RustdroidApp(),
     ),
   );

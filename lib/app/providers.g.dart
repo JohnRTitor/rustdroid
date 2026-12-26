@@ -227,6 +227,132 @@ abstract class _$ThemeId extends $Notifier<String> {
   }
 }
 
+/// Optional user-selected accent color override (ARGB int) applied on top of
+/// the active [ThemePalette] without creating a separate custom theme.
+
+@ProviderFor(AccentColorOverride)
+final accentColorOverrideProvider = AccentColorOverrideProvider._();
+
+/// Optional user-selected accent color override (ARGB int) applied on top of
+/// the active [ThemePalette] without creating a separate custom theme.
+final class AccentColorOverrideProvider
+    extends $NotifierProvider<AccentColorOverride, int?> {
+  /// Optional user-selected accent color override (ARGB int) applied on top of
+  /// the active [ThemePalette] without creating a separate custom theme.
+  AccentColorOverrideProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'accentColorOverrideProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$accentColorOverrideHash();
+
+  @$internal
+  @override
+  AccentColorOverride create() => AccentColorOverride();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$accentColorOverrideHash() =>
+    r'438c244e6527c70544ad2afedec1a60769f4a9b1';
+
+/// Optional user-selected accent color override (ARGB int) applied on top of
+/// the active [ThemePalette] without creating a separate custom theme.
+
+abstract class _$AccentColorOverride extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Remembers the theme active before `:retro` phosphor mode was toggled on so
+/// disabling it restores the user's previous theme cleanly.
+
+@ProviderFor(RetroPreviousThemeId)
+final retroPreviousThemeIdProvider = RetroPreviousThemeIdProvider._();
+
+/// Remembers the theme active before `:retro` phosphor mode was toggled on so
+/// disabling it restores the user's previous theme cleanly.
+final class RetroPreviousThemeIdProvider
+    extends $NotifierProvider<RetroPreviousThemeId, String?> {
+  /// Remembers the theme active before `:retro` phosphor mode was toggled on so
+  /// disabling it restores the user's previous theme cleanly.
+  RetroPreviousThemeIdProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'retroPreviousThemeIdProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$retroPreviousThemeIdHash();
+
+  @$internal
+  @override
+  RetroPreviousThemeId create() => RetroPreviousThemeId();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+}
+
+String _$retroPreviousThemeIdHash() =>
+    r'9f88073641026e328af7eefa31993d2cd4a67439';
+
+/// Remembers the theme active before `:retro` phosphor mode was toggled on so
+/// disabling it restores the user's previous theme cleanly.
+
+abstract class _$RetroPreviousThemeId extends $Notifier<String?> {
+  String? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String?, String?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String?, String?>,
+              String?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// The palette of the selected theme.
 
 @ProviderFor(theme)
@@ -271,7 +397,7 @@ final class ThemeProvider
   }
 }
 
-String _$themeHash() => r'04cc8c50cda3e8b1093e6bc93dfe8a52fc407732';
+String _$themeHash() => r'09dcfcfed03ca573180165c54552c1467e2b6aeb';
 
 /// Whether the compact welcome banner is shown on the Home dashboard.
 

@@ -8,12 +8,16 @@ class AppEmptyState extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.action,
+    this.illustration,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
   final Widget? action;
+
+  /// Optional custom illustration (e.g. a crab mascot) replacing the icon circle.
+  final Widget? illustration;
 
   @override
   Widget build(BuildContext context) {
@@ -24,16 +28,21 @@ class AppEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHigh,
-                shape: BoxShape.circle,
-                border: Border.all(color: colorScheme.outlineVariant),
-              ),
-              child: Icon(icon, size: 22, color: colorScheme.onSurfaceVariant),
-            ),
+            illustration ??
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colorScheme.outlineVariant),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
             const SizedBox(height: 12),
             Text(
               title,

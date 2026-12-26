@@ -3,7 +3,10 @@ use {
 };
 
 pub use rustdroid_build::{
-    models::{BuildCommand, BuildOutcome, BuildProfile, BuildResult, CompilerLevel, CompilerMessage},
+    models::{
+        BuildCommand, BuildOutcome, BuildPhase, BuildProfile, BuildResult, CompilerLevel,
+        CompilerMessage,
+    },
     stream::BuildEvent,
     targets::{CargoProject, CargoTarget, CargoTargetKind},
 };
@@ -61,12 +64,40 @@ pub struct _BuildResult {
     pub raw_output: String,
 }
 
+#[flutter_rust_bridge::frb(mirror(BuildPhase))]
+pub enum _BuildPhase {
+    Checking,
+    ResolvingDependencies,
+    Downloading,
+    Compiling,
+    Linking,
+    Running,
+    TestsPassed,
+    Succeeded,
+    Failed,
+    Cancelled,
+}
+
 #[flutter_rust_bridge::frb(mirror(BuildEvent))]
 pub enum _BuildEvent {
-    Output { line: String },
-    Diagnostic { message: CompilerMessage },
-    ToolMissing { tool: String, message: String },
-    Finished { outcome: BuildOutcome },
+    Output {
+        line: String,
+    },
+    Diagnostic {
+        message: CompilerMessage,
+    },
+    Phase {
+        phase: BuildPhase,
+        detail: Option<String>,
+        passed_count: Option<u32>,
+    },
+    ToolMissing {
+        tool: String,
+        message: String,
+    },
+    Finished {
+        outcome: BuildOutcome,
+    },
 }
 
 #[flutter_rust_bridge::frb(mirror(CargoTargetKind))]

@@ -148,5 +148,39 @@ void main() {
 
       expect(executed, isFalse, reason: 'a disabled command must not run');
     });
+
+    testWidgets('renders and filters commands by description', (tester) async {
+      final testActions = [
+        CommandPaletteAction(
+          id: 'easter_crab',
+          title: ':crab  Crab Dance',
+          description: 'Celebrate in the corner',
+          category: 'Fun',
+          icon: Icons.celebration_rounded,
+          onExecute: () {},
+        ),
+        CommandPaletteAction(
+          id: 'format',
+          title: 'Format Document',
+          description: 'Run rustfmt on active file',
+          category: 'Editor',
+          icon: Icons.format_align_left_rounded,
+          onExecute: () {},
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: CommandPaletteDialog(actions: testActions)),
+        ),
+      );
+
+      expect(find.text('Celebrate in the corner'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'rustfmt');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Format Document'), findsOneWidget);
+      expect(find.text(':crab  Crab Dance'), findsNothing);
+    });
   });
 }

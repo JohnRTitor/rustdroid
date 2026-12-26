@@ -1320,6 +1320,7 @@ fn symlink_stays_inside_root(root: &Path, relative: &Path) -> bool {
 /// The staging directory lives inside the target directory, therefore an
 /// entry that carries such a component would be written into the staging
 /// directory itself and would break the merge of the staged files.
+#[optimize(speed)]
 fn staging_dir_component(relative: &Path) -> Option<&str> {
     relative.components().find_map(|component| match component {
         Component::Normal(name) => name
@@ -1451,6 +1452,7 @@ fn copy_entry_limited<R: Read, W: Write>(
 /// `.` components carry no meaning in an archive path, so they are dropped:
 /// the root entry of a tar archive (`./`) becomes the empty path, which names
 /// the staging directory itself.
+#[optimize(speed)]
 fn relative_entry_path(entry_name: &str) -> Result<PathBuf> {
     if entry_name.trim().is_empty() {
         return Err(anyhow!(
@@ -2124,7 +2126,11 @@ mod tests {
 
     #[test]
     fn test_parse_version_output_handles_cargo_multiline_and_crlf() {
-        let out = fake_output(0, "\r\ncargo 1.100.1 (abcdef 2026-12-01)\r\nextra line\r\n", "");
+        let out = fake_output(
+            0,
+            "\r\ncargo 1.100.1 (abcdef 2026-12-01)\r\nextra line\r\n",
+            "",
+        );
         assert_eq!(
             super::parse_version_output(None, &out),
             Some("cargo 1.100.1 (abcdef 2026-12-01)".to_string())

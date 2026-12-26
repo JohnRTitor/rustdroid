@@ -23,6 +23,7 @@ pub struct FuzzyMatch {
 /// An empty query keeps the order of the candidates. Ties keep the
 /// lexicographic order of the paths, so the result is deterministic.
 #[must_use]
+#[optimize(speed)]
 pub fn fuzzy_rank_files(candidates: Vec<String>, query: &str, limit: usize) -> Vec<FuzzyMatch> {
     let query = query.trim();
     if query.is_empty() {

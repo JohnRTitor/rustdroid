@@ -132,6 +132,7 @@ pub(crate) fn delta_change_kind(delta: Delta) -> GitChangeKind {
 
 /// Builds the structured diff of `old_text` and `new_text`.
 #[must_use]
+#[optimize(speed)]
 pub fn diff_texts(old_text: &str, new_text: &str, path: &str, context: usize) -> GitDiffFile {
     let diff = TextDiff::configure()
         .algorithm(similar::Algorithm::Patience)
@@ -236,6 +237,94 @@ pub fn diff_texts(old_text: &str, new_text: &str, path: &str, context: usize) ->
     }
 }
 
+/// Builds the diff of a single worktree or index delta.
+fn build_worktree_diff_file(
+    repo: &Repository,
+    workdir: &Path,
+    head_tree: Option<&git2::Tree<'_>>,
+    index: &git2::Index,
+    delta: &git2::DiffDelta<'_>,
+    staged: bool,
+    context: usize,
+) -> Result<Option<GitDiffFile>> {
+    let path = delta
+        .new_file()
+        .path()
+        .or_else(|| delta.old_file().path())
+        .map_or_default(|path| path.to_string_lossy().into_owned());
+    if path.is_empty() {
+        return Ok(None);
+    }
+    let old_path = match delta.status() {
+        Delta::Renamed | Delta::Copied => delta
+            .old_file()
+            .path()
+            .map(|p| p.to_string_lossy().into_owned())
+            .filter(|p| p != &path),
+        _ => None,
+    };
+    let status = delta_change_kind(delta.status());
+
+    let old_side = if staged {
+        let lookup_path = old_path.as_deref().unwrap_or(&path);
+        blob_side(
+            repo,
+            head_tree.and_then(|tree| {
+                tree.get_path(Path::new(lookup_path))
+                    .ok()
+                    .filter(|entry| entry.kind() == Some(git2::ObjectType::Blob))
+                    .map(|entry| entry.id())
+            }),
+        )?
+    } else {
+        blob_side(
+            repo,
+            index.get_path(Path::new(&path), 0).map(|entry| entry.id),
+        )?
+    };
+    let new_side = if staged {
+        blob_side(
+            repo,
+            index.get_path(Path::new(&path), 0).map(|entry| entry.id),
+        )?
+    } else {
+        workdir_side(workdir, &path)?
+    };
+
+    let old_bytes = old_side.bytes();
+    let new_bytes = new_side.bytes();
+    let binary = old_side.is_too_large()
+        || new_side.is_too_large()
+        || is_binary(old_bytes)
+        || is_binary(new_bytes);
+
+    let mut file = if binary {
+        GitDiffFile {
+            path,
+            old_path: None,
+            status,
+            added: 0,
+            removed: 0,
+            is_binary: true,
+            hunks: Vec::new(),
+        }
+    } else {
+        diff_texts(
+            &String::from_utf8_lossy(old_bytes),
+            &String::from_utf8_lossy(new_bytes),
+            &path,
+            context,
+        )
+    };
+    file.old_path = old_path;
+    file.status = status;
+
+    if !file.is_binary && file.hunks.is_empty() && status != GitChangeKind::Conflicted {
+        return Ok(None);
+    }
+    Ok(Some(file))
+}
+
 /// Builds the structured diff of the working tree (or of the index when `staged` is true).
 ///
 /// Optionally restricts the diff to a single `file_path` (fast path without scanning the repo).
@@ -282,82 +371,18 @@ pub fn diff_worktree(
     let mut total_removed = 0u32;
 
     for delta in diff.deltas() {
-        let path = delta
-            .new_file()
-            .path()
-            .or_else(|| delta.old_file().path())
-            .map_or_default(|path| path.to_string_lossy().into_owned());
-        if path.is_empty() {
+        let Some(file) = build_worktree_diff_file(
+            &repo,
+            &workdir,
+            head_tree.as_ref(),
+            &index,
+            &delta,
+            staged,
+            context,
+        )?
+        else {
             continue;
-        }
-        let old_path = match delta.status() {
-            Delta::Renamed | Delta::Copied => delta
-                .old_file()
-                .path()
-                .map(|p| p.to_string_lossy().into_owned())
-                .filter(|p| p != &path),
-            _ => None,
         };
-        let status = delta_change_kind(delta.status());
-
-        let old_side = if staged {
-            let lookup_path = old_path.as_deref().unwrap_or(&path);
-            blob_side(
-                &repo,
-                head_tree.as_ref().and_then(|tree| {
-                    tree.get_path(Path::new(lookup_path))
-                        .ok()
-                        .filter(|entry| entry.kind() == Some(git2::ObjectType::Blob))
-                        .map(|entry| entry.id())
-                }),
-            )?
-        } else {
-            blob_side(
-                &repo,
-                index.get_path(Path::new(&path), 0).map(|entry| entry.id),
-            )?
-        };
-        let new_side = if staged {
-            blob_side(
-                &repo,
-                index.get_path(Path::new(&path), 0).map(|entry| entry.id),
-            )?
-        } else {
-            workdir_side(&workdir, &path)?
-        };
-
-        let old_bytes = old_side.bytes();
-        let new_bytes = new_side.bytes();
-        let is_binary = old_side.is_too_large()
-            || new_side.is_too_large()
-            || is_binary(old_bytes)
-            || is_binary(new_bytes);
-
-        let mut file = if is_binary {
-            GitDiffFile {
-                path,
-                old_path: None,
-                status,
-                added: 0,
-                removed: 0,
-                is_binary: true,
-                hunks: Vec::new(),
-            }
-        } else {
-            diff_texts(
-                &String::from_utf8_lossy(old_bytes),
-                &String::from_utf8_lossy(new_bytes),
-                &path,
-                context,
-            )
-        };
-        file.old_path = old_path;
-        file.status = status;
-
-        if !file.is_binary && file.hunks.is_empty() && status != GitChangeKind::Conflicted {
-            continue;
-        }
-
         total_added += file.added;
         total_removed += file.removed;
         files.push(file);
@@ -448,28 +473,28 @@ pub(crate) fn build_structured_diff(
 
         let old_side = blob_side(repo, {
             let id = delta.old_file().id();
-            if !id.is_zero() {
-                Some(id)
-            } else {
+            if id.is_zero() {
                 old_tree.and_then(|t| {
                     t.get_path(Path::new(old_path.as_deref().unwrap_or(&path)))
                         .ok()
                         .filter(|e| e.kind() == Some(git2::ObjectType::Blob))
                         .map(|e| e.id())
                 })
+            } else {
+                Some(id)
             }
         })?;
         let new_side = blob_side(repo, {
             let id = delta.new_file().id();
-            if !id.is_zero() {
-                Some(id)
-            } else {
+            if id.is_zero() {
                 new_tree.and_then(|t| {
                     t.get_path(Path::new(&path))
                         .ok()
                         .filter(|e| e.kind() == Some(git2::ObjectType::Blob))
                         .map(|e| e.id())
                 })
+            } else {
+                Some(id)
             }
         })?;
 
@@ -685,7 +710,11 @@ mod tests {
     #[test]
     fn test_diff_worktree_reports_modified_untracked_and_staged() {
         let (dir, repo) = repo_with_commit();
-        fs::write(dir.path().join("main.rs"), "fn main() {\n    // staged\n}\n").unwrap();
+        fs::write(
+            dir.path().join("main.rs"),
+            "fn main() {\n    // staged\n}\n",
+        )
+        .unwrap();
         let mut index = repo.index().unwrap();
         index.add_path(Path::new("main.rs")).unwrap();
         index.write().unwrap();
@@ -709,7 +738,19 @@ mod tests {
         fs::write(dir.path().join("huge.txt"), content).unwrap();
 
         let diff = diff_worktree(dir.path(), false, None, 3, false).unwrap();
-        assert!(diff.files.iter().find(|f| f.path == "image.bin").unwrap().is_binary);
-        assert!(diff.files.iter().find(|f| f.path == "huge.txt").unwrap().is_binary);
+        assert!(
+            diff.files
+                .iter()
+                .find(|f| f.path == "image.bin")
+                .unwrap()
+                .is_binary
+        );
+        assert!(
+            diff.files
+                .iter()
+                .find(|f| f.path == "huge.txt")
+                .unwrap()
+                .is_binary
+        );
     }
 }

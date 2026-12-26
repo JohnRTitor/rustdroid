@@ -17,8 +17,9 @@ use {
 };
 
 use super::{
-    models::{BuildCommand, BuildOutcome, BuildProfile, CompilerMessage},
+    models::{BuildCommand, BuildOutcome, BuildPhase, BuildProfile, CompilerMessage},
     parser::parse_cargo_json_line,
+    phase::parse_cargo_phase_line,
     runner::{cargo_command, detect_cargo_binary, ensure_android_cargo_config_async},
 };
 
@@ -34,6 +35,15 @@ pub enum BuildEvent {
     Diagnostic {
         /// The compiler diagnostic.
         message: CompilerMessage,
+    },
+    /// A real phase transition parsed from Cargo's output.
+    Phase {
+        /// The active build phase.
+        phase: BuildPhase,
+        /// Optional crate, target, or short summary detail.
+        detail: Option<String>,
+        /// Optional parsed test pass count for [`BuildPhase::TestsPassed`].
+        passed_count: Option<u32>,
     },
     /// A tool the build needs could not be started.
     ///
@@ -61,6 +71,15 @@ impl BuildEvent {
     /// A compiler diagnostic.
     fn diagnostic(message: CompilerMessage) -> Self {
         Self::Diagnostic { message }
+    }
+
+    /// A parsed Cargo phase transition.
+    fn phase(phase: BuildPhase, detail: Option<String>, passed_count: Option<u32>) -> Self {
+        Self::Phase {
+            phase,
+            detail,
+            passed_count,
+        }
     }
 
     /// A tool that could not be started.
@@ -128,11 +147,23 @@ pub async fn stream_cargo_build(
     let mut stderr_task = tokio::spawn(pump_lines(stderr, output_tx.clone(), stop.clone()));
     drop(output_tx);
 
+    let mut last_phase: Option<(BuildPhase, Option<String>, Option<u32>)> = None;
     let consuming = async {
         while let Some(line) = output_rx.recv().await {
             if let Some(message) = parse_cargo_json_line(&line) {
                 on_event(BuildEvent::diagnostic(message));
             } else if !line.starts_with('{') {
+                if let Some(parsed) = parse_cargo_phase_line(&line) {
+                    let key = (parsed.phase, parsed.detail.clone(), parsed.passed_count);
+                    if last_phase.as_ref() != Some(&key) {
+                        last_phase = Some(key);
+                        on_event(BuildEvent::phase(
+                            parsed.phase,
+                            parsed.detail,
+                            parsed.passed_count,
+                        ));
+                    }
+                }
                 on_event(BuildEvent::output(line));
             }
         }
@@ -165,8 +196,18 @@ pub async fn stream_cargo_build(
     }
 
     let status = child.wait().await.context("Failed to wait for cargo")?;
+    let cancelled = stop.is_cancelled();
+    let success = status.success() && !cancelled;
+    let terminal_phase = if cancelled {
+        BuildPhase::Cancelled
+    } else if success {
+        BuildPhase::Succeeded
+    } else {
+        BuildPhase::Failed
+    };
+    on_event(BuildEvent::phase(terminal_phase, None, None));
     on_event(BuildEvent::finished(
-        status.success() && !stop.is_cancelled(),
+        success,
         status.code().unwrap_or(-1),
         u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
     ));
@@ -240,7 +281,10 @@ mod tests {
     }
 
     fn runtime() -> tokio::runtime::Runtime {
-        tokio::runtime::Runtime::new().expect("a runtime")
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("a runtime")
     }
 
     #[test]
@@ -301,6 +345,14 @@ mod tests {
                 .iter()
                 .any(|event| matches!(event, BuildEvent::Output { .. }))
         );
+        // The terminal build phase is emitted from Cargo's real status.
+        assert!(events.iter().any(|event| matches!(
+            event,
+            BuildEvent::Phase {
+                phase: BuildPhase::Succeeded,
+                ..
+            }
+        )));
     }
 
     #[test]
@@ -359,6 +411,13 @@ mod tests {
             ))
             .expect("the build");
 
+        assert!(events.iter().any(|event| matches!(
+            event,
+            BuildEvent::Phase {
+                phase: BuildPhase::Cancelled,
+                ..
+            }
+        )));
         // The build was stopped: it is never reported as a success.
         let Some(BuildEvent::Finished { outcome }) = events.last() else {
             panic!("the final event is the finished event");

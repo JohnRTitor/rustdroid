@@ -2,10 +2,14 @@ import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
+import '../../../core/mascot/crab_companion_controller.dart';
+import '../../../core/mascot/crab_painter.dart';
+import '../../../core/mascot/crab_state.dart';
 import '../../../core/services/seasonal_effects.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/app_theme.dart';
@@ -43,6 +47,7 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   int _secretTapCount = 0;
+  int _logoTapCount = 0;
   int _burstTrigger = 0;
 
   @override
@@ -96,6 +101,23 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
   }
 
+  void _handleLogoTap() {
+    _logoTapCount++;
+    if (_logoTapCount >= 7) {
+      _logoTapCount = 0;
+      HapticFeedback.mediumImpact();
+      ref.read(crabCompanionControllerProvider.notifier).triggerSpaceCrab();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Houston, we have a crab in orbit!'),
+            duration: Duration(seconds: 3),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -124,6 +146,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final bool? rustAnalyzerReady = toolchainView.rustAnalyzerReady;
 
     final activeCount = projectsState.unarchivedCount;
+    final crab = ref.watch(crabCompanionControllerProvider);
     final recentProjects = projectsState.projects
         .where((p) => p.metadata.archivedAt == null)
         .take(5)
@@ -131,31 +154,35 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(7),
+        title: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _handleLogoTap,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: SvgPicture.asset(
+                  'assets/branding/rustdroid_logo.svg',
+                  fit: BoxFit.contain,
+                ),
               ),
-              child: Icon(
-                Icons.code_rounded,
-                color: colorScheme.primary,
-                size: 17,
+              const SizedBox(width: 10),
+              const Flexible(
+                child: Text(
+                  'RustDroid',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            const Flexible(
-              child: Text(
-                'RustDroid',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
           IconButton(
@@ -170,32 +197,35 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.read(projectsControllerProvider.notifier).loadProjects();
-          await ref
-              .read(toolchainControllerProvider.notifier)
-              .loadToolchainInfo(force: true);
-        },
-        child: ListView(
-          // Keep pull-to-refresh reachable when the content is shorter than
-          // the viewport (empty or few projects).
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (showBanner) ...[
-              _GreetingCard(
-                projectCount: activeCount,
-                toolchainReady: rustcReady,
-                rustcVersion: toolchainView.rustcVersion,
-                rustAnalyzerReady: rustAnalyzerReady,
-                seasonal: seasonal,
-                burstTrigger: _burstTrigger,
-                onPromptTap: () => _handleSecretGreetingTap(seasonal),
-                onProjectsTap: () => context.go(const ProjectsRoute().location),
-                onBrowseTemplates: _openTemplateHub,
-                onToolchainTap: () => const ToolchainRoute().push(context),
-              ),
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: () async {
+              await ref.read(projectsControllerProvider.notifier).loadProjects();
+              await ref
+                  .read(toolchainControllerProvider.notifier)
+                  .loadToolchainInfo(force: true);
+            },
+            child: ListView(
+              // Keep pull-to-refresh reachable when the content is shorter than
+              // the viewport (empty or few projects).
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (showBanner) ...[
+                  _GreetingCard(
+                    projectCount: activeCount,
+                    toolchainReady: rustcReady,
+                    rustcVersion: toolchainView.rustcVersion,
+                    rustAnalyzerReady: rustAnalyzerReady,
+                    seasonal: seasonal,
+                    crab: crab,
+                    burstTrigger: _burstTrigger,
+                    onPromptTap: () => _handleSecretGreetingTap(seasonal),
+                    onProjectsTap: () => context.go(const ProjectsRoute().location),
+                    onBrowseTemplates: _openTemplateHub,
+                    onToolchainTap: () => const ToolchainRoute().push(context),
+                  ),
               const SizedBox(height: 12),
             ] else ...[
               // Minimal live status strip when banner is disabled
@@ -343,6 +373,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
                 child: AppEmptyState(
                   icon: Icons.folder_open_rounded,
+                  illustration: CrabMascot(
+                    state: CrabState.idle,
+                    outfit: crab.outfit,
+                    size: 56,
+                    animate: false,
+                  ),
                   title: 'No projects yet',
                   subtitle: 'Create a new Cargo project or browse templates.',
                   action: FilledButton.icon(
@@ -363,6 +399,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
         ),
       ),
+          if (crab.spaceCrabFlightId > 0)
+            _SpaceCrabBanner(key: ValueKey(crab.spaceCrabFlightId)),
+        ],
+      ),
     );
   }
 }
@@ -376,6 +416,7 @@ class _GreetingCard extends StatelessWidget {
     required this.rustcVersion,
     required this.rustAnalyzerReady,
     required this.seasonal,
+    required this.crab,
     required this.burstTrigger,
     required this.onPromptTap,
     required this.onProjectsTap,
@@ -390,6 +431,7 @@ class _GreetingCard extends StatelessWidget {
   /// Whether rust-analyzer is available, `null` while it is not probed yet.
   final bool? rustAnalyzerReady;
   final SeasonalConfig seasonal;
+  final CrabSnapshot crab;
   final int burstTrigger;
   final VoidCallback onPromptTap;
   final VoidCallback onProjectsTap;
@@ -445,12 +487,16 @@ class _GreetingCard extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                '~/crates \$',
-                                style: monoStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: semantics.success,
+                              Flexible(
+                                child: Text(
+                                  '~/crates \$',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: monoStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: semantics.success,
+                                  ),
                                 ),
                               ),
                               if (seasonal.promptGlyph.isNotEmpty) ...[
@@ -501,54 +547,109 @@ class _GreetingCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Material(
-                    color: colorScheme.surface.withValues(alpha: 0.65),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.7,
-                        ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      CrabMascot(
+                        state: crab.state,
+                        outfit: crab.outfit,
+                        size: 46,
+                        animate:
+                            crab.state.isBuilding ||
+                            crab.state == CrabState.dancing ||
+                            crab.state == CrabState.succeeded ||
+                            crab.state == CrabState.testsPassed,
                       ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: onProjectsTap,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 74),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '$projectCount',
-                                style: monoStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                unitLabel,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                      const SizedBox(height: 6),
+                      Material(
+                        color: colorScheme.surface.withValues(alpha: 0.65),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: colorScheme.outlineVariant.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
                         ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: onProjectsTap,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 74),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '$projectCount',
+                                    style: monoStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    unitLabel,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
+              if (crab.lastBuildPassed != null ||
+                  crab.lastTestsPassed != null ||
+                  crab.celebrationMilestone != null) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  children: [
+                    if (crab.lastBuildPassed != null)
+                      Text(
+                        crab.lastBuildPassed!
+                            ? 'Last build: ok ✓'
+                            : 'Last build: failed',
+                        style: monoStyle(
+                          fontSize: 10.5,
+                          color: crab.lastBuildPassed!
+                              ? semantics.success
+                              : semantics.error,
+                        ),
+                      ),
+                    if (crab.lastTestsPassed != null)
+                      Text(
+                        'Tests: ${crab.lastTestsPassed} passed',
+                        style: monoStyle(
+                          fontSize: 10.5,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    Text(
+                      'Mood: ${crab.state.moodLabel}',
+                      style: monoStyle(
+                        fontSize: 10.5,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
               Divider(
                 height: 1,
@@ -596,6 +697,76 @@ class _GreetingCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SpaceCrabBanner extends StatefulWidget {
+  const _SpaceCrabBanner({super.key});
+
+  @override
+  State<_SpaceCrabBanner> createState() => _SpaceCrabBannerState();
+}
+
+class _SpaceCrabBannerState extends State<_SpaceCrabBanner>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+  bool _done = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_done) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _done = true;
+      return;
+    }
+    _controller ??= AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() => _done = true);
+        }
+      });
+    if (!_controller!.isAnimating) _controller!.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (_done || controller == null) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) {
+              final t = controller.value;
+              final x = -48.0 + (constraints.maxWidth + 96.0) * t;
+              return Stack(
+                children: [
+                  Positioned(
+                    top: 10 + (t < 0.5 ? t * 14 : (1.0 - t) * 14),
+                    left: x,
+                    child: const CrabMascot(
+                      state: CrabState.floatingSpace,
+                      outfit: CrabOutfit.astronaut,
+                      size: 40,
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
       ),
     );
   }

@@ -15,6 +15,13 @@ class EditorThemes {
     'nord': 'nord',
     'monokai': 'monokai',
     'sublime': 'monokai-sublime',
+    'tokyo_night': 'tokyo-night-dark',
+    'neon_rust': 'base16-horizon-dark',
+    'midnight_ocean': 'base16-ocean',
+    'paper_and_ink': 'base16-papercolor-light',
+    'amethyst': 'base16-mellow-purple',
+    'forest': 'base16-atelier-forest',
+    'retro_phosphor': 'base16-green-screen',
   };
 
   /// Get syntax highlighting theme dictionary from re_highlight.
