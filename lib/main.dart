@@ -1,3 +1,4 @@
+import 'package:code_forge/LSP/lsp.dart' show CustomIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,6 +18,16 @@ final Logger _log = appLogger('main');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   initAppLogging();
+
+  // code_forge's completion-kind IconData use plain font family names (no
+  // fontPackage), so they only resolve against fonts registered under those
+  // names. The package bundles the font assets but cannot register them that
+  // way on its own, so we load them here before the editor is shown.
+  try {
+    await CustomIcons.loadAllCustomFonts();
+  } catch (e) {
+    _log.warning('Could not load code_forge icon fonts: $e');
+  }
 
   try {
     await initializeRust();

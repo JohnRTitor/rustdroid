@@ -1,4 +1,4 @@
-# rustdroid
+# RustDroid
 
 RustDroid is a Rust IDE for Android: a Flutter user interface on top of a Rust
 backend, wired up with
