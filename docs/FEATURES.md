@@ -38,7 +38,7 @@ This document describes the main user-facing features as implemented in the curr
 ### Project metadata & discovery
 
 - Projects are discovered from the configured projects root by looking for directories containing `Cargo.toml`.
-- Project metadata is stored in `.rustdroid/metadata.json` (name/type/edition/timestamps/pin/archive state).
+- Project metadata is stored in the central `project_state.redb` database under the app support directory (name/type/edition/timestamps/pin/archive state).
 - Project lists are sorted by pinned state, then last edited time.
 
 ### Storage locations
@@ -158,7 +158,7 @@ The universal file viewer handles non-editor file viewing and some text/binary i
 - **Streaming output:** live build output and phase/progress updates.
 - **Diagnostics:** build messages are parsed and surfaced as diagnostics/output.
 - **Cancel build:** active streamed builds can be stopped.
-- **Run configuration (`.rustdroid/run.json`):** configure profile, target, launch mode, features, args/env, and auto-save-before-run.
+- **Run configuration (central `project_state.redb` store):** configure profile, target, launch mode, features, args/env, and auto-save-before-run.
 - **Run flow:** saves files (configurable), builds the selected target, then launches in the terminal flow (with Android-specific executable staging when needed).
 
 ## Terminal
@@ -265,10 +265,8 @@ Settings are organized into focused pages.
 - **Logging:** the app keeps an in-memory log ring buffer for diagnostics/report formatting.
 - **Localization:** localization infrastructure exists, but current shipped locale resources are English-only (`app_en.arb`).
 
-## Project files RustDroid creates/uses (common)
+## Data files RustDroid creates/uses (common)
 
-- `.rustdroid/metadata.json` — project metadata used by RustDroid
-- `.rustdroid/workspace.json` — editor workspace/session state
-- `.rustdroid/run.json` — editor run configuration
+- `project_state.redb` (app support directory) — single `redb` database holding per-project metadata, editor workspace/session state, and run configurations
 - `settings.toml` (app config directory) — persisted app settings
 - `.rustdroid-installed.json` / toolchain cache files (toolchain directory/support dir) — toolchain install/cache state

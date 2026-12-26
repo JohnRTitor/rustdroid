@@ -2,65 +2,50 @@ use {
     super::models::{ProjectMetadata, ProjectType, RustEdition},
     anyhow::{Context, Result},
     chrono::Utc,
-    std::{
-        fs,
-        path::{Path, PathBuf},
-    },
+    rustdroid_store::{self as store, TABLE_METADATA},
+    std::path::Path,
 };
 
-/// The directory the metadata of a project is stored in.
+/// Legacy per-project metadata directory, kept so imports still skip it.
 pub const METADATA_DIR: &str = ".rustdroid";
 
-const METADATA_FILE: &str = "metadata.json";
-
-#[must_use]
-pub fn get_metadata_path(project_dir: &Path) -> PathBuf {
-    project_dir.join(METADATA_DIR).join(METADATA_FILE)
-}
-
+/// Persists `metadata` for `project_dir` in the central `redb` store.
+///
+/// Identical payloads skip the write transaction.
+///
 /// # Errors
 ///
-/// Returns an error when the metadata cannot be serialised or written.
+/// Returns an error when the metadata cannot be serialized or persisted.
 pub fn save_metadata(project_dir: &Path, metadata: &ProjectMetadata) -> Result<()> {
-    let dir = project_dir.join(METADATA_DIR);
-    if !dir.exists() {
-        fs::create_dir_all(&dir)
-            .with_context(|| format!("Failed to create directory: {}", dir.display()))?;
-    }
-    let file_path = dir.join(METADATA_FILE);
-    let tmp_path = dir.join(format!("{METADATA_FILE}.tmp"));
-    let json = serde_json::to_string_pretty(metadata)
-        .context("Failed to serialize ProjectMetadata to JSON")?;
-    fs::write(&tmp_path, json).with_context(|| {
-        format!(
-            "Failed to write temporary metadata to {}",
-            tmp_path.display()
-        )
-    })?;
-    fs::rename(&tmp_path, &file_path)
-        .with_context(|| format!("Failed to commit metadata to {}", file_path.display()))?;
+    let store = store::global_store().context("Failed to open project state store")?;
+    let key = store::normalize_project_key(project_dir);
+    let bytes = serde_json::to_vec(metadata).context("Failed to serialize ProjectMetadata")?;
+    store
+        .put_if_changed(TABLE_METADATA, &key, &bytes)
+        .with_context(|| format!("Failed to persist metadata for {}", project_dir.display()))?;
     Ok(())
 }
 
+/// Loads `project_dir`'s metadata from the central `redb` store, creating and
+/// persisting defaults when absent or malformed.
+///
 /// # Errors
 ///
-/// Returns an error when an existing metadata file cannot be read.
+/// Returns an error when the state store cannot be accessed.
 pub fn load_or_create_metadata(
     project_dir: &Path,
     default_name: &str,
     default_type: ProjectType,
     default_edition: RustEdition,
 ) -> Result<ProjectMetadata> {
-    let file_path = get_metadata_path(project_dir);
-    if file_path.exists() {
-        let content = fs::read_to_string(&file_path)
-            .with_context(|| format!("Failed to read metadata file: {}", file_path.display()))?;
-        if let Ok(meta) = serde_json::from_str::<ProjectMetadata>(&content) {
-            return Ok(meta);
-        }
-        // Preserve a corrupt metadata file for recovery instead of silently overwriting it.
-        let backup = file_path.with_extension("json.corrupt");
-        let _ = fs::copy(&file_path, &backup);
+    let store = store::global_store().context("Failed to open project state store")?;
+    let key = store::normalize_project_key(project_dir);
+    if let Some(bytes) = store
+        .get_bytes(TABLE_METADATA, &key)
+        .with_context(|| format!("Failed to read metadata for {}", project_dir.display()))?
+        && let Ok(meta) = serde_json::from_slice::<ProjectMetadata>(&bytes)
+    {
+        return Ok(meta);
     }
 
     let now = Utc::now().to_rfc3339();
@@ -79,9 +64,11 @@ pub fn load_or_create_metadata(
     Ok(meta)
 }
 
+/// Updates `last_edited_at` for `project_dir` to the current UTC timestamp.
+///
 /// # Errors
 ///
-/// Returns an error when the metadata cannot be loaded or written.
+/// Returns an error when the metadata cannot be loaded or persisted.
 pub fn update_last_edited(project_dir: &Path) -> Result<()> {
     let mut meta = load_or_create_metadata(
         project_dir,

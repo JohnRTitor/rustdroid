@@ -109,11 +109,22 @@ Future<void> saveWorkspace({
 ///
 /// # Errors
 ///
-/// Returns an error when the session file cannot be removed.
+/// Returns an error when the session cannot be removed.
 Future<void> clearWorkspace({required String projectRoot}) =>
     RustLib.instance.api.crateApiEditorClearWorkspace(projectRoot: projectRoot);
 
-/// The IDE run configuration of a project (`.rustdroid/run.json`).
+/// Removes the persisted editor session of every project.
+///
+/// Returns the number of project workspace entries that were cleared.
+/// Project files, metadata, and run configurations are left untouched.
+///
+/// # Errors
+///
+/// Returns an error when the workspace state store cannot be updated.
+Future<BigInt> clearAllWorkspaces() =>
+    RustLib.instance.api.crateApiEditorClearAllWorkspaces();
+
+/// The IDE run configuration of a project (stored in `project_state.redb`).
 ///
 /// It never duplicates the `[profile.*]` sections of `Cargo.toml`: it carries
 /// the profile, the target, the features, the arguments and the environment

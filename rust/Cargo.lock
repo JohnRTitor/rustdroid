@@ -2439,6 +2439,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "redb"
+version = "5.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef6032b210f6fbd634cb44e40f960d25b7b48f93f7e6a7d4b4e30692f5c7717c"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2742,6 +2751,7 @@ dependencies = [
  "ignore",
  "rustdroid-git",
  "rustdroid-runtime",
+ "rustdroid-store",
  "serde",
  "serde_json",
  "tempfile",
@@ -2777,6 +2787,17 @@ dependencies = [
  "thiserror",
  "tokio",
  "tokio-util",
+]
+
+[[package]]
+name = "rustdroid-store"
+version = "1.0.0"
+dependencies = [
+ "parking_lot",
+ "redb",
+ "rustdroid-runtime",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
@@ -2835,6 +2856,7 @@ dependencies = [
  "rustdroid-project",
  "rustdroid-runtime",
  "rustdroid-search",
+ "rustdroid-store",
  "rustdroid-terminal",
  "rustdroid-toolchain",
  "serde",

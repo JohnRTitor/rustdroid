@@ -440,12 +440,24 @@ pub fn delete_project(project_dir: &Path) -> Result<()> {
         );
     }
 
+    let project_key = rustdroid_store::normalize_project_key(project_dir);
+
     fs::remove_dir_all(project_dir).with_context(|| {
         format!(
             "Failed to delete project directory: {}",
             project_dir.display()
         )
     })?;
+
+    // Best-effort cleanup of the project's state across all redb tables.
+    if let Ok(state_store) = rustdroid_store::global_store()
+        && let Err(error) = state_store.remove_project_by_key(&project_key)
+    {
+        tracing::warn!(
+            path = %project_dir.display(),
+            "failed to remove project state from database: {error}"
+        );
+    }
 
     // Best-effort cleanup of any redirected Cargo target directory in the app
     // cache for shared-storage projects.
@@ -465,9 +477,19 @@ pub fn delete_project(project_dir: &Path) -> Result<()> {
 mod tests {
     use {super::*, tempfile::tempdir};
 
+    fn test_env() -> (
+        tempfile::TempDir,
+        rustdroid_store::test_support::TestStoreGuard,
+    ) {
+        let tmp = tempdir().unwrap();
+        let guard =
+            rustdroid_store::test_support::override_db_path(tmp.path().join("project_state.redb"));
+        (tmp, guard)
+    }
+
     #[test]
     fn test_create_and_list_binary_project() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let desc = ProjectDescriptor {
@@ -491,6 +513,10 @@ mod tests {
         assert!(project_path.join("src").join("main.rs").exists());
         assert!(project_path.join(".gitignore").exists());
         assert!(project_path.join(".git").exists());
+        assert!(
+            !project_path.join(metadata::METADATA_DIR).exists(),
+            "creating a project must not create .rustdroid/"
+        );
 
         // Verify list_projects sees it
         let list = list_projects(root).unwrap();
@@ -500,7 +526,7 @@ mod tests {
 
     #[test]
     fn test_create_library_project() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let desc = ProjectDescriptor {
@@ -523,7 +549,7 @@ mod tests {
 
     #[test]
     fn test_pin_and_archive_project() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let desc = ProjectDescriptor {
@@ -561,7 +587,7 @@ mod tests {
 
     #[test]
     fn test_export_and_import_zip() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let desc = ProjectDescriptor {
@@ -599,7 +625,7 @@ mod tests {
 
     #[test]
     fn test_import_zip_from_path_reads_the_archive_from_the_disk() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let desc = ProjectDescriptor {
@@ -686,7 +712,7 @@ mod tests {
 
     #[test]
     fn test_import_project_folder_moves_the_staged_copy() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let source = root.join("staged");
@@ -714,7 +740,7 @@ mod tests {
 
     #[test]
     fn test_delete_project() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let desc = ProjectDescriptor {
@@ -731,8 +757,35 @@ mod tests {
         let p_path = Path::new(&info.path);
         assert!(p_path.exists());
 
+        let key = rustdroid_store::normalize_project_key(p_path);
+        let state_store = rustdroid_store::global_store().unwrap();
+        state_store
+            .put_if_changed(rustdroid_store::TABLE_WORKSPACE, &key, b"{}")
+            .unwrap();
+        state_store
+            .put_if_changed(rustdroid_store::TABLE_RUN_CONFIG, &key, b"{}")
+            .unwrap();
+
         delete_project(p_path).unwrap();
         assert!(!p_path.exists());
+        assert_eq!(
+            state_store
+                .get_bytes(rustdroid_store::TABLE_METADATA, &key)
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            state_store
+                .get_bytes(rustdroid_store::TABLE_WORKSPACE, &key)
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            state_store
+                .get_bytes(rustdroid_store::TABLE_RUN_CONFIG, &key)
+                .unwrap(),
+            None
+        );
     }
 
     #[test]
@@ -785,7 +838,7 @@ mod tests {
 
     #[test]
     fn test_scaffold_wasm32_template() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         // The template writes a library, so the catalog declares a library.
@@ -824,7 +877,7 @@ mod tests {
 
     #[test]
     fn test_the_created_project_matches_the_type_of_the_catalog() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         for template in project_templates() {
@@ -850,7 +903,7 @@ mod tests {
 
     #[test]
     fn test_scaffold_no_std_template() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let desc = ProjectDescriptor {
@@ -873,7 +926,7 @@ mod tests {
 
     #[test]
     fn test_scaffold_writes_every_file_of_the_catalog() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         for template in project_templates() {
@@ -903,7 +956,7 @@ mod tests {
 
     #[test]
     fn test_template_dependencies_are_written_to_the_cargo_toml() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let cases = vec![
@@ -934,7 +987,7 @@ mod tests {
 
     #[test]
     fn test_unknown_template_id_keeps_the_default_project() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
 
         let desc = ProjectDescriptor {
@@ -959,7 +1012,7 @@ mod tests {
 
     #[test]
     fn test_create_project_rolls_back_directory_when_git_init_fails() {
-        let tmp = tempdir().unwrap();
+        let (tmp, _store) = test_env();
         let root = tmp.path();
         let project_dir = root.join("rollback_test");
 

@@ -5,7 +5,7 @@ import '../../../src/rust/api/editor.dart' as editor_api;
 import '../../../src/rust/api/build.dart';
 import '../../../src/rust/editor/run_config.dart';
 
-/// Edits the IDE run configuration of a project (`.rustdroid/run.json`).
+/// Edits the IDE run configuration of a project stored in `project_state.redb`.
 ///
 /// It only writes what Cargo does not know: the profile, the target, the
 /// features, the program arguments, the environment and the launch mode. The

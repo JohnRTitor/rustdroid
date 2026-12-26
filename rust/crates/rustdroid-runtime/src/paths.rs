@@ -93,7 +93,17 @@ impl AppRuntimePaths {
     pub fn toolchain_lib_dir(&self) -> PathBuf {
         self.toolchain_dir().join("lib")
     }
+
+    /// The path of the central `redb` database holding per-project metadata,
+    /// editor workspace sessions, and run configurations.
+    #[must_use]
+    pub fn project_state_db_path(&self) -> PathBuf {
+        Path::new(&self.support_dir).join(PROJECT_STATE_DB_FILE)
+    }
 }
+
+/// The single database file holding per-project IDE state inside `support_dir`.
+pub const PROJECT_STATE_DB_FILE: &str = "project_state.redb";
 
 /// Errors of the runtime path handling.
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -319,7 +329,8 @@ fn is_private_target(_dir: &Path, _paths: &AppRuntimePaths) -> bool {
 /// The missing tail is appended unchanged, so a directory that does not exist
 /// yet is resolved as far as the file system knows it. `None` when no ancestor
 /// of the path can be resolved.
-fn resolve_existing_prefix(path: &Path) -> Option<PathBuf> {
+#[must_use]
+pub fn resolve_existing_prefix(path: &Path) -> Option<PathBuf> {
     let mut existing = path;
     let mut missing = Vec::new();
     loop {
@@ -332,6 +343,13 @@ fn resolve_existing_prefix(path: &Path) -> Option<PathBuf> {
         missing.push(existing.file_name()?.to_os_string());
         existing = existing.parent()?;
     }
+}
+
+/// The path of the central project state database, when the runtime paths are
+/// known.
+#[must_use]
+pub fn project_state_db_path() -> Option<PathBuf> {
+    paths().map(AppRuntimePaths::project_state_db_path)
 }
 
 /// The directory the on-device toolchain is installed into, when the runtime

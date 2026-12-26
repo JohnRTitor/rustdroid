@@ -10,9 +10,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// The persisted editor session of a project.
 ///
-/// It mirrors the project's `workspace.json`: the open files, the active one,
-/// the cursor position and the expanded folders of the file tree, so that a
-/// project reopens exactly where the user left it.
+/// Stored in the central `project_state.redb` database: the open files, the
+/// active one, the cursor position and the expanded folders of the file tree,
+/// so that a project reopens where the user left it.
 class WorkspaceState {
   /// Paths of the files that were open, in tab order.
   final List<String> openedFiles;

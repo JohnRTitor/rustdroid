@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1102139585;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1842303496;
 
 // Section: executor
 
@@ -148,6 +148,38 @@ fn wire__crate__api__build__cargo_target_dir_impl(
                 let output_ok = Ok::<_, ()>(crate::api::build::cargo_target_dir(api_project_path))?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__editor__clear_all_workspaces_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clear_all_workspaces",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::editor::clear_all_workspaces()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
         },
     )
 }
@@ -8908,234 +8940,235 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         2 => wire__crate__api__build__build_project_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__editor__clear_run_config_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__editor__clear_workspace_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__editor__create_directory_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__editor__create_file_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__project__create_project_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__editor__delete_path_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__project__delete_project_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__toolchain__download_toolchain_archive_impl(
+        4 => wire__crate__api__editor__clear_all_workspaces_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__editor__clear_run_config_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__editor__clear_workspace_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__editor__create_directory_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__editor__create_file_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__project__create_project_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__editor__delete_path_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__project__delete_project_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__toolchain__download_toolchain_archive_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        13 => wire__crate__api__http_client__execute_http_request_impl(
+        14 => wire__crate__api__http_client__execute_http_request_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        14 => wire__crate__api__project__export_project_zip_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__lsp__get_lsp_status_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__project__get_project_info_impl(port, ptr, rust_vec_len, data_len),
-        18 => {
+        15 => wire__crate__api__project__export_project_zip_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__lsp__get_lsp_status_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__project__get_project_info_impl(port, ptr, rust_vec_len, data_len),
+        19 => {
             wire__crate__api__toolchain__get_toolchain_info_impl(port, ptr, rust_vec_len, data_len)
         }
-        19 => wire__crate__api__git__git_abort_operation_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__git__git_add_remote_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__git__git_add_to_gitignore_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__git__git_apply_hunk_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__git__git_apply_stash_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__git__git_branches_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__git__git_checkout_branch_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__git__git_checkout_detached_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__git__git_cherry_pick_commit_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__git__git_clone_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__git__git_commit_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__git__git_commit_detail_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__git__git_commit_diff_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__git__git_continue_operation_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__git__git_create_branch_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__git__git_create_tag_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__git__git_delete_branch_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__git__git_delete_remote_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__git__git_delete_tag_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__git__git_diff_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__git__git_discard_paths_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__git__git_drop_stash_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__git__git_fetch_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__git__git_history_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__git__git_init_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__git__git_merge_branch_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__git__git_pop_stash_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__git__git_pull_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__git__git_push_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__git__git_push_tag_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__git__git_remotes_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__git__git_rename_branch_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__git__git_reset_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__git__git_resolve_conflict_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__git__git_revert_commit_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__git__git_save_stash_impl(port, ptr, rust_vec_len, data_len),
-        55 => {
+        20 => wire__crate__api__git__git_abort_operation_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__git__git_add_remote_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__git__git_add_to_gitignore_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__git__git_apply_hunk_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__git__git_apply_stash_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__git__git_branches_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__git__git_checkout_branch_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__git__git_checkout_detached_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__git__git_cherry_pick_commit_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__git__git_clone_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__git__git_commit_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__git__git_commit_detail_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__git__git_commit_diff_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__git__git_continue_operation_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__git__git_create_branch_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__git__git_create_tag_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__git__git_delete_branch_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__git__git_delete_remote_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__git__git_delete_tag_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__git__git_diff_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__git__git_discard_paths_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__git__git_drop_stash_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__git__git_fetch_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__git__git_history_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__git__git_init_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__git__git_merge_branch_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__git__git_pop_stash_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__git__git_pull_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__git__git_push_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__git__git_push_tag_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__git__git_remotes_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__git__git_rename_branch_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__git__git_reset_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__git__git_resolve_conflict_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__git__git_revert_commit_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__git__git_save_stash_impl(port, ptr, rust_vec_len, data_len),
+        56 => {
             wire__crate__api__git__git_set_branch_upstream_impl(port, ptr, rust_vec_len, data_len)
         }
-        56 => wire__crate__api__git__git_stage_all_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__git__git_stage_paths_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__git__git_stash_diff_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__git__git_stashes_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__git__git_status_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__git__git_tags_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__git__git_unstage_all_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__git__git_unstage_paths_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__git__git_update_remote_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__git__git_worktree_diff_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__search__grep_project_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__toolchain__hash_toolchain_archive_impl(
+        57 => wire__crate__api__git__git_stage_all_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__git__git_stage_paths_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__git__git_stash_diff_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__git__git_stashes_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__git__git_status_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__git__git_tags_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__git__git_unstage_all_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__git__git_unstage_paths_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__git__git_update_remote_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__git__git_worktree_diff_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__search__grep_project_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__toolchain__hash_toolchain_archive_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        68 => {
+        69 => {
             wire__crate__api__project__import_project_folder_impl(port, ptr, rust_vec_len, data_len)
         }
-        69 => wire__crate__api__project__import_project_zip_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__project__import_project_zip_from_path_impl(
+        70 => wire__crate__api__project__import_project_zip_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__project__import_project_zip_from_path_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        71 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__runtime__initialize_runtime_paths_impl(
+        72 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__runtime__initialize_runtime_paths_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        73 => {
+        74 => {
             wire__crate__api__build__inspect_cargo_project_impl(port, ptr, rust_vec_len, data_len)
         }
-        74 => wire__crate__api__toolchain__install_toolchain_archive_impl(
+        75 => wire__crate__api__toolchain__install_toolchain_archive_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        76 => wire__crate__api__terminal__kill_all_terminal_sessions_impl(
+        77 => wire__crate__api__terminal__kill_all_terminal_sessions_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        77 => wire__crate__api__terminal__kill_terminal_impl(port, ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__editor__list_dir_tree_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__search__list_project_files_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__project__list_project_templates_impl(
+        78 => wire__crate__api__terminal__kill_terminal_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__editor__list_dir_tree_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__search__list_project_files_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__project__list_project_templates_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        81 => wire__crate__api__project__list_projects_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__editor__load_run_config_impl(port, ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__settings__load_settings_impl(port, ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__editor__load_workspace_impl(port, ptr, rust_vec_len, data_len),
-        86 => wire__crate__api__lsp__lsp_did_change_impl(port, ptr, rust_vec_len, data_len),
-        87 => wire__crate__api__lsp__lsp_did_close_impl(port, ptr, rust_vec_len, data_len),
-        88 => wire__crate__api__lsp__lsp_did_open_impl(port, ptr, rust_vec_len, data_len),
-        89 => wire__crate__api__lsp__lsp_did_save_impl(port, ptr, rust_vec_len, data_len),
-        90 => wire__crate__api__lsp__lsp_reload_config_impl(port, ptr, rust_vec_len, data_len),
-        91 => {
+        82 => wire__crate__api__project__list_projects_impl(port, ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__editor__load_run_config_impl(port, ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__settings__load_settings_impl(port, ptr, rust_vec_len, data_len),
+        86 => wire__crate__api__editor__load_workspace_impl(port, ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__lsp__lsp_did_change_impl(port, ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__lsp__lsp_did_close_impl(port, ptr, rust_vec_len, data_len),
+        89 => wire__crate__api__lsp__lsp_did_open_impl(port, ptr, rust_vec_len, data_len),
+        90 => wire__crate__api__lsp__lsp_did_save_impl(port, ptr, rust_vec_len, data_len),
+        91 => wire__crate__api__lsp__lsp_reload_config_impl(port, ptr, rust_vec_len, data_len),
+        92 => {
             wire__crate__api__lsp__lsp_request_code_actions_impl(port, ptr, rust_vec_len, data_len)
         }
-        92 => {
+        93 => {
             wire__crate__api__lsp__lsp_request_completions_impl(port, ptr, rust_vec_len, data_len)
         }
-        93 => wire__crate__api__lsp__lsp_request_definition_impl(port, ptr, rust_vec_len, data_len),
-        94 => {
+        94 => wire__crate__api__lsp__lsp_request_definition_impl(port, ptr, rust_vec_len, data_len),
+        95 => {
             wire__crate__api__lsp__lsp_request_diagnostics_impl(port, ptr, rust_vec_len, data_len)
         }
-        95 => wire__crate__api__lsp__lsp_request_document_highlights_impl(
+        96 => wire__crate__api__lsp__lsp_request_document_highlights_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        96 => wire__crate__api__lsp__lsp_request_document_symbols_impl(
+        97 => wire__crate__api__lsp__lsp_request_document_symbols_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        97 => wire__crate__api__lsp__lsp_request_formatting_impl(port, ptr, rust_vec_len, data_len),
-        98 => wire__crate__api__lsp__lsp_request_hover_impl(port, ptr, rust_vec_len, data_len),
-        99 => {
+        98 => wire__crate__api__lsp__lsp_request_formatting_impl(port, ptr, rust_vec_len, data_len),
+        99 => wire__crate__api__lsp__lsp_request_hover_impl(port, ptr, rust_vec_len, data_len),
+        100 => {
             wire__crate__api__lsp__lsp_request_inlay_hints_impl(port, ptr, rust_vec_len, data_len)
         }
-        100 => {
+        101 => {
             wire__crate__api__lsp__lsp_request_references_impl(port, ptr, rust_vec_len, data_len)
         }
-        101 => wire__crate__api__lsp__lsp_request_rename_impl(port, ptr, rust_vec_len, data_len),
-        102 => wire__crate__api__lsp__lsp_request_semantic_tokens_impl(
+        102 => wire__crate__api__lsp__lsp_request_rename_impl(port, ptr, rust_vec_len, data_len),
+        103 => wire__crate__api__lsp__lsp_request_semantic_tokens_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        103 => wire__crate__api__lsp__lsp_request_signature_help_impl(
+        104 => wire__crate__api__lsp__lsp_request_signature_help_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        104 => wire__crate__api__lsp__lsp_run_flycheck_impl(port, ptr, rust_vec_len, data_len),
-        107 => wire__crate__api__editor__read_file_impl(port, ptr, rust_vec_len, data_len),
-        108 => wire__crate__api__editor__read_file_bytes_impl(port, ptr, rust_vec_len, data_len),
-        109 => wire__crate__api__editor__read_hex_page_impl(port, ptr, rust_vec_len, data_len),
-        110 => wire__crate__api__editor__rename_path_impl(port, ptr, rust_vec_len, data_len),
-        111 => wire__crate__api__settings__replace_settings_impl(port, ptr, rust_vec_len, data_len),
-        112 => wire__crate__api__settings__reset_settings_impl(port, ptr, rust_vec_len, data_len),
-        113 => wire__crate__api__terminal__resize_terminal_impl(port, ptr, rust_vec_len, data_len),
-        116 => wire__crate__api__editor__save_run_config_impl(port, ptr, rust_vec_len, data_len),
-        117 => wire__crate__api__editor__save_workspace_impl(port, ptr, rust_vec_len, data_len),
-        118 => {
+        105 => wire__crate__api__lsp__lsp_run_flycheck_impl(port, ptr, rust_vec_len, data_len),
+        108 => wire__crate__api__editor__read_file_impl(port, ptr, rust_vec_len, data_len),
+        109 => wire__crate__api__editor__read_file_bytes_impl(port, ptr, rust_vec_len, data_len),
+        110 => wire__crate__api__editor__read_hex_page_impl(port, ptr, rust_vec_len, data_len),
+        111 => wire__crate__api__editor__rename_path_impl(port, ptr, rust_vec_len, data_len),
+        112 => wire__crate__api__settings__replace_settings_impl(port, ptr, rust_vec_len, data_len),
+        113 => wire__crate__api__settings__reset_settings_impl(port, ptr, rust_vec_len, data_len),
+        114 => wire__crate__api__terminal__resize_terminal_impl(port, ptr, rust_vec_len, data_len),
+        117 => wire__crate__api__editor__save_run_config_impl(port, ptr, rust_vec_len, data_len),
+        118 => wire__crate__api__editor__save_workspace_impl(port, ptr, rust_vec_len, data_len),
+        119 => {
             wire__crate__api__project__set_project_archived_impl(port, ptr, rust_vec_len, data_len)
         }
-        119 => {
+        120 => {
             wire__crate__api__project__set_project_pinned_impl(port, ptr, rust_vec_len, data_len)
         }
-        120 => wire__crate__api__runtime__set_toolchain_install_dir_impl(
+        121 => wire__crate__api__runtime__set_toolchain_install_dir_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        123 => {
+        124 => {
             wire__crate__api__terminal__spawn_ssh_terminal_impl(port, ptr, rust_vec_len, data_len)
         }
-        124 => wire__crate__api__terminal__spawn_terminal_impl(port, ptr, rust_vec_len, data_len),
-        125 => wire__crate__api__lsp__start_lsp_server_impl(port, ptr, rust_vec_len, data_len),
-        127 => wire__crate__api__background__stop_all_background_work_impl(
+        125 => wire__crate__api__terminal__spawn_terminal_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__crate__api__lsp__start_lsp_server_impl(port, ptr, rust_vec_len, data_len),
+        128 => wire__crate__api__background__stop_all_background_work_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__api__lsp__stop_lsp_server_impl(port, ptr, rust_vec_len, data_len),
-        131 => wire__crate__api__build__stream_cargo_build_events_impl(
+        130 => wire__crate__api__lsp__stop_lsp_server_impl(port, ptr, rust_vec_len, data_len),
+        132 => wire__crate__api__build__stream_cargo_build_events_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        132 => {
+        133 => {
             wire__crate__api__lsp__stream_lsp_diagnostics_impl(port, ptr, rust_vec_len, data_len)
         }
-        133 => wire__crate__api__terminal__stream_terminal_events_impl(
+        134 => wire__crate__api__terminal__stream_terminal_events_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        134 => wire__crate__api__git__text_diff_impl(port, ptr, rust_vec_len, data_len),
-        136 => wire__crate__api__settings__update_settings_impl(port, ptr, rust_vec_len, data_len),
-        137 => wire__crate__api__search__watch_project_impl(port, ptr, rust_vec_len, data_len),
-        138 => wire__crate__api__editor__write_file_impl(port, ptr, rust_vec_len, data_len),
-        139 => wire__crate__api__terminal__write_terminal_impl(port, ptr, rust_vec_len, data_len),
+        135 => wire__crate__api__git__text_diff_impl(port, ptr, rust_vec_len, data_len),
+        137 => wire__crate__api__settings__update_settings_impl(port, ptr, rust_vec_len, data_len),
+        138 => wire__crate__api__search__watch_project_impl(port, ptr, rust_vec_len, data_len),
+        139 => wire__crate__api__editor__write_file_impl(port, ptr, rust_vec_len, data_len),
+        140 => wire__crate__api__terminal__write_terminal_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -9150,20 +9183,20 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         1 => wire__crate__api__runtime__app_version_impl(ptr, rust_vec_len, data_len),
         3 => wire__crate__api__build__cargo_target_dir_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__editor__detect_language_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__search__fuzzy_rank_files_impl(ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__terminal__is_terminal_alive_impl(ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__terminal__list_terminal_sessions_impl(ptr, rust_vec_len, data_len),
-        105 => wire__crate__api__editor__markdown_toc_impl(ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__settings__parse_settings_toml_impl(ptr, rust_vec_len, data_len),
-        114 => wire__crate__api__editor__run_config_cargo_args_impl(ptr, rust_vec_len, data_len),
-        115 => wire__crate__api__runtime__runtime_paths_impl(ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__settings__settings_file_path_impl(ptr, rust_vec_len, data_len),
-        122 => wire__crate__api__settings__settings_to_toml_impl(ptr, rust_vec_len, data_len),
-        126 => wire__crate__api__search__start_project_watch_impl(ptr, rust_vec_len, data_len),
-        128 => wire__crate__api__build__stop_cargo_build_impl(ptr, rust_vec_len, data_len),
-        130 => wire__crate__api__search__stop_project_watch_impl(ptr, rust_vec_len, data_len),
-        135 => wire__crate__api__runtime__toolchain_install_dir_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__editor__detect_language_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__search__fuzzy_rank_files_impl(ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__terminal__is_terminal_alive_impl(ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__terminal__list_terminal_sessions_impl(ptr, rust_vec_len, data_len),
+        106 => wire__crate__api__editor__markdown_toc_impl(ptr, rust_vec_len, data_len),
+        107 => wire__crate__api__settings__parse_settings_toml_impl(ptr, rust_vec_len, data_len),
+        115 => wire__crate__api__editor__run_config_cargo_args_impl(ptr, rust_vec_len, data_len),
+        116 => wire__crate__api__runtime__runtime_paths_impl(ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__settings__settings_file_path_impl(ptr, rust_vec_len, data_len),
+        123 => wire__crate__api__settings__settings_to_toml_impl(ptr, rust_vec_len, data_len),
+        127 => wire__crate__api__search__start_project_watch_impl(ptr, rust_vec_len, data_len),
+        129 => wire__crate__api__build__stop_cargo_build_impl(ptr, rust_vec_len, data_len),
+        131 => wire__crate__api__search__stop_project_watch_impl(ptr, rust_vec_len, data_len),
+        136 => wire__crate__api__runtime__toolchain_install_dir_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

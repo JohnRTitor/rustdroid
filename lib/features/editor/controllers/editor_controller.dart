@@ -167,6 +167,65 @@ abstract class EditorState with _$EditorState {
       : null;
 }
 
+/// Seam signature for loading one project's persisted workspace session.
+typedef WorkspaceLoadFn = Future<WorkspaceState?> Function({
+  required String projectRoot,
+});
+
+/// Seam signature for persisting one project's workspace session.
+typedef WorkspaceSaveFn = Future<void> Function({
+  required String projectRoot,
+  required WorkspaceState state,
+});
+
+/// Seam signature for clearing one project's persisted workspace session.
+typedef WorkspaceClearFn = Future<void> Function({required String projectRoot});
+
+/// Seam signature for clearing every project's persisted workspace session.
+typedef ClearAllWorkspacesFn = Future<BigInt> Function();
+
+/// Injectable loader used by [EditorController.restoreWorkspace].
+@Riverpod(keepAlive: true)
+WorkspaceLoadFn workspaceLoadFn(Ref ref) => editor_api.loadWorkspace;
+
+/// Injectable saver used by [EditorController.saveWorkspace].
+@Riverpod(keepAlive: true)
+WorkspaceSaveFn workspaceSaveFn(Ref ref) => editor_api.saveWorkspace;
+
+/// Injectable clearer used by [EditorController.resetWorkspace].
+@Riverpod(keepAlive: true)
+WorkspaceClearFn workspaceClearFn(Ref ref) => editor_api.clearWorkspace;
+
+/// Injectable master clearer used by Storage & Advanced settings.
+@Riverpod(keepAlive: true)
+ClearAllWorkspacesFn clearAllWorkspacesFn(Ref ref) =>
+    editor_api.clearAllWorkspaces;
+
+/// Monotonic counter bumped whenever all persisted workspace state is cleared.
+///
+/// Live keep-alive [EditorController] instances listen to this counter to
+/// cancel pending save timers and avoid immediately re-writing cleared state
+/// on dispose without silently discarding unsaved edits in open buffers.
+@Riverpod(keepAlive: true)
+class WorkspaceResetEpoch extends _$WorkspaceResetEpoch {
+  @override
+  int build() => 0;
+
+  /// Notifies every active editor controller that saved sessions were wiped.
+  void bump() => state += 1;
+}
+
+/// Deep value equality check for [WorkspaceState] snapshots.
+///
+/// The FRB-generated `WorkspaceState.==` uses reference equality for lists,
+/// so snapshot deduplication compares list elements explicitly.
+bool _sameWorkspaceState(WorkspaceState a, WorkspaceState b) =>
+    a.activeFile == b.activeFile &&
+    a.cursor.line == b.cursor.line &&
+    a.cursor.column == b.cursor.column &&
+    listEquals(a.openedFiles, b.openedFiles) &&
+    listEquals(a.expandedFolders, b.expandedFolders);
+
 /// State and logic controller for the RustDroid CodeForge Code Editor
 /// subsystem.
 ///
@@ -238,6 +297,24 @@ class EditorController extends _$EditorController {
   /// Whether the workspace session was restored already.
   bool _workspaceRestored = false;
 
+  /// Whether [restoreWorkspace] is currently replaying saved tabs/selection.
+  ///
+  /// Suppresses redundant [_scheduleWorkspaceSave] calls during restore.
+  bool _isRestoringWorkspace = false;
+
+  /// Last snapshot known to be persisted in the central `redb` store.
+  WorkspaceState? _lastPersistedSnapshot;
+
+  /// Set after a global "Clear All Workspace State" action so exiting an
+  /// already-open editor does not immediately repopulate cleared state until
+  /// the user performs another structural editor action.
+  bool _suppressNextFlush = false;
+
+  /// Captured persistence seams so [ref.onDispose] never reads `ref`.
+  WorkspaceLoadFn _loadWorkspaceFn = editor_api.loadWorkspace;
+  WorkspaceSaveFn _saveWorkspaceFn = editor_api.saveWorkspace;
+  WorkspaceClearFn _clearWorkspaceFn = editor_api.clearWorkspace;
+
   /// Whether the controller was disposed; async work must not touch it
   /// afterwards.
   bool _isDisposed = false;
@@ -258,8 +335,20 @@ class EditorController extends _$EditorController {
     _projectRoot = projectRoot;
     _isDisposed = false;
     _workspaceRestored = false;
+    _isRestoringWorkspace = false;
+    _lastPersistedSnapshot = null;
+    _suppressNextFlush = false;
     _workspaceSaveTimer?.cancel();
     _workspaceSaveTimer = null;
+    _loadWorkspaceFn = ref.read(workspaceLoadFnProvider);
+    _saveWorkspaceFn = ref.read(workspaceSaveFnProvider);
+    _clearWorkspaceFn = ref.read(workspaceClearFnProvider);
+    ref.listen<int>(workspaceResetEpochProvider, (_, _) {
+      _workspaceSaveTimer?.cancel();
+      _workspaceSaveTimer = null;
+      _lastPersistedSnapshot = null;
+      _suppressNextFlush = true;
+    });
     ref.onDispose(_handleDispose);
 
     const EditorState initialState = EditorState();
@@ -511,17 +600,28 @@ class EditorController extends _$EditorController {
   Future<bool> restoreWorkspace() async {
     if (_workspaceRestored) return state.openTabs.isNotEmpty;
     _workspaceRestored = true;
+    _isRestoringWorkspace = true;
     try {
-      final WorkspaceState? workspace = await editor_api.loadWorkspace(
+      final WorkspaceState? workspace = await _loadWorkspaceFn(
         projectRoot: projectRoot,
       );
       if (workspace == null) return false;
 
+      // Normalize expanded folders to match what `_persistWorkspace` stores so
+      // an unchanged restored session is skipped on save.
+      final List<String> sortedFolders = <String>[...workspace.expandedFolders]
+        ..sort();
+      _lastPersistedSnapshot = WorkspaceState(
+        openedFiles: List<String>.of(workspace.openedFiles),
+        activeFile: workspace.activeFile,
+        cursor: workspace.cursor,
+        expandedFolders: sortedFolders,
+      );
+
       // The folders come back even when no file could be reopened: the tree
       // of the project is still the one the user left.
       _update(
-        (state) =>
-            state.copyWith(expandedFolders: workspace.expandedFolders.toSet()),
+        (state) => state.copyWith(expandedFolders: sortedFolders.toSet()),
       );
 
       var restored = 0;
@@ -553,16 +653,30 @@ class EditorController extends _$EditorController {
     } catch (e) {
       _log.warning('Failed to restore workspace: $e');
       return false;
+    } finally {
+      _isRestoringWorkspace = false;
     }
   }
 
-  /// Persist the editor session of the project.
+  /// Flushes the editor session of the project if it changed since the last
+  /// persisted snapshot.
   Future<void> saveWorkspace() async {
     if (_isDisposed) return;
+    _workspaceSaveTimer?.cancel();
+    _workspaceSaveTimer = null;
     await _persistWorkspace(projectRoot, state);
   }
 
-  /// Writes [snapshot] as the session of the project at [projectRoot].
+  /// Builds the normalized persistence snapshot of [snapshot].
+  WorkspaceState _snapshotOf(EditorState snapshot) => WorkspaceState(
+    openedFiles: snapshot.openTabs.map((tab) => tab.path).toList(),
+    activeFile: snapshot.activeTab?.path,
+    cursor: TextPosition(line: snapshot.cursorLine, column: snapshot.cursorCol),
+    expandedFolders: snapshot.expandedFolders.toList()..sort(),
+  );
+
+  /// Writes [snapshot] as the session of the project at [projectRoot] when it
+  /// differs from [_lastPersistedSnapshot].
   ///
   /// It does not touch the notifier, so it is safe to run from the cleanup in
   /// [ref.onDispose].
@@ -570,42 +684,41 @@ class EditorController extends _$EditorController {
     String projectRoot,
     EditorState snapshot,
   ) async {
+    if (_suppressNextFlush) return;
+    final WorkspaceState candidate = _snapshotOf(snapshot);
+    final WorkspaceState? previous = _lastPersistedSnapshot;
+    if (previous != null && _sameWorkspaceState(previous, candidate)) {
+      return;
+    }
     try {
-      await editor_api.saveWorkspace(
-        projectRoot: projectRoot,
-        state: WorkspaceState(
-          openedFiles: snapshot.openTabs.map((tab) => tab.path).toList(),
-          activeFile: snapshot.activeTab?.path,
-          cursor: TextPosition(
-            line: snapshot.cursorLine,
-            column: snapshot.cursorCol,
-          ),
-          expandedFolders: snapshot.expandedFolders.toList()..sort(),
-        ),
-      );
+      await _saveWorkspaceFn(projectRoot: projectRoot, state: candidate);
+      _lastPersistedSnapshot = candidate;
     } catch (e) {
       _log.warning('Failed to save workspace: $e');
     }
   }
 
-  /// Schedule a debounced workspace save.
+  /// Debounce duration for coalescing bursts of structural workspace changes.
+  static const Duration _workspaceSaveDebounce = Duration(seconds: 2);
+
+  /// Schedule a debounced workspace save for structural changes (tabs,
+  /// expanded folders, renames).
   ///
-  /// The session is written shortly after the last editor interaction instead
-  /// of on every keystroke or cursor move.
+  /// Cursor-only moves and keystrokes do not call this; the latest cursor is
+  /// flushed alongside structural saves, page disposal, and app lifecycle
+  /// pause/inactive/detach events.
   void _scheduleWorkspaceSave() {
-    if (_isDisposed) return;
+    if (_isDisposed || _isRestoringWorkspace) return;
+    _suppressNextFlush = false;
     final RestartableTimer? timer = _workspaceSaveTimer;
     if (timer != null && timer.isActive) {
       timer.reset();
       return;
     }
-    _workspaceSaveTimer = RestartableTimer(
-      const Duration(milliseconds: 600),
-      () {
-        if (_isDisposed) return;
-        saveWorkspace();
-      },
-    );
+    _workspaceSaveTimer = RestartableTimer(_workspaceSaveDebounce, () {
+      if (_isDisposed) return;
+      unawaited(saveWorkspace());
+    });
   }
 
   /// Sends the document change after the typing settled.
@@ -2135,6 +2248,9 @@ class EditorController extends _$EditorController {
   }
 
   /// Handle cursor moved callback.
+  ///
+  /// Cursor position stays in memory and is persisted on tab switch,
+  /// structural workspace saves, page disposal, or app pause/inactive/detach.
   void onCursorMoved(int line, int col) {
     if (_isDisposed) return;
     final tab = state.activeTab;
@@ -2143,7 +2259,6 @@ class EditorController extends _$EditorController {
       tab.cursorCol = col;
     }
     _update((state) => state.copyWith(cursorLine: line, cursorCol: col));
-    _scheduleWorkspaceSave();
     _scheduleHighlightsRefresh();
   }
 
@@ -2592,6 +2707,8 @@ class EditorController extends _$EditorController {
   Future<bool> resetWorkspace() async {
     _workspaceSaveTimer?.cancel();
     _workspaceSaveTimer = null;
+    _lastPersistedSnapshot = null;
+    _suppressNextFlush = false;
     _clearActiveSuggestions();
     for (final tab in state.openTabs) {
       _lastTabText.remove(tab.path);
@@ -2617,7 +2734,7 @@ class EditorController extends _$EditorController {
       ),
     );
     try {
-      await editor_api.clearWorkspace(projectRoot: projectRoot);
+      await _clearWorkspaceFn(projectRoot: projectRoot);
       return true;
     } catch (e) {
       _log.warning('Failed to clear workspace of $projectRoot: $e');

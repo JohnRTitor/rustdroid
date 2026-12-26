@@ -12,6 +12,7 @@ import '../../../core/theme/app_fonts.dart';
 import '../../../core/widgets/ui/ui.dart';
 import '../../../src/rust/api/runtime.dart' as runtime_api;
 import '../../../src/rust/api/settings.dart' as settings_api;
+import '../../editor/controllers/editor_controller.dart';
 import '../../toolchain/models/toolchain_release.dart';
 import '../../toolchain/services/toolchain_release_service.dart';
 import '../controllers/settings_providers.dart';
@@ -169,6 +170,47 @@ class _StorageAdvancedSettingsPageState
     }
   }
 
+  Future<void> _clearAllWorkspaceState() async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear all workspace state?'),
+        content: const Text(
+          'Saved open tabs, cursor positions, and expanded folders for every '
+          'project will be cleared. Project files, metadata, and run '
+          'configurations stay untouched. Already-open editor buffers remain '
+          'open until reopened.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final BigInt cleared = await ref.read(clearAllWorkspacesFnProvider)();
+      ref.read(workspaceResetEpochProvider.notifier).bump();
+      if (!mounted) return;
+      final int count = cleared.toInt();
+      if (count == 0) {
+        _showMessage('No saved workspace state to clear.');
+      } else {
+        final String label = count == 1 ? 'project' : 'projects';
+        _showMessage('Cleared workspace state for $count $label.');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage('Could not clear workspace state: $error');
+    }
+  }
+
   Future<void> _editInstallDir(ToolchainOverridesState overrides) async {
     final defaultDir = ref
         .read(toolchainOverridesProvider.notifier)
@@ -249,6 +291,12 @@ class _StorageAdvancedSettingsPageState
                 title: 'Clear Temporary Cache',
                 subtitle: 'Remove temporary build artifacts',
                 onTap: _clearCache,
+              ),
+              AppNavRow(
+                icon: Icons.tab_unselected_rounded,
+                title: 'Clear All Workspace State',
+                subtitle: 'Reset saved tabs, cursors, and expanded folders',
+                onTap: _clearAllWorkspaceState,
               ),
               AppSwitchRow(
                 title: 'Shared Project Storage',

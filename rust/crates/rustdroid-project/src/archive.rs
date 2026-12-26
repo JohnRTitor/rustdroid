@@ -44,9 +44,8 @@ pub fn export_project_zip(project_dir: &Path) -> Result<Vec<u8>> {
             .unix_permissions(0o755);
 
         let walker = ignore::WalkBuilder::new(project_dir)
-            // The export carries the hidden files of the project
-            // (`.rustdroid/`, `.github/`, `.gitignore`): only the ignored and
-            // the heavy directories are skipped.
+            // The export carries hidden project files (`.github/`, `.gitignore`):
+            // only the ignored and heavy directories are skipped.
             .hidden(false)
             // The project may not be a git repository yet, its `.gitignore`
             // rules are honoured anyway.

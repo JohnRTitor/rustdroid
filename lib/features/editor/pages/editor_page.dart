@@ -592,7 +592,8 @@ class EditorPage extends ConsumerStatefulWidget {
   /// The build output is shown first: a failed build stays on the sheet with
   /// clickable diagnostics. A successful CLI build opens a terminal tab that
   /// runs the binary with the saved run configuration
-  /// (`.rustdroid/run.json`).
+  /// Loads the project run configuration from the central `project_state.redb`
+  /// store.
   static Future<void> runProject(
     BuildContext context, {
     required EditorController controller,
@@ -1085,7 +1086,8 @@ class EditorPage extends ConsumerStatefulWidget {
   }
 }
 
-class _EditorPageState extends ConsumerState<EditorPage> {
+class _EditorPageState extends ConsumerState<EditorPage>
+    with WidgetsBindingObserver {
   EditorController get _controller =>
       ref.read(editorControllerProvider(widget.projectPath).notifier);
   BuildController get _buildController =>
@@ -1126,6 +1128,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _resetIdleCoffeeTimer();
     // The controller is a provider: its state must not be modified while the
     // page builds, so the workspace restore and the language server start
@@ -1343,7 +1346,24 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      final container = _container;
+      if (container != null) {
+        unawaited(
+          container
+              .read(editorControllerProvider(widget.projectPath).notifier)
+              .saveWorkspace(),
+        );
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _idleCoffeeTimer?.cancel();
     // The Rust watcher runs until it is told to stop: cancelling the Dart
     // subscription alone would leave its thread blocked.

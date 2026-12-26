@@ -22,6 +22,7 @@ members = [
   "crates/rustdroid-project",
   "crates/rustdroid-search",
   "crates/rustdroid-build",
+  "crates/rustdroid-store",
 ]
 # A plain `cargo build`/`cargo test` in `rust/` covers the root package and
 # every member; `-p <crate>` still checks one crate in isolation.
@@ -35,6 +36,7 @@ default-members = [
   "crates/rustdroid-project",
   "crates/rustdroid-search",
   "crates/rustdroid-build",
+  "crates/rustdroid-store",
 ]
 exclude = ["exec_shim"]
 
@@ -55,6 +57,7 @@ rustdroid-terminal = { path = "crates/rustdroid-terminal" }
 rustdroid-project = { path = "crates/rustdroid-project" }
 rustdroid-search = { path = "crates/rustdroid-search" }
 rustdroid-build = { path = "crates/rustdroid-build" }
+rustdroid-store = { path = "crates/rustdroid-store" }
 
 anyhow = "1.0"
 backon = { version = "1", default-features = false, features = ["std"] }
@@ -79,6 +82,7 @@ nucleo-matcher = "0.3"
 parking_lot = "0.13"
 pty-process = { version = "0.5.4", features = ["async"] }
 pulldown-cmark = "0.13"
+redb = "5.0.1"
 # Held on 0.12: 0.13's `rustls` feature uses rustls-platform-verifier, which
 # on Android rejects the bundled CA roots (`add_root_certificate`) and needs a
 # verifier component the app does not ship.
@@ -142,6 +146,7 @@ rustdroid-lsp-client.workspace = true
 rustdroid-project.workspace = true
 rustdroid-runtime.workspace = true
 rustdroid-search.workspace = true
+rustdroid-store.workspace = true
 rustdroid-terminal.workspace = true
 rustdroid-toolchain.workspace = true
 anyhow.workspace = true
@@ -162,6 +167,7 @@ tracing-subscriber.workspace = true
 
 [dev-dependencies]
 rustdroid-runtime = { workspace = true, features = ["test-support"] }
+rustdroid-store = { workspace = true, features = ["test-support"] }
 tempfile.workspace = true
 
 # The release profile of the Rust core: the library is shipped inside the

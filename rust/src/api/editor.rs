@@ -121,12 +121,24 @@ pub fn save_workspace(project_root: String, state: WorkspaceState) -> Result<(),
 ///
 /// # Errors
 ///
-/// Returns an error when the session file cannot be removed.
+/// Returns an error when the session cannot be removed.
 pub fn clear_workspace(project_root: String) -> Result<(), String> {
     crate::editor::workspace::clear_workspace(Path::new(&project_root)).map_err(|e| e.to_string())
 }
 
-/// The IDE run configuration of a project (`.rustdroid/run.json`).
+/// Removes the persisted editor session of every project.
+///
+/// Returns the number of project workspace entries that were cleared.
+/// Project files, metadata, and run configurations are left untouched.
+///
+/// # Errors
+///
+/// Returns an error when the workspace state store cannot be updated.
+pub fn clear_all_workspaces() -> Result<u64, String> {
+    crate::editor::workspace::clear_all_workspaces().map_err(|e| e.to_string())
+}
+
+/// The IDE run configuration of a project (stored in `project_state.redb`).
 ///
 /// It never duplicates the `[profile.*]` sections of `Cargo.toml`: it carries
 /// the profile, the target, the features, the arguments and the environment

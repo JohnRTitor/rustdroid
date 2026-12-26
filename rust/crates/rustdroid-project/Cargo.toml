@@ -8,6 +8,7 @@ description = "Project creation, templates, Cargo.toml editing, and archive expo
 [dependencies]
 rustdroid-git.workspace = true
 rustdroid-runtime.workspace = true
+rustdroid-store.workspace = true
 anyhow.workspace = true
 cargo_toml.workspace = true
 chrono.workspace = true
@@ -20,6 +21,7 @@ tracing.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
+rustdroid-store = { workspace = true, features = ["test-support"] }
 tempfile.workspace = true
 
 [lints]

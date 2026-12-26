@@ -51,7 +51,7 @@ impl RustEdition {
     }
 }
 
-/// A project's library metadata (**`.rustdroid/metadata.json`**).
+/// A project's library metadata stored in the central `project_state.redb` database.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "RawProjectMetadata")]
 pub struct ProjectMetadata {

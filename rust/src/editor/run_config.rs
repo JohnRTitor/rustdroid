@@ -1,24 +1,18 @@
-//! The IDE run configuration of a project (`.rustdroid/run.json`).
+//! The IDE run configuration of a project stored in `project_state.redb`.
 //!
 //! It only holds what Cargo does not know: the profile, the chosen target,
 //! the arguments and the environment of a run. The `[profile.*]` sections of
 //! `Cargo.toml` are never duplicated - the configuration is merged into the
 //! Cargo invocation instead.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use {
+    rustdroid_build::{models::BuildProfile, targets::CargoTargetKind},
+    rustdroid_store::{self as store, StoreError, TABLE_RUN_CONFIG},
     serde::{Deserialize, Serialize},
     thiserror::Error,
 };
-
-use rustdroid_build::{models::BuildProfile, targets::CargoTargetKind};
-
-/// The directory of the IDE configuration inside a project.
-pub const RUN_CONFIG_DIR: &str = ".rustdroid";
-
-/// The name of the run configuration file.
-pub const RUN_CONFIG_FILE: &str = "run.json";
 
 /// How a successful build is launched.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -145,64 +139,68 @@ impl RunConfig {
 /// Errors of the run configuration storage.
 #[derive(Debug, Error)]
 pub enum RunConfigError {
-    /// The file could not be read or written.
-    #[error("The run configuration could not be accessed: {0}")]
-    Io(#[from] std::io::Error),
-    /// The file is malformed.
+    /// The central project state store could not be accessed.
+    #[error("The run configuration store could not be accessed: {0}")]
+    Store(#[from] StoreError),
+    /// The stored configuration is malformed.
     #[error("The run configuration is malformed: {0}")]
     Parse(#[from] serde_json::Error),
 }
 
-/// The path of the run configuration of `project_root`.
-#[must_use]
-pub fn run_config_path(project_root: &Path) -> PathBuf {
-    project_root.join(RUN_CONFIG_DIR).join(RUN_CONFIG_FILE)
-}
-
 /// Reads the run configuration of `project_root`.
 ///
-/// A missing file is not an error: the documented defaults are returned.
+/// A missing entry is not an error: the documented defaults are returned.
 ///
 /// # Errors
 ///
-/// Returns an error when the file cannot be read or is malformed.
+/// Returns an error when the store cannot be read or the entry is malformed.
 pub fn load(project_root: &Path) -> Result<RunConfig, RunConfigError> {
-    match std::fs::read_to_string(run_config_path(project_root)) {
-        Ok(content) => Ok(serde_json::from_str(&content)?),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(RunConfig::default()),
-        Err(error) => Err(RunConfigError::Io(error)),
+    let store = store::global_store()?;
+    let key = store::normalize_project_key(project_root);
+    match store.get_bytes(TABLE_RUN_CONFIG, &key)? {
+        Some(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        None => Ok(RunConfig::default()),
     }
 }
 
-/// Writes the run configuration of `project_root` atomically.
+/// Persists the run configuration of `project_root` in the central `redb` store.
+///
+/// Identical payloads skip opening a write transaction.
 ///
 /// # Errors
 ///
-/// Returns an error when the directory cannot be created or the file cannot
-/// be written.
+/// Returns an error when the configuration cannot be serialized or persisted.
 pub fn save(project_root: &Path, config: &RunConfig) -> Result<(), RunConfigError> {
-    let path = run_config_path(project_root);
-    let content = serde_json::to_string_pretty(config)?;
-    rustdroid_runtime::fs::atomic_write(&path, content.as_bytes())?;
+    let store = store::global_store()?;
+    let key = store::normalize_project_key(project_root);
+    let bytes = serde_json::to_vec(config)?;
+    store.put_if_changed(TABLE_RUN_CONFIG, &key, &bytes)?;
     Ok(())
 }
 
-/// Removes the run configuration of `project_root`.
+/// Removes the run configuration of `project_root` only.
+///
+/// Other projects' run configurations remain untouched.
 ///
 /// # Errors
 ///
-/// Returns an error when the file exists but cannot be removed.
+/// Returns an error when the store cannot be updated.
 pub fn clear(project_root: &Path) -> Result<(), RunConfigError> {
-    match std::fs::remove_file(run_config_path(project_root)) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(RunConfigError::Io(error)),
-    }
+    let store = store::global_store()?;
+    let key = store::normalize_project_key(project_root);
+    store.delete_if_present(TABLE_RUN_CONFIG, &key)?;
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn test_env() -> (tempfile::TempDir, store::test_support::TestStoreGuard) {
+        let dir = tempfile::tempdir().expect("a temporary directory");
+        let guard = store::test_support::override_db_path(dir.path().join("project_state.redb"));
+        (dir, guard)
+    }
 
     #[test]
     fn test_the_defaults_follow_the_cargo_conventions() {
@@ -220,8 +218,8 @@ mod tests {
     }
 
     #[test]
-    fn test_a_missing_file_yields_the_defaults() {
-        let dir = tempfile::tempdir().expect("a temporary directory");
+    fn test_a_missing_entry_yields_the_defaults() {
+        let (dir, _store) = test_env();
 
         assert_eq!(
             load(dir.path()).expect("the defaults"),
@@ -230,8 +228,11 @@ mod tests {
     }
 
     #[test]
-    fn test_the_config_round_trips_through_the_file() {
-        let dir = tempfile::tempdir().expect("a temporary directory");
+    fn test_the_config_round_trips_without_dot_rustdroid() {
+        let (dir, _store) = test_env();
+        let project = dir.path().join("proj");
+        std::fs::create_dir_all(&project).expect("project dir");
+
         let config = RunConfig {
             profile: BuildProfile::Release,
             target: Some(RunTarget {
@@ -248,62 +249,68 @@ mod tests {
             ..RunConfig::default()
         };
 
-        save(dir.path(), &config).expect("the config is written");
-        let reloaded = load(dir.path()).expect("the config is read");
+        save(&project, &config).expect("the config is written");
+        let reloaded = load(&project).expect("the config is read");
 
         assert_eq!(reloaded, config);
-        // The file lives in .rustdroid/run.json.
-        assert_eq!(
-            run_config_path(dir.path()),
-            dir.path().join(".rustdroid").join("run.json")
-        );
-        // No temporary file is left behind: the directory holds the config.
-        let entries: Vec<_> = std::fs::read_dir(dir.path().join(".rustdroid"))
-            .expect("the directory")
-            .filter_map(std::result::Result::ok)
-            .map(|entry| entry.file_name())
-            .collect();
-        assert_eq!(entries, vec![std::ffi::OsString::from("run.json")]);
+        assert!(!project.join(".rustdroid").exists());
     }
 
     #[test]
-    fn test_a_partial_file_keeps_the_defaults() {
-        let dir = tempfile::tempdir().expect("a temporary directory");
-        std::fs::create_dir_all(dir.path().join(".rustdroid")).expect("the directory");
-        std::fs::write(
-            dir.path().join(".rustdroid/run.json"),
-            r#"{"profile": "release", "args": ["--help"]}"#,
-        )
-        .expect("the file");
+    fn test_a_partial_entry_keeps_the_defaults() {
+        let (dir, _store) = test_env();
+        let key = store::normalize_project_key(dir.path());
+        store::global_store()
+            .expect("store")
+            .put_if_changed(
+                TABLE_RUN_CONFIG,
+                &key,
+                br#"{"profile": "release", "args": ["--help"]}"#,
+            )
+            .expect("seed");
 
         let config = load(dir.path()).expect("the config");
 
         assert_eq!(config.profile, BuildProfile::Release);
         assert_eq!(config.args, vec!["--help".to_string()]);
-        // The missing fields keep their default.
         assert!(config.auto_save_before_run);
         assert_eq!(config.launch_mode, LaunchMode::Auto);
     }
 
     #[test]
-    fn test_a_malformed_file_is_an_error() {
-        let dir = tempfile::tempdir().expect("a temporary directory");
-        std::fs::create_dir_all(dir.path().join(".rustdroid")).expect("the directory");
-        std::fs::write(dir.path().join(".rustdroid/run.json"), "{ not json").expect("the file");
+    fn test_a_malformed_entry_is_an_error() {
+        let (dir, _store) = test_env();
+        let key = store::normalize_project_key(dir.path());
+        store::global_store()
+            .expect("store")
+            .put_if_changed(TABLE_RUN_CONFIG, &key, b"{ not json")
+            .expect("seed");
 
         assert!(matches!(load(dir.path()), Err(RunConfigError::Parse(_))));
     }
 
     #[test]
-    fn test_clear_removes_the_file() {
-        let dir = tempfile::tempdir().expect("a temporary directory");
-        save(dir.path(), &RunConfig::default()).expect("the config is written");
+    fn test_clear_resets_only_the_target_project() {
+        let (dir, _store) = test_env();
+        let project_a = dir.path().join("project_a");
+        let project_b = dir.path().join("project_b");
+        std::fs::create_dir_all(&project_a).expect("dir a");
+        std::fs::create_dir_all(&project_b).expect("dir b");
 
-        clear(dir.path()).expect("the config is removed");
-        assert!(!run_config_path(dir.path()).exists());
+        let release_cfg = RunConfig {
+            profile: BuildProfile::Release,
+            args: vec!["--fast".to_string()],
+            ..RunConfig::default()
+        };
+        save(&project_a, &release_cfg).expect("save a");
+        save(&project_b, &release_cfg).expect("save b");
+
+        clear(&project_a).expect("clear a");
+        assert_eq!(load(&project_a).expect("load a"), RunConfig::default());
+        assert_eq!(load(&project_b).expect("load b"), release_cfg);
 
         // Clearing again is a no-op.
-        clear(dir.path()).expect("the missing config is fine");
+        clear(&project_a).expect("clearing missing entry is fine");
     }
 
     #[test]

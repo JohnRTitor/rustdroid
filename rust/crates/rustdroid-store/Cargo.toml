@@ -1,0 +1,22 @@
+[package]
+name = "rustdroid-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Central redb-backed store for per-project IDE state in RustDroid"
+
+[dependencies]
+rustdroid-runtime.workspace = true
+parking_lot.workspace = true
+redb.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[features]
+# Exposes test helpers (`override_db_path`) to sibling crates' unit tests.
+test-support = []
+
+[lints]
+workspace = true
