@@ -8,6 +8,7 @@ import '../../../../core/mascot/crab_state.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_ui_metrics.dart';
+import '../../../../core/widgets/ui/ui.dart';
 import '../../../settings/pages/layout_settings_page.dart';
 import '../../../toolchain/controllers/toolchain_controller.dart';
 import '../../controllers/editor_controller.dart';
@@ -514,26 +515,21 @@ class EditorStatusFooter extends ConsumerWidget {
     }
 
     final provider = editorControllerProvider(projectRoot);
-    final messenger = ScaffoldMessenger.of(context);
     final success = restart
         ? await ref.read(provider.notifier).restartLspServer()
         : await ref.read(provider.notifier).stopLspServer();
 
     if (!context.mounted) return;
 
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? (restart
-                    ? 'Language server restarted.'
-                    : 'Language server stopped.')
-              : (ref.read(provider).lspErrorMessage ??
-                    (restart
-                        ? 'Failed to restart the language server.'
-                        : 'Failed to stop the language server.')),
-        ),
-      ),
+    AppToast.show(
+      context,
+      success
+          ? (restart ? 'Language server restarted.' : 'Language server stopped.')
+          : (ref.read(provider).lspErrorMessage ??
+                (restart
+                    ? 'Failed to restart the language server.'
+                    : 'Failed to stop the language server.')),
+      kind: success ? AppToastKind.success : AppToastKind.error,
     );
   }
 }

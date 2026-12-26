@@ -270,9 +270,7 @@ class _RestClientPageState extends State<RestClientPage> {
   Future<void> _copyResponseBody(String body) async {
     await Clipboard.setData(ClipboardData(text: _prettyBody(body)));
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Response copied.')));
+    AppToast.success(context, 'Response copied.', replace: true);
   }
 
   @override

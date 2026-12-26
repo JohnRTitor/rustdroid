@@ -181,14 +181,10 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
       widget.onProjectCreated?.call(project);
     } else {
       setState(() => _isGenerating = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ref.read(projectsControllerProvider).errorMessage ??
-                'Failed to create project',
-          ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
+      AppToast.error(
+        context,
+        ref.read(projectsControllerProvider).errorMessage ??
+            'Failed to create project',
       );
     }
   }

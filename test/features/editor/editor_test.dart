@@ -17,6 +17,8 @@ import 'package:rustdroid/src/rust/api/toolchain.dart';
 import 'package:rustdroid/src/rust/api/lsp.dart';
 import 'package:rustdroid/src/rust/api/runtime.dart';
 
+import '../../helpers/toast_test_helper.dart';
+
 /// Creates a container with an editor session for [projectRoot].
 ProviderContainer editorContainer([String projectRoot = '/test']) {
   final container = ProviderContainer();
@@ -552,6 +554,7 @@ void main() {
         find.textContaining('Failed to restart the language server'),
         findsOneWidget,
       );
+      resetToasts();
     });
 
     testWidgets(

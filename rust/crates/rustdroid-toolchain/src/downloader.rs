@@ -191,12 +191,13 @@ pub fn validate_download_url(url: &str) -> Result<(), DownloadError> {
 
 /// Builds the client of the downloads: every redirect hop is validated.
 ///
-/// The client starts from the CA bundle of the app, so a download trusts the
-/// same roots as the shared HTTP client of the backend. The short helper is
-/// repeated here because the shared client lives in `rustdroid_core`, which
-/// depends on this crate and must not be depended on in return.
+/// The client uses compiled-in Mozilla webpki roots instead of reqwest's
+/// default `rustls-platform-verifier` path, which is not a fit for this
+/// Android runtime. The short helper is repeated here because the shared
+/// client lives in `rustdroid_core`, which depends on this crate and must not
+/// be depended on in return.
 fn download_client() -> Result<Client, DownloadError> {
-    with_ca_bundle(Client::builder())
+    with_webpki_roots(Client::builder())?
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
             // A custom policy does not inherit the default hop limit.
             if attempt.previous().len() >= 5 {
@@ -218,20 +219,16 @@ fn download_client() -> Result<Client, DownloadError> {
         })
 }
 
-/// Adds the certificates of the app CA bundle to a client builder.
-///
-/// A missing or unreadable bundle is not an error: the client then uses the
-/// roots of rustls.
-fn with_ca_bundle(builder: ClientBuilder) -> ClientBuilder {
-    let mut builder = builder;
-    if let Some(pem) = rustdroid_runtime::paths::read_ca_bundle()
-        && let Ok(certificates) = reqwest::Certificate::from_pem_bundle(&pem)
-    {
-        for certificate in certificates {
-            builder = builder.add_root_certificate(certificate);
-        }
-    }
-    builder
+/// Adds the compiled-in Mozilla webpki root certificates to a client builder.
+fn with_webpki_roots(builder: ClientBuilder) -> Result<ClientBuilder, DownloadError> {
+    let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .map(|cert| reqwest::Certificate::from_der(cert.as_ref()))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| DownloadError::Request {
+            message: error.to_string(),
+        })?;
+    Ok(builder.tls_certs_only(roots))
 }
 
 /// Downloads `url` to `destination`, hashing the bytes while they stream.

@@ -129,12 +129,9 @@ class _TerminalCwdSheetState extends ConsumerState<TerminalCwdSheet> {
 
   void _setAsDefault(String path) {
     ref.read(terminalSettingsProvider.notifier).setDefaultCwd(path);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Default starting directory set to ${formatShortPath(path)}',
-        ),
-      ),
+    AppToast.success(
+      context,
+      'Default starting directory set to ${formatShortPath(path)}',
     );
   }
 
@@ -238,9 +235,7 @@ class _TerminalCwdSheetState extends ConsumerState<TerminalCwdSheet> {
                             ClipboardData(text: currentCwd),
                           );
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Path copied.')),
-                          );
+                          AppToast.success(context, 'Path copied.');
                         },
                       ),
                       IconButton(

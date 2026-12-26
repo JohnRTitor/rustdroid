@@ -9,6 +9,7 @@ import 'package:rustdroid/core/services/app_http_client.dart';
 import 'package:rustdroid/src/rust/http/rest.dart';
 
 import '../../helpers/fake_app_http_client.dart';
+import '../../helpers/toast_test_helper.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rustdroid/core/theme/app_theme.dart';
 import 'package:rustdroid/features/projects/controllers/projects_controller.dart';
@@ -899,6 +900,7 @@ void main() {
       // The remote template was merged into the catalog.
       expect(controller.templates, hasLength(4));
       expect(controller.templateById('axum_web'), isNotNull);
+      resetToasts();
     });
 
     testWidgets('offers the contribution dialog', (tester) async {

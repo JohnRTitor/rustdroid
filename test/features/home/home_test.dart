@@ -15,6 +15,7 @@ import 'package:rustdroid/features/toolchain/controllers/toolchain_controller.da
 import 'package:rustdroid/src/rust/api/toolchain.dart';
 import 'package:rustdroid/src/rust/api/project.dart';
 
+import '../../helpers/toast_test_helper.dart';
 import '../projects/projects_test.dart';
 
 /// A probed toolchain with the given tools available.
@@ -101,8 +102,9 @@ void main() {
         await tester.tap(find.text('~/crates \$'));
         await tester.pump();
       }
-      await tester.pump();
-      expect(find.byType(SnackBar), findsOneWidget);
+      await pumpToast(tester);
+      expect(activeToastCount(), 1);
+      resetToasts();
     },
   );
 

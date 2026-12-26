@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/secret_store.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ui/ui.dart';
 import '../../../src/rust/api/git.dart';
 import '../controllers/git_controller.dart';
 
@@ -78,22 +79,18 @@ class GitHelpers {
     return branch.name;
   }
 
-  /// Shows a floating snackbar with optional error styling.
+  /// Shows a toast notification with optional error styling.
   static void showMessage(
     BuildContext context,
     String message, {
     bool success = true,
   }) {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: success ? null : Theme.of(context).colorScheme.error,
-        ),
-      );
+    AppToast.show(
+      context,
+      message,
+      kind: success ? AppToastKind.success : AppToastKind.error,
+      replace: true,
+    );
   }
 
   /// Returns the Keystore-backed GitHub PAT, or prompts the user if none is stored.

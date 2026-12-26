@@ -246,8 +246,7 @@ class _FileViewerPageState extends State<FileViewerPage> {
       await FileOpenerService.openWithSystemApp(widget.path);
     } on FileOpenerException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      AppToast.error(context, error.message);
     }
   }
 

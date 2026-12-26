@@ -93,14 +93,12 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
         onlyMissing: true,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? 'Successfully installed the toolchain release!'
-                : 'Failed to install the toolchain release.',
-          ),
-        ),
+      AppToast.show(
+        context,
+        ok
+            ? 'Successfully installed the toolchain release!'
+            : 'Failed to install the toolchain release.',
+        kind: ok ? AppToastKind.success : AppToastKind.error,
       );
       return;
     }
@@ -126,17 +124,15 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
       installDirectory: _installDirectory,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? (missingDeps.isNotEmpty
-                    ? 'Installed ${asset.name} and ${missingDeps.length} required '
-                          '${missingDeps.length == 1 ? 'dependency' : 'dependencies'}.'
-                    : 'Successfully installed ${asset.name}!')
-              : 'Failed to install ${asset.name}.',
-        ),
-      ),
+    AppToast.show(
+      context,
+      ok
+          ? (missingDeps.isNotEmpty
+                ? 'Installed ${asset.name} and ${missingDeps.length} required '
+                      '${missingDeps.length == 1 ? 'dependency' : 'dependencies'}.'
+                : 'Successfully installed ${asset.name}!')
+          : 'Failed to install ${asset.name}.',
+      kind: ok ? AppToastKind.success : AppToastKind.error,
     );
   }
 
@@ -147,16 +143,14 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
       installDirectory: _installDirectory,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? (hasCache
-                    ? 'Restored ${asset.name} from cached archive.'
-                    : 'Reinstalled ${asset.name}.')
-              : 'Failed to restore ${asset.name}.',
-        ),
-      ),
+    AppToast.show(
+      context,
+      ok
+          ? (hasCache
+                ? 'Restored ${asset.name} from cached archive.'
+                : 'Reinstalled ${asset.name}.')
+          : 'Failed to restore ${asset.name}.',
+      kind: ok ? AppToastKind.success : AppToastKind.error,
     );
   }
 
@@ -189,30 +183,26 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
 
     final report = await _controller.cleanUpDownloadedArchives();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          report.isSuccess
-              ? 'Removed ${report.deletedCount} '
-                    '${report.deletedCount == 1 ? 'file' : 'files'} '
-                    '(${report.freedMb.toStringAsFixed(1)} MB freed).'
-              : 'Cleaned up with errors: ${report.errors.join(', ')}',
-        ),
-      ),
+    AppToast.show(
+      context,
+      report.isSuccess
+          ? 'Removed ${report.deletedCount} '
+                '${report.deletedCount == 1 ? 'file' : 'files'} '
+                '(${report.freedMb.toStringAsFixed(1)} MB freed).'
+          : 'Cleaned up with errors: ${report.errors.join(', ')}',
+      kind: report.isSuccess ? AppToastKind.success : AppToastKind.warning,
     );
   }
 
   Future<void> _deleteSingleArchive(CachedToolchainArchive archive) async {
     final ok = await _controller.deleteCachedArchive(archive);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? 'Deleted ${archive.fileName} (${archive.sizeMb.toStringAsFixed(1)} MB).'
-              : 'Could not delete ${archive.fileName}.',
-        ),
-      ),
+    AppToast.show(
+      context,
+      ok
+          ? 'Deleted ${archive.fileName} (${archive.sizeMb.toStringAsFixed(1)} MB).'
+          : 'Could not delete ${archive.fileName}.',
+      kind: ok ? AppToastKind.success : AppToastKind.error,
     );
   }
 
@@ -411,9 +401,7 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
 
     final archivePath = pathController.text.trim();
     if (archivePath.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Archive path is required.')),
-      );
+      AppToast.warning(context, 'Archive path is required.');
       return;
     }
 
@@ -441,17 +429,13 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
 
     if (sha == null || sha.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Computing archive checksum...')),
-        );
+        AppToast.info(context, 'Computing archive checksum...');
       }
       try {
         sha = await toolchain_api.hashToolchainArchive(path: archivePath);
       } catch (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not compute checksum: $e')),
-        );
+        AppToast.error(context, 'Could not compute checksum: $e');
         return;
       }
     }
@@ -463,14 +447,12 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
       installDirectory: _installDirectory,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? 'Local archive installed.'
-              : (_state.releaseError ?? 'Failed to install local archive.'),
-        ),
-      ),
+    AppToast.show(
+      context,
+      ok
+          ? 'Local archive installed.'
+          : (_state.releaseError ?? 'Failed to install local archive.'),
+      kind: ok ? AppToastKind.success : AppToastKind.error,
     );
   }
 
@@ -480,10 +462,9 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
       installDirectory: _installDirectory,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Component marked for repair. Reinstall it to restore.'),
-      ),
+    AppToast.info(
+      context,
+      'Component marked for repair. Reinstall it to restore.',
     );
   }
 

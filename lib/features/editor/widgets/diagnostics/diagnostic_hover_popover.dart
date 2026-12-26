@@ -5,6 +5,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_ui_metrics.dart';
+import '../../../../core/widgets/ui/ui.dart';
 import '../../../../src/rust/api/lsp.dart';
 import '../../models/diagnostic_item.dart';
 
@@ -282,11 +283,10 @@ class _DiagnosticRow extends StatelessWidget {
                 tooltip: 'Copy diagnostic message',
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: diag.message));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Diagnostic copied to clipboard.'),
-                      duration: Duration(seconds: 1),
-                    ),
+                  AppToast.success(
+                    context,
+                    'Diagnostic copied to clipboard.',
+                    duration: const Duration(seconds: 1),
                   );
                 },
               ),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/widgets/ui/ui.dart';
 import '../services/github_device_flow.dart';
 
 /// GitHub OAuth device-flow login dialog.
@@ -90,8 +91,7 @@ class _GitHubDeviceLoginDialogState extends State<GitHubDeviceLoginDialog> {
 
   void _copy(String text) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Copied to clipboard')));
+    AppToast.success(context, 'Copied to clipboard');
   }
 
   /// Opens [url] in the external browser, falling back to the clipboard when

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_app_http_client.dart';
+import '../../helpers/toast_test_helper.dart';
 import 'package:path/path.dart' as p;
 import 'package:rustdroid/app/providers.dart';
 import 'package:rustdroid/core/services/settings_backend.dart';
@@ -1898,6 +1899,7 @@ void main() {
       expect(failed, findsOneWidget);
       final errorColor = Theme.of(tester.element(failed)).colorScheme.error;
       expect(tester.widget<Text>(failed).style?.color, equals(errorColor));
+      resetToasts();
     });
   });
 

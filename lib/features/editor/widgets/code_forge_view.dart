@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../src/rust/api/lsp.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/widgets/material_ui_localizations.dart';
+import '../../../core/widgets/ui/ui.dart';
 import '../controllers/editor_controller.dart';
 import '../controllers/rustdroid_code_forge_controller.dart';
 import '../../settings/controllers/settings_providers.dart';
@@ -238,9 +239,7 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     if (!mounted) return;
     _dismissPopover();
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not apply the quick fix.')),
-      );
+      AppToast.error(context, 'Could not apply the quick fix.');
     }
   }
 
@@ -252,8 +251,7 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     if (!mounted) return;
     _dismissPopover();
     if (locs.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('No definition found.')));
+      AppToast.info(context, 'No definition found.');
       return;
     }
     if (locs.length == 1) {
@@ -324,9 +322,7 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     if (!mounted) return;
     _dismissPopover();
     if (!ok) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Could not rename symbol.')));
+      AppToast.error(context, 'Could not rename symbol.');
     }
   }
 

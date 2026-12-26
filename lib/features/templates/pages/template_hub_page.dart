@@ -58,8 +58,11 @@ class _TemplateHubPageState extends ConsumerState<TemplateHubPage> {
         ? 'The template catalog is up to date.'
         : _controller.syncErrorMessage ??
               'The remote template index could not be read.';
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    AppToast.show(
+      context,
+      message,
+      kind: synced ? AppToastKind.success : AppToastKind.error,
+    );
   }
 
   Future<void> _openContributionUrl() async {
@@ -71,8 +74,7 @@ class _TemplateHubPageState extends ConsumerState<TemplateHubPage> {
       const ClipboardData(text: kTemplateContributionUrl),
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Copied to clipboard')));
+    AppToast.success(context, 'Copied to clipboard');
   }
 
   void _showContributeDialog() {

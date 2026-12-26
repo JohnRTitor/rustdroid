@@ -14,29 +14,29 @@ resolver = "3"
 # `[profile.*]` at the workspace root. `rustdroid_core` must keep unwinding
 # panics so flutter_rust_bridge turns them into Dart errors.
 members = [
-  "crates/rustdroid-runtime",
-  "crates/rustdroid-git",
-  "crates/rustdroid-toolchain",
-  "crates/rustdroid-lsp-client",
-  "crates/rustdroid-terminal",
-  "crates/rustdroid-project",
-  "crates/rustdroid-search",
-  "crates/rustdroid-build",
-  "crates/rustdroid-store",
+    "crates/rustdroid-runtime",
+    "crates/rustdroid-git",
+    "crates/rustdroid-toolchain",
+    "crates/rustdroid-lsp-client",
+    "crates/rustdroid-terminal",
+    "crates/rustdroid-project",
+    "crates/rustdroid-search",
+    "crates/rustdroid-build",
+    "crates/rustdroid-store",
 ]
 # A plain `cargo build`/`cargo test` in `rust/` covers the root package and
 # every member; `-p <crate>` still checks one crate in isolation.
 default-members = [
-  ".",
-  "crates/rustdroid-runtime",
-  "crates/rustdroid-git",
-  "crates/rustdroid-toolchain",
-  "crates/rustdroid-lsp-client",
-  "crates/rustdroid-terminal",
-  "crates/rustdroid-project",
-  "crates/rustdroid-search",
-  "crates/rustdroid-build",
-  "crates/rustdroid-store",
+    ".",
+    "crates/rustdroid-runtime",
+    "crates/rustdroid-git",
+    "crates/rustdroid-toolchain",
+    "crates/rustdroid-lsp-client",
+    "crates/rustdroid-terminal",
+    "crates/rustdroid-project",
+    "crates/rustdroid-search",
+    "crates/rustdroid-build",
+    "crates/rustdroid-store",
 ]
 exclude = ["exec_shim"]
 
@@ -67,7 +67,11 @@ cargo_toml = "1.0"
 chrono = { version = "0.4", features = ["serde"] }
 headers = "0.4"
 hex = "0.4"
-git2 = { version = "0.22.0", features = ["vendored-libgit2", "vendored-openssl", "https"] }
+git2 = { version = "0.22.0", features = [
+    "vendored-libgit2",
+    "vendored-openssl",
+    "https",
+] }
 grep-matcher = "0.1"
 grep-regex = "0.1"
 grep-searcher = "0.1"
@@ -75,7 +79,10 @@ ignore = "0.4"
 infer = { version = "0.22", default-features = false }
 libc = "0.2"
 lsp-types = "0.97"
-lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz"] }
+lzma-rust2 = { version = "0.27", default-features = false, features = [
+    "std",
+    "xz",
+] }
 notify = "9"
 notify-debouncer-full = "0.8"
 nucleo-matcher = "0.3"
@@ -83,24 +90,29 @@ parking_lot = "0.13"
 pty-process = { version = "0.5.4", features = ["async"] }
 pulldown-cmark = "0.13"
 redb = "5.0.1"
-# Held on 0.12: 0.13's `rustls` feature uses rustls-platform-verifier, which
-# on Android rejects the bundled CA roots (`add_root_certificate`) and needs a
-# verifier component the app does not ship.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json", "http2"] }
+# reqwest 0.13 defaults to rustls-platform-verifier, which is problematic on
+# Android for this app. We use `tls_certs_only()` with compiled-in webpki
+# roots instead, so we do not rely on the platform verifier component.
+reqwest = { version = "0.13.5", default-features = false, features = [
+    "rustls",
+    "stream",
+    "json",
+    "http2",
+] }
+webpki-root-certs = "1"
 russh = { version = "0.67.1", default-features = false, features = [
-  # `ring` keeps the C surface small and cross-compiles cleanly to Android
-  # (the default `aws-lc-rs` backend needs its own cmake build).
-  "ring",
-  "flate2",
-  "cipher-aes-cbc",
-  "cipher-aes-ctr",
-  "cipher-aes-gcm",
-  "kex-dh",
-  "kex-ecdh",
-  "key-ecdsa",
-  "key-rsa",
-  "key-encryption",
-  "hash-sha1",
+
+    "aws-lc-rs",
+    "flate2",
+    "cipher-aes-cbc",
+    "cipher-aes-ctr",
+    "cipher-aes-gcm",
+    "kex-dh",
+    "kex-ecdh",
+    "key-ecdsa",
+    "key-rsa",
+    "key-encryption",
+    "hash-sha1",
 ] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -118,11 +130,16 @@ tracing = { version = "0.1", default-features = false, features = ["std"] }
 # tracing-subscriber, so the minimization below is overridden on Android (the
 # only target that builds the subscriber).
 tracing-android = "0.2"
-tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = [
+    "registry",
+    "std",
+] }
 url = "2"
 walkdir = "3"
 which = "8"
-zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9", default-features = false, features = [
+    "deflate-flate2-zlib-rs",
+] }
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(frb_expand)"] }
@@ -153,10 +170,19 @@ anyhow.workspace = true
 parking_lot.workspace = true
 pulldown-cmark.workspace = true
 reqwest.workspace = true
+webpki-root-certs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["fs", "io-util", "macros", "rt", "rt-multi-thread", "sync", "time"] }
+tokio = { workspace = true, features = [
+    "fs",
+    "io-util",
+    "macros",
+    "rt",
+    "rt-multi-thread",
+    "sync",
+    "time",
+] }
 tokio-util.workspace = true
 tracing.workspace = true
 

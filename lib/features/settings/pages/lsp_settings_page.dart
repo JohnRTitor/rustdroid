@@ -121,12 +121,9 @@ class _LspSettingsPageState extends ConsumerState<LspSettingsPage> {
                       n.clearRestartRequired();
                       await lsp_api.lspReloadConfig().catchError((Object _) {});
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Restart the language server from the editor LSP menu to apply.',
-                          ),
-                        ),
+                      AppToast.info(
+                        context,
+                        'Restart the language server from the editor LSP menu to apply.',
                       );
                     },
                     child: const Text('Acknowledge'),

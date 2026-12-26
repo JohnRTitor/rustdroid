@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_ui_metrics.dart';
+import '../../../../core/widgets/ui/ui.dart';
 import '../../../../src/rust/api/lsp.dart';
 import '../../../settings/pages/layout_settings_page.dart';
 import '../../../toolchain/controllers/toolchain_controller.dart';
@@ -59,11 +60,12 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
   void _haptic() => HapticFeedback.selectionClick();
 
   void _showUnavailableReason(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
-      );
+    AppToast.info(
+      context,
+      message,
+      duration: const Duration(seconds: 2),
+      replace: true,
+    );
   }
 
   void _openLayoutSettings(BuildContext context) {
@@ -671,18 +673,13 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
     if (!context.mounted) return;
     if (success) {
       if (controller.lastFormatUnchanged) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Document is already formatted.')),
-        );
+        AppToast.info(context, 'Document is already formatted.');
       }
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          controller.lastFormatError ?? 'The document could not be formatted.',
-        ),
-      ),
+    AppToast.error(
+      context,
+      controller.lastFormatError ?? 'The document could not be formatted.',
     );
   }
 
@@ -694,9 +691,7 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
     final items = await controller.requestCompletionsAtCursor();
     if (!context.mounted) return;
     if (items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No LSP completions at cursor.')),
-      );
+      AppToast.info(context, 'No LSP completions at cursor.');
       return;
     }
     final picked = await showModalBottomSheet<int>(
@@ -797,8 +792,7 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
     );
     if (!context.mounted) return;
     if (locs.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('No definition found.')));
+      AppToast.info(context, 'No definition found.');
       return;
     }
     if (locs.length == 1) {

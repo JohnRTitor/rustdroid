@@ -8,6 +8,8 @@ import 'package:rustdroid/core/services/settings_store.dart';
 import 'package:rustdroid/features/editor/controllers/editor_controller.dart';
 import 'package:rustdroid/features/settings/pages/storage_advanced_settings_page.dart';
 
+import '../../helpers/toast_test_helper.dart';
+
 void main() {
   setUp(() {
     SecretStore.shared = SecretStore(storage: InMemorySecretStorage());
@@ -55,6 +57,7 @@ void main() {
         find.text('Cleared workspace state for 3 projects.'),
         findsOneWidget,
       );
+      resetToasts();
     },
   );
 
@@ -86,6 +89,7 @@ void main() {
 
     expect(find.text('No saved workspace state to clear.'), findsOneWidget);
     expect(container.read(workspaceResetEpochProvider), 1);
+    resetToasts();
   });
 
   testWidgets('Clear All Workspace State shows error message on failure', (
@@ -121,5 +125,6 @@ void main() {
       findsOneWidget,
     );
     expect(container.read(workspaceResetEpochProvider), 0);
+    resetToasts();
   });
 }

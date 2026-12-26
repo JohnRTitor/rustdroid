@@ -81,9 +81,7 @@ class _GitSettingsPageState extends ConsumerState<GitSettingsPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToast.info(context, message, replace: true);
   }
 
   Future<void> _signInWithGithub() async {

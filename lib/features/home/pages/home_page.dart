@@ -89,18 +89,14 @@ class _HomePageState extends ConsumerState<HomePage> {
       _secretTapCount = 0;
       HapticFeedback.lightImpact();
       setState(() => _burstTrigger++);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              seasonal.effectsEnabled
-                  ? '${seasonal.promptGlyph} ${seasonal.easterEggToast}'
-                  : 'Psst! Tap the version label in Settings 7× to toggle seasons.',
-            ),
-            duration: const Duration(seconds: 3),
-          ),
-        );
+      AppToast.info(
+        context,
+        seasonal.effectsEnabled
+            ? '${seasonal.promptGlyph} ${seasonal.easterEggToast}'
+            : 'Psst! Tap the version label in Settings 7× to toggle seasons.',
+        duration: const Duration(seconds: 3),
+        replace: true,
+      );
     }
   }
 
@@ -110,14 +106,12 @@ class _HomePageState extends ConsumerState<HomePage> {
       _logoTapCount = 0;
       HapticFeedback.mediumImpact();
       ref.read(crabCompanionControllerProvider.notifier).triggerSpaceCrab();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Houston, we have a crab in orbit!'),
-            duration: Duration(seconds: 3),
-          ),
-        );
+      AppToast.info(
+        context,
+        'Houston, we have a crab in orbit!',
+        duration: const Duration(seconds: 3),
+        replace: true,
+      );
     }
   }
 

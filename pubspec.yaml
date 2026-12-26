@@ -73,6 +73,8 @@ dependencies:
   json_annotation: ^4.12.0
   flutter_svg: ^2.6.0
   flutter_rust_bridge_hooks: 2.13.0
+  # Overlay toast notifications (replaces manual ScaffoldMessenger SnackBars).
+  toastification: ^3.2.2
 
 dev_dependencies:
   flutter_test:

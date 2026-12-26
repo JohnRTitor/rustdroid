@@ -181,9 +181,7 @@ class _GithubPageState extends ConsumerState<GithubPage> {
       initialPat: pat.isNotEmpty ? pat : null,
       onCloned: (targetPath) {
         widget.onProjectCloned?.call(targetPath);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Successfully cloned ${repo.name}!')),
-        );
+        AppToast.success(context, 'Successfully cloned ${repo.name}!');
       },
     );
   }

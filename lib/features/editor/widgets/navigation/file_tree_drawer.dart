@@ -11,6 +11,7 @@ import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_ui_metrics.dart';
 import '../../../../core/widgets/file_type_icon.dart';
+import '../../../../core/widgets/ui/ui.dart';
 import '../../../../src/rust/editor/models.dart';
 import '../../../../src/rust/api/git.dart';
 import '../../../file_viewer/file_viewer_kind.dart';
@@ -123,8 +124,7 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
       await FileOpenerService.openWithSystemApp(path);
     } on FileOpenerException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+        AppToast.error(context, error.message);
       }
     }
   }

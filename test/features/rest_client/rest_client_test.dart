@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rustdroid/features/rest_client/pages/rest_client_page.dart';
 import 'package:rustdroid/src/rust/http/rest.dart';
 
+import '../../helpers/toast_test_helper.dart';
+
 HttpResponseData _fakeResponse({
   int status = 200,
   String statusText = 'OK',
@@ -194,6 +196,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('x-test'), findsOneWidget);
       expect(find.text('ok-header'), findsOneWidget);
+      resetToasts();
     });
   });
 }

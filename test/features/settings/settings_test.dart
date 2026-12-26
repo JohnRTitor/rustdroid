@@ -16,6 +16,7 @@ import 'package:rustdroid/features/settings/pages/settings_page.dart';
 import 'package:rustdroid/features/toolchain/services/toolchain_release_service.dart';
 
 import '../../helpers/fake_app_http_client.dart';
+import '../../helpers/toast_test_helper.dart';
 
 class _CacheStore extends SettingsStore {
   _CacheStore(super.backend, [this.report = const CacheClearReport()]);
@@ -126,6 +127,7 @@ void main() {
   });
 
   tearDown(() {
+    resetToasts();
     SecretStore.shared = null;
   });
 
@@ -299,6 +301,7 @@ void main() {
       await tester.tap(find.text('Remove'));
       await tester.pumpAndSettle();
       expect(await SecretStore.shared.read(SecretKey.githubPat), isNull);
+      resetToasts();
     });
 
     testWidgets(
@@ -358,9 +361,11 @@ void main() {
 
       await _openSection(tester, 'Storage & Advanced');
       await tester.tap(find.text('Clear Temporary Cache'));
-      await tester.pumpAndSettle();
+      await pumpToast(tester);
       expect(store.clearCalls, 1);
       expect(find.text('Cache cleared.'), findsOneWidget);
+      resetToasts();
+      await tester.pump();
 
       // Expand toolchain overrides
       await tester.tap(find.text('Release & Path Overrides'));
@@ -394,9 +399,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Latest release (toolchain-v2.0.0)'), findsOneWidget);
 
-      // Toggle GitHub token lookup & reset (dismiss snackbar / scroll into view)
-      ScaffoldMessenger.of(tester.element(find.text('Use GitHub token')))
-          .clearSnackBars();
+      // Toggle GitHub token lookup & reset (dismiss toast / scroll into view)
+      resetToasts();
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Use GitHub token'));
       await tester.tap(find.text('Use GitHub token'));
@@ -408,6 +412,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.useGithubTokenForReleases, isFalse);
       expect(store.toolchainReleaseTag, isEmpty);
+      resetToasts();
     });
 
     testWidgets('sub-pages open with the persisted values', (tester) async {
@@ -696,6 +701,7 @@ void main() {
       expect(store.toolchainRepo, isEmpty);
       expect(store.toolchainInstallDir, isEmpty);
       expect(store.useGithubTokenForReleases, isFalse);
+      resetToasts();
     });
 
     testWidgets('a stored release tag missing from the list stays selectable', (

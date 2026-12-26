@@ -194,57 +194,46 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
           case 'export':
             final savedPath = await _controller.exportZipToFile(p);
             if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  savedPath != null
-                      ? 'Saved ZIP to $savedPath'
-                      : 'Failed to export zip',
-                ),
-                action: savedPath != null
-                    ? SnackBarAction(
-                        label: 'Copy Path',
-                        onPressed: () {
-                          Clipboard.setData(ClipboardData(text: savedPath));
-                        },
-                      )
-                    : null,
-              ),
+            AppToast.show(
+              context,
+              savedPath != null
+                  ? 'Saved ZIP to $savedPath'
+                  : 'Failed to export zip',
+              kind: savedPath != null
+                  ? AppToastKind.success
+                  : AppToastKind.error,
+              actionLabel: savedPath != null ? 'Copy Path' : null,
+              onAction: savedPath != null
+                  ? () {
+                      Clipboard.setData(ClipboardData(text: savedPath));
+                    }
+                  : null,
             );
           case 'share':
             final result = await _controller.shareZip(p);
             if (!context.mounted) return;
             if (result.path == null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(result.shareError ?? 'Failed to export ZIP'),
-                ),
+              AppToast.error(
+                context,
+                result.shareError ?? 'Failed to export ZIP',
               );
             } else if (result.shareError != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'ZIP saved to ${result.path}, but share failed: ${result.shareError}',
-                  ),
-                  action: SnackBarAction(
-                    label: 'Copy Path',
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: result.path!));
-                    },
-                  ),
-                ),
+              AppToast.warning(
+                context,
+                'ZIP saved to ${result.path}, but share failed: ${result.shareError}',
+                actionLabel: 'Copy Path',
+                onAction: () {
+                  Clipboard.setData(ClipboardData(text: result.path!));
+                },
               );
             } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Exported and shared ZIP: ${result.path}'),
-                  action: SnackBarAction(
-                    label: 'Copy Path',
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: result.path!));
-                    },
-                  ),
-                ),
+              AppToast.success(
+                context,
+                'Exported and shared ZIP: ${result.path}',
+                actionLabel: 'Copy Path',
+                onAction: () {
+                  Clipboard.setData(ClipboardData(text: result.path!));
+                },
               );
             }
           case 'delete':

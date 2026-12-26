@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rustdroid/core/platform/host_apis.g.dart';
 import 'package:rustdroid/core/theme/app_theme.dart';
+import '../../helpers/toast_test_helper.dart';
 import 'package:rustdroid/features/projects/controllers/projects_controller.dart';
 import 'package:rustdroid/features/projects/dialogs/new_project_dialog.dart';
 import 'package:rustdroid/features/projects/dialogs/import_project_dialog.dart';
@@ -363,7 +364,10 @@ void main() {
 
       // Nothing was picked, so the dialog stays as it was and stays quiet.
       expect(find.text('No folder selected yet'), findsOneWidget);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(
+        find.textContaining('The system file picker is not available'),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
 
       // Without a folder there is nothing to import yet.
@@ -385,13 +389,13 @@ void main() {
       await tester.tap(find.text('Choose Folder…'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
       expect(
         find.textContaining('The system file picker is not available'),
         findsOneWidget,
       );
       expect(find.text('No folder selected yet'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      resetToasts();
     });
   });
 

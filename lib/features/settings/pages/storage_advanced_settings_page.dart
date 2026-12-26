@@ -152,9 +152,7 @@ class _StorageAdvancedSettingsPageState
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToast.info(context, message, replace: true);
   }
 
   Future<void> _clearCache() async {

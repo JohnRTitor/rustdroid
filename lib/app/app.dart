@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:toastification/toastification.dart';
 
 import '../core/platform/host_apis.g.dart';
 import '../core/services/app_logger.dart';
@@ -77,16 +78,25 @@ class _RustdroidAppState extends ConsumerState<RustdroidApp> {
     final uiMetrics = ref.watch(layoutSettingsProvider).toMetrics();
     final GoRouter router = ref.watch(routerProvider);
 
-    return MaterialApp.router(
-      routerConfig: router,
-      onGenerateTitle: (BuildContext context) =>
-          AppLocalizations.of(context).appTitle,
-      localizationsDelegates: MaterialUiLocalizations.delegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      debugShowCheckedModeBanner: false,
-      theme: AppThemes.buildTheme(palette, uiMetrics: uiMetrics),
-      builder: (BuildContext context, Widget? child) =>
-          SystemEdgeGestureGuard(child: child ?? const SizedBox.shrink()),
+    return ToastificationWrapper(
+      config: const ToastificationConfig(
+        alignment: Alignment.bottomCenter,
+        maxToastLimit: 3,
+        maxTitleLines: 4,
+        applyMediaQueryViewInsets: true,
+        animationDuration: Duration(milliseconds: 260),
+      ),
+      child: MaterialApp.router(
+        routerConfig: router,
+        onGenerateTitle: (BuildContext context) =>
+            AppLocalizations.of(context).appTitle,
+        localizationsDelegates: MaterialUiLocalizations.delegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        debugShowCheckedModeBanner: false,
+        theme: AppThemes.buildTheme(palette, uiMetrics: uiMetrics),
+        builder: (BuildContext context, Widget? child) =>
+            SystemEdgeGestureGuard(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

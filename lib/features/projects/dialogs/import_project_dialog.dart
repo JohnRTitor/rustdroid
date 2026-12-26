@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/app_logger.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ui/ui.dart';
 import '../../../src/rust/api/project.dart';
 import '../controllers/projects_controller.dart';
 import '../services/saf_picker.dart';
@@ -125,12 +126,7 @@ class _ImportProjectDialogState extends ConsumerState<ImportProjectDialog> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Theme.of(context).colorScheme.error,
-      ),
-    );
+    AppToast.error(context, message);
   }
 
   @override

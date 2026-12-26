@@ -7,8 +7,6 @@ use {
     reqwest::{Client, ClientBuilder},
 };
 
-use rustdroid_runtime::paths;
-
 use super::HttpError;
 
 /// The lifetime of the shared client.
@@ -68,26 +66,24 @@ pub fn shared_client_no_redirect() -> Result<Client, HttpError> {
     Ok(CLIENT_NO_REDIRECT.get_or_init(|| client).clone())
 }
 
-/// Adds the bundled CA certificates of the app to [builder].
+/// Adds the compiled-in Mozilla webpki root certificates to [builder].
 ///
-/// The bundled certificate is used when the platform does not provide a
-/// usable root store. A missing or unreadable bundle is not an error: the
-/// client then uses the roots of rustls. The toolchain downloader repeats the
-/// same logic on top of [`paths::read_ca_bundle`] (it cannot depend on this
-/// crate), so every client trusts the same roots.
-pub fn with_ca_bundle(builder: ClientBuilder) -> ClientBuilder {
-    let mut builder = builder;
-    if let Some(pem) = paths::read_ca_bundle()
-        && let Ok(certificates) = reqwest::Certificate::from_pem_bundle(&pem)
-    {
-        for certificate in certificates {
-            builder = builder.add_root_certificate(certificate);
-        }
-    }
-    builder
+/// The app uses explicit roots instead of reqwest's default
+/// `rustls-platform-verifier` path, which is not a fit for this Android
+/// runtime. The toolchain downloader repeats the same logic (it cannot depend
+/// on this crate), so every client trusts the same roots.
+fn with_webpki_roots(builder: ClientBuilder) -> Result<ClientBuilder, HttpError> {
+    let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .map(|cert| reqwest::Certificate::from_der(cert.as_ref()))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| HttpError::Request {
+            message: error.to_string(),
+        })?;
+    Ok(builder.tls_certs_only(roots))
 }
 
-/// Builds a client with the CA bundle of the app.
+/// Builds a client with the webpki root certificates.
 ///
 /// # Errors
 ///
@@ -97,11 +93,11 @@ pub fn build_client() -> Result<Client, HttpError> {
 }
 
 fn build_client_with_redirects(follow_redirects: bool) -> Result<Client, HttpError> {
-    let mut builder = with_ca_bundle(
+    let mut builder = with_webpki_roots(
         Client::builder()
             .user_agent(concat!("RustDroid/", env!("CARGO_PKG_VERSION")))
             .timeout(Duration::from_mins(2)),
-    );
+    )?;
     if !follow_redirects {
         builder = builder.redirect(reqwest::redirect::Policy::none());
     }

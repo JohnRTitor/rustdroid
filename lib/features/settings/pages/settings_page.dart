@@ -55,9 +55,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       SeasonalOverride.summer => '✦ Seasonal preview: Summer sparkles',
       SeasonalOverride.off => 'Seasonal effects: Off',
     };
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(label)));
+    AppToast.info(context, label, replace: true);
   }
 
   Future<void> _push(Widget page) async {

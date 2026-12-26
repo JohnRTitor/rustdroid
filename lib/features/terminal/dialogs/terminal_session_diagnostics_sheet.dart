@@ -174,9 +174,7 @@ class _TerminalSessionDiagnosticsSheetState
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: summaryText()));
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Diagnostics copied.')),
-                    );
+                    AppToast.success(context, 'Diagnostics copied.');
                   },
                   icon: const Icon(Icons.copy_rounded, size: 16),
                   label: const Text('Copy'),

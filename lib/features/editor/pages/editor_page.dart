@@ -617,10 +617,9 @@ class EditorPage extends ConsumerStatefulWidget {
       );
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('The run configuration could not be read: $error'),
-          ),
+        AppToast.error(
+          context,
+          'The run configuration could not be read: $error',
         );
       }
       return;
@@ -679,10 +678,9 @@ class EditorPage extends ConsumerStatefulWidget {
 
     final CargoTarget? binary = _selectRunTarget(project, runConfig);
     if (binary == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No runnable binary target was found in Cargo.toml.'),
-        ),
+      AppToast.warning(
+        context,
+        'No runnable binary target was found in Cargo.toml.',
       );
       return;
     }
@@ -692,10 +690,9 @@ class EditorPage extends ConsumerStatefulWidget {
       LaunchMode.terminal => false,
     };
     if (project.isNativeGame && launchesGame) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('The native game host is not available on this build.'),
-        ),
+      AppToast.warning(
+        context,
+        'The native game host is not available on this build.',
       );
       return;
     }
@@ -730,9 +727,7 @@ class EditorPage extends ConsumerStatefulWidget {
       } catch (error) {
         _log.warning('Failed to stage executable $executable: $error');
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not prepare binary to run: $error')),
-        );
+        AppToast.error(context, 'Could not prepare binary to run: $error');
         return;
       }
       if (!context.mounted) return;
@@ -804,14 +799,11 @@ class EditorPage extends ConsumerStatefulWidget {
   }) async {
     final bool? saved = await RunConfigDialog.show(context, projectPath);
     if (!context.mounted || saved == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          saved
-              ? 'The run configuration was saved.'
-              : 'The run configuration was reset.',
-        ),
-      ),
+    AppToast.success(
+      context,
+      saved
+          ? 'The run configuration was saved.'
+          : 'The run configuration was reset.',
     );
   }
 
@@ -845,26 +837,21 @@ class EditorPage extends ConsumerStatefulWidget {
         )) {
       return;
     }
-    final messenger = ScaffoldMessenger.of(context);
     final success = restart
         ? await controller.restartLspServer()
         : await controller.stopLspServer();
 
     if (!context.mounted) return;
 
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? (restart
-                    ? 'Language server restarted.'
-                    : 'Language server stopped.')
-              : (controller.lspErrorMessage ??
-                    (restart
-                        ? 'Failed to restart the language server.'
-                        : 'Failed to stop the language server.')),
-        ),
-      ),
+    AppToast.show(
+      context,
+      success
+          ? (restart ? 'Language server restarted.' : 'Language server stopped.')
+          : (controller.lspErrorMessage ??
+                (restart
+                    ? 'Failed to restart the language server.'
+                    : 'Failed to stop the language server.')),
+      kind: success ? AppToastKind.success : AppToastKind.error,
     );
   }
 
@@ -877,18 +864,13 @@ class EditorPage extends ConsumerStatefulWidget {
     if (!context.mounted) return;
     if (success) {
       if (controller.lastFormatUnchanged) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Document is already formatted.')),
-        );
+        AppToast.info(context, 'Document is already formatted.');
       }
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          controller.lastFormatError ?? 'The document could not be formatted.',
-        ),
-      ),
+    AppToast.error(
+      context,
+      controller.lastFormatError ?? 'The document could not be formatted.',
     );
   }
 
@@ -902,8 +884,7 @@ class EditorPage extends ConsumerStatefulWidget {
     );
     if (!context.mounted) return;
     if (locs.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('No definition found.')));
+      AppToast.info(context, 'No definition found.');
       return;
     }
     if (locs.length == 1) {
@@ -973,9 +954,7 @@ class EditorPage extends ConsumerStatefulWidget {
       newName,
     );
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Could not rename symbol.')));
+      AppToast.error(context, 'Could not rename symbol.');
     }
   }
 
@@ -1052,17 +1031,13 @@ class EditorPage extends ConsumerStatefulWidget {
   }) {
     if (available != false) return true;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$tool is not installed.'),
-          action: SnackBarAction(
-            label: 'Install',
-            onPressed: () => const ToolchainRoute().push(context),
-          ),
-        ),
-      );
+    AppToast.warning(
+      context,
+      '$tool is not installed.',
+      actionLabel: 'Install',
+      onAction: () => const ToolchainRoute().push(context),
+      replace: true,
+    );
     return false;
   }
 
@@ -1308,9 +1283,7 @@ class _EditorPageState extends ConsumerState<EditorPage>
       HapticFeedback.selectionClick();
       ref.read(crabCompanionControllerProvider.notifier).triggerSavedFlash();
     } else if (mounted && _controller.activeTab != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Failed to save the file.')));
+      AppToast.error(context, 'Failed to save the file.');
     }
   }
 
@@ -1320,9 +1293,7 @@ class _EditorPageState extends ConsumerState<EditorPage>
       HapticFeedback.selectionClick();
       ref.read(crabCompanionControllerProvider.notifier).triggerSavedFlash();
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('One or more files could not be saved.')),
-      );
+      AppToast.error(context, 'One or more files could not be saved.');
     }
   }
 
@@ -1332,17 +1303,13 @@ class _EditorPageState extends ConsumerState<EditorPage>
   /// long press), so the actions that can still be reached explain
   /// themselves and lead to the toolchain manager.
   void _reportMissingTool(String tool) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$tool is not installed.'),
-          action: SnackBarAction(
-            label: 'Install',
-            onPressed: () => const ToolchainRoute().push(context),
-          ),
-        ),
-      );
+    AppToast.warning(
+      context,
+      '$tool is not installed.',
+      actionLabel: 'Install',
+      onAction: () => const ToolchainRoute().push(context),
+      replace: true,
+    );
   }
 
   @override
@@ -1424,16 +1391,13 @@ class _EditorPageState extends ConsumerState<EditorPage>
         icon: Icons.directions_boat_rounded,
         onExecute: () {
           crabNotifier.toggleCaptainOutfit();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                ref.read(crabCompanionControllerProvider).outfit ==
-                        CrabOutfit.captain
-                    ? 'All aboard! Cargo Captain mode enabled.'
-                    : 'Captain hat stowed away.',
-              ),
-              duration: const Duration(seconds: 2),
-            ),
+          AppToast.info(
+            context,
+            ref.read(crabCompanionControllerProvider).outfit ==
+                    CrabOutfit.captain
+                ? 'All aboard! Cargo Captain mode enabled.'
+                : 'Captain hat stowed away.',
+            duration: const Duration(seconds: 2),
           );
         },
       ),
