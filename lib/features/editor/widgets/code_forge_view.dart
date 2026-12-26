@@ -165,33 +165,23 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     final wasPinchPointer = _pinchPointerIds.remove(event.pointer);
     _endPointer(event.pointer, controller);
     if (wasPinchPointer) return;
+    _lastTapLocal = event.localPosition;
+  }
 
-    final local = event.localPosition;
-    _lastTapLocal = local;
+  void _handleTapPosition(int zeroLine, int zeroCol, Offset localPosition) {
+    _lastTapLocal = localPosition;
     if (!widget.tab.isRust || !widget.tab.hasController) return;
-    final ctrl = widget.tab.controller;
-
-    // Wait one microtask so `code_forge` finishes updating `selection` if
-    // the tap moved the caret.
-    await Future<void>.delayed(Duration.zero);
-    if (!mounted) return;
-
-    int offset;
-    try {
-      offset =
-          ctrl.getTextOffsetForFloatingCursorPosition?.call(event.position) ??
-          ctrl.selection.extentOffset;
-    } catch (_) {
-      offset = ctrl.selection.extentOffset;
-    }
-    final (line, col) = _lineColFromOffset(ctrl.text, offset);
+    final line = zeroLine + 1;
+    final col = zeroCol + 1;
+    final controller = ref.read(
+      editorControllerProvider(widget.projectRoot).notifier,
+    );
     final hits = controller.diagnosticsAtPosition(line, col);
     if (hits.isEmpty) {
-      // Only dismiss if the user tapped outside the current popover area.
       if (_showPopover) _dismissPopover();
       return;
     }
-    unawaited(_openPopoverAt(local, line, col, hits));
+    unawaited(_openPopoverAt(localPosition, line, col, hits));
   }
 
   Future<void> _handleLongPress() async {
@@ -373,7 +363,6 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
         widget.tab.controller is RustDroidCodeForgeController) {
       final rdCtrl = widget.tab.controller as RustDroidCodeForgeController;
       rdCtrl
-        ..autoCloseBrackets = autoCloseBrackets
         ..onSaveRequested = () {
           unawaited(controller.saveCurrentFile());
         }
@@ -423,7 +412,7 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                   child: MaterialUiLocalizations(
                     child: CodeForge(
                       key: ValueKey(
-                        '${widget.tab.path}:${widget.tab.language}:$highlightWhitespace',
+                        '${widget.tab.path}:${widget.tab.language}',
                       ),
                       controller: widget.tab.controller,
                       undoController: widget.tab.undoRedoController,
@@ -431,6 +420,7 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                       language: languageMode,
                       customCodeSnippets: widget.tab.customSnippets,
                       tabSize: 4,
+                      onTapPosition: _handleTapPosition,
                       verticalScrollPhysics: _isPinching
                           ? const NeverScrollableScrollPhysics()
                           : const ClampingScrollPhysics(),
@@ -448,6 +438,7 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                         // keep it off in code.
                         enableKeyboardSuggestions: false,
                         enableBracketPairMatching: bracketMatching,
+                        autoCloseBrackets: autoCloseBrackets,
                       ),
                       lspSuggestionBuilder: (context, item, isSelected) {
                         final displayLabel = item.label;
@@ -492,9 +483,6 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                       },
                       editorTheme: editorTheme,
                       codeForgeStyling: CodeForgeStyling(
-                        // The active line is indicated by the color of its
-                        // line number: code_forge 12 has no hook for a
-                        // background highlight.
                         gutterStyle: GutterStyle(
                           activeLineNumberColor: activeLine
                               ? colorScheme.primary
@@ -511,6 +499,27 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                             alpha: 0.35,
                           ),
                           cursorBubbleColor: colorScheme.primary,
+                          cursorBlinkEnabled: true,
+                          cursorBlinkInterval: const Duration(seconds: 2),
+                          activeLineHighlightColor: activeLine
+                              ? colorScheme.onSurface.withValues(
+                                  alpha: EditorThemes.isDarkTheme(
+                                    state.currentTheme,
+                                  )
+                                      ? 0.055
+                                      : 0.045,
+                                )
+                              : null,
+                          documentHighlightColor: colorScheme.primary
+                              .withValues(alpha: 0.18),
+                        ),
+                        diagnosticStyle: DiagnosticStyle(
+                          errorColor: colorScheme.error,
+                          warningColor: const Color(0xFFD29922),
+                          infoColor: colorScheme.primary,
+                          hintColor: colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.7,
+                          ),
                         ),
                         bracketPairStyle: EditorThemes.getBracketPairStyle(
                           state.currentTheme,

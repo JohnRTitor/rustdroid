@@ -72,6 +72,12 @@ void main() {
                   label: 'Line Numbers',
                   isSelected: true,
                 ),
+                EditorSheetAction(
+                  id: 'toggle_word_wrap',
+                  icon: Icons.wrap_text_rounded,
+                  label: 'Word Wrap',
+                  isSelected: false,
+                ),
               ],
               onSelected: (id) => picked = id,
             ),
@@ -84,10 +90,11 @@ void main() {
       expect(find.text('Select All'), findsOneWidget);
       expect(find.text('Go to Line'), findsOneWidget);
       expect(find.text('Line Numbers'), findsOneWidget);
+      expect(find.text('Word Wrap'), findsOneWidget);
 
-      await tester.tap(find.text('Select All'));
+      await tester.tap(find.text('Word Wrap'));
       await tester.pump();
-      expect(picked, 'select_all');
+      expect(picked, 'toggle_word_wrap');
     });
   });
 }

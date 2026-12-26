@@ -1067,13 +1067,19 @@ class EditorPage extends ConsumerStatefulWidget {
   /// Show the editor theme picker.
   static void showThemeSelector(
     BuildContext context,
-    EditorController controller,
-  ) {
+    EditorController controller, {
+    ValueChanged<String>? onThemeSelected,
+  }) {
     AppThemeSwatchSheet.show(
       context,
       selectedThemeId: controller.currentTheme,
     ).then((selectedId) {
-      if (selectedId != null) controller.setTheme(selectedId);
+      if (selectedId == null) return;
+      if (onThemeSelected != null) {
+        onThemeSelected(selectedId);
+      } else {
+        controller.setTheme(selectedId);
+      }
     });
   }
 }
@@ -1191,7 +1197,22 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   Future<void> _initWorkspace() async {
     try {
-      _controller.applyPersistedFeatures(ref.read(settingsStoreProvider));
+      _controller.applyEditorSettings(ref.read(editorSettingsProvider));
+    } catch (_) {}
+    try {
+      final appearance = ref.read(appearanceSettingsProvider);
+      _controller.applyAppearanceSettings(
+        themeId: appearance.themeId,
+        fontSize: appearance.editorFontSize,
+        fontFamily: appearance.fontFamily,
+      );
+    } catch (_) {}
+    try {
+      final ra = ref.read(rustAnalyzerSettingsProvider);
+      _controller.applyRustAnalyzerFeatures(
+        inlayHints: ra.inlayHintsEnable,
+        semanticTokens: ra.semanticTokensEnable,
+      );
     } catch (_) {}
     await _controller.loadFileTree();
     // Reopen the previous session (tabs, active file, cursor) when there is one.
@@ -1441,10 +1462,18 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   /// Quick Open (Ctrl+P): fuzzy-search and open a project file.
   Future<void> _openQuickOpen() async {
+    bool hideDotfiles = true;
+    try {
+      hideDotfiles = ref.read(editorSettingsProvider).hideDotfiles;
+    } catch (_) {
+      hideDotfiles = _controller.features.isNotEmpty
+          ? ref.read(editorControllerProvider(widget.projectPath)).hideDotfiles
+          : true;
+    }
     final path = await QuickOpenDialog.show(
       context,
       projectRoot: widget.projectPath,
-      hideDotfiles: ref.read(settingsStoreProvider).hideDotfiles,
+      hideDotfiles: hideDotfiles,
     );
     if (path != null) await _controller.openFile(path);
   }
@@ -1470,7 +1499,17 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 
   void _showThemeSelector(BuildContext context) {
-    EditorPage.showThemeSelector(context, _controller);
+    EditorPage.showThemeSelector(
+      context,
+      _controller,
+      onThemeSelected: (selectedId) {
+        try {
+          ref.read(appearanceSettingsProvider.notifier).setTheme(selectedId);
+        } catch (_) {
+          _controller.setTheme(selectedId);
+        }
+      },
+    );
   }
 
   @override
@@ -1492,12 +1531,26 @@ class _EditorPageState extends ConsumerState<EditorPage> {
             }
           },
         );
-        // Apply editor setting toggles live to open sessions.
+        // Apply editor setting toggles live from Riverpod state (never read
+        // stale SettingsStore while an async TOML write is still in flight).
         ref.listen(editorSettingsProvider, (previous, next) {
           if (previous == next) return;
-          try {
-            _controller.applyPersistedFeatures(ref.read(settingsStoreProvider));
-          } catch (_) {}
+          _controller.applyEditorSettings(next);
+        });
+        ref.listen(appearanceSettingsProvider, (previous, next) {
+          if (previous == next) return;
+          _controller.applyAppearanceSettings(
+            themeId: next.themeId,
+            fontSize: next.editorFontSize,
+            fontFamily: next.fontFamily,
+          );
+        });
+        ref.listen(rustAnalyzerSettingsProvider, (previous, next) {
+          if (previous == next) return;
+          _controller.applyRustAnalyzerFeatures(
+            inlayHints: next.inlayHintsEnable,
+            semanticTokens: next.semanticTokensEnable,
+          );
         });
         final (cargoAvailable, analyzerAvailable) = ref.watch(
           toolchainControllerProvider.select(
@@ -1794,6 +1847,13 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                           isSelected:
                               editorState.features['codeFolding'] ?? true,
                         ),
+                        EditorSheetAction(
+                          id: 'toggle_word_wrap',
+                          icon: Icons.wrap_text_rounded,
+                          label: 'Word Wrap',
+                          isSelected:
+                              editorState.features['lineWrap'] ?? false,
+                        ),
                       ],
                     );
                     if (val == null || !context.mounted) return;
@@ -1857,16 +1917,37 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                         );
                         break;
                       case 'toggle_lines':
-                        _controller.toggleFeature(
-                          'lineNumbers',
-                          !(_controller.features['lineNumbers'] ?? true),
-                        );
+                        final next =
+                            !(_controller.features['lineNumbers'] ?? true);
+                        try {
+                          ref
+                              .read(editorSettingsProvider.notifier)
+                              .setLineNumbers(next);
+                        } catch (_) {
+                          _controller.toggleFeature('lineNumbers', next);
+                        }
                         break;
                       case 'toggle_folding':
-                        _controller.toggleFeature(
-                          'codeFolding',
-                          !(_controller.features['codeFolding'] ?? true),
-                        );
+                        final next =
+                            !(_controller.features['codeFolding'] ?? true);
+                        try {
+                          ref
+                              .read(editorSettingsProvider.notifier)
+                              .setCodeFolding(next);
+                        } catch (_) {
+                          _controller.toggleFeature('codeFolding', next);
+                        }
+                        break;
+                      case 'toggle_word_wrap':
+                        final next =
+                            !(_controller.features['lineWrap'] ?? false);
+                        try {
+                          ref
+                              .read(editorSettingsProvider.notifier)
+                              .setWordWrap(next);
+                        } catch (_) {
+                          _controller.toggleFeature('lineWrap', next);
+                        }
                         break;
                     }
                   },

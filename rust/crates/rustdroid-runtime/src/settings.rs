@@ -80,10 +80,14 @@ pub struct EditorSettings {
     pub line_numbers: bool,
     /// Whether code blocks can be folded.
     pub code_folding: bool,
+    /// Whether indentation guide lines are shown.
+    pub indent_guides: bool,
     /// Whether the active line is highlighted.
     pub active_line: bool,
     /// Whether matching brackets are highlighted.
     pub bracket_matching: bool,
+    /// Whether opening brackets and quotes auto-insert matching closers.
+    pub auto_close_brackets: bool,
     /// Whether trailing whitespace is highlighted.
     pub highlight_whitespace: bool,
     /// Whether completions are suggested.
@@ -102,8 +106,10 @@ impl Default for EditorSettings {
             font_size: 14.0,
             line_numbers: true,
             code_folding: true,
+            indent_guides: true,
             active_line: true,
             bracket_matching: true,
+            auto_close_brackets: true,
             highlight_whitespace: true,
             autocomplete: true,
             word_wrap: false,
@@ -722,10 +728,14 @@ define_settings_patch! {
     line_numbers: bool => "editor.line_numbers" [editor.line_numbers] false,
     /// A new "code folding" value.
     code_folding: bool => "editor.code_folding" [editor.code_folding] false,
+    /// A new "indent guides" value.
+    indent_guides: bool => "editor.indent_guides" [editor.indent_guides] false,
     /// A new "active line" value.
     active_line: bool => "editor.active_line" [editor.active_line] false,
     /// A new "bracket matching" value.
     bracket_matching: bool => "editor.bracket_matching" [editor.bracket_matching] false,
+    /// A new "auto close brackets" value.
+    auto_close_brackets: bool => "editor.auto_close_brackets" [editor.auto_close_brackets] false,
     /// A new "highlight whitespace" value.
     highlight_whitespace: bool => "editor.highlight_whitespace" [editor.highlight_whitespace] false,
     /// A new "autocomplete" value.

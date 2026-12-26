@@ -222,8 +222,10 @@ class EditorSettings {
   final double fontSize;
   final bool lineNumbers;
   final bool codeFolding;
+  final bool indentGuides;
   final bool activeLine;
   final bool bracketMatching;
+  final bool autoCloseBrackets;
   final bool highlightWhitespace;
   final bool autocomplete;
   final bool wordWrap;
@@ -234,8 +236,10 @@ class EditorSettings {
     required this.fontSize,
     required this.lineNumbers,
     required this.codeFolding,
+    required this.indentGuides,
     required this.activeLine,
     required this.bracketMatching,
+    required this.autoCloseBrackets,
     required this.highlightWhitespace,
     required this.autocomplete,
     required this.wordWrap,
@@ -248,8 +252,10 @@ class EditorSettings {
       fontSize.hashCode ^
       lineNumbers.hashCode ^
       codeFolding.hashCode ^
+      indentGuides.hashCode ^
       activeLine.hashCode ^
       bracketMatching.hashCode ^
+      autoCloseBrackets.hashCode ^
       highlightWhitespace.hashCode ^
       autocomplete.hashCode ^
       wordWrap.hashCode ^
@@ -264,8 +270,10 @@ class EditorSettings {
           fontSize == other.fontSize &&
           lineNumbers == other.lineNumbers &&
           codeFolding == other.codeFolding &&
+          indentGuides == other.indentGuides &&
           activeLine == other.activeLine &&
           bracketMatching == other.bracketMatching &&
+          autoCloseBrackets == other.autoCloseBrackets &&
           highlightWhitespace == other.highlightWhitespace &&
           autocomplete == other.autocomplete &&
           wordWrap == other.wordWrap &&
@@ -635,8 +643,10 @@ class SettingsPatch {
   final double? editorFontSize;
   final bool? lineNumbers;
   final bool? codeFolding;
+  final bool? indentGuides;
   final bool? activeLine;
   final bool? bracketMatching;
+  final bool? autoCloseBrackets;
   final bool? highlightWhitespace;
   final bool? autocomplete;
   final bool? wordWrap;
@@ -724,8 +734,10 @@ class SettingsPatch {
     this.editorFontSize,
     this.lineNumbers,
     this.codeFolding,
+    this.indentGuides,
     this.activeLine,
     this.bracketMatching,
+    this.autoCloseBrackets,
     this.highlightWhitespace,
     this.autocomplete,
     this.wordWrap,
@@ -815,8 +827,10 @@ class SettingsPatch {
       editorFontSize.hashCode ^
       lineNumbers.hashCode ^
       codeFolding.hashCode ^
+      indentGuides.hashCode ^
       activeLine.hashCode ^
       bracketMatching.hashCode ^
+      autoCloseBrackets.hashCode ^
       highlightWhitespace.hashCode ^
       autocomplete.hashCode ^
       wordWrap.hashCode ^
@@ -908,8 +922,10 @@ class SettingsPatch {
           editorFontSize == other.editorFontSize &&
           lineNumbers == other.lineNumbers &&
           codeFolding == other.codeFolding &&
+          indentGuides == other.indentGuides &&
           activeLine == other.activeLine &&
           bracketMatching == other.bracketMatching &&
+          autoCloseBrackets == other.autoCloseBrackets &&
           highlightWhitespace == other.highlightWhitespace &&
           autocomplete == other.autocomplete &&
           wordWrap == other.wordWrap &&

@@ -38,6 +38,12 @@ class EditorSettingsPage extends ConsumerWidget {
                 onChanged: notifier.setCodeFolding,
               ),
               AppSwitchRow(
+                title: 'Indent Guide Lines',
+                subtitle: 'Show vertical guides at each indent level',
+                value: settings.indentGuides,
+                onChanged: notifier.setIndentGuides,
+              ),
+              AppSwitchRow(
                 title: 'Bracket Matching',
                 subtitle: 'Highlight matching bracket pair',
                 value: settings.bracketMatching,

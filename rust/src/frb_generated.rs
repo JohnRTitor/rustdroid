@@ -5460,8 +5460,10 @@ const _: fn() = || {
         let _: f64 = EditorSettings.font_size;
         let _: bool = EditorSettings.line_numbers;
         let _: bool = EditorSettings.code_folding;
+        let _: bool = EditorSettings.indent_guides;
         let _: bool = EditorSettings.active_line;
         let _: bool = EditorSettings.bracket_matching;
+        let _: bool = EditorSettings.auto_close_brackets;
         let _: bool = EditorSettings.highlight_whitespace;
         let _: bool = EditorSettings.autocomplete;
         let _: bool = EditorSettings.word_wrap;
@@ -5879,8 +5881,10 @@ const _: fn() = || {
         let _: Option<f64> = SettingsPatch.editor_font_size;
         let _: Option<bool> = SettingsPatch.line_numbers;
         let _: Option<bool> = SettingsPatch.code_folding;
+        let _: Option<bool> = SettingsPatch.indent_guides;
         let _: Option<bool> = SettingsPatch.active_line;
         let _: Option<bool> = SettingsPatch.bracket_matching;
+        let _: Option<bool> = SettingsPatch.auto_close_brackets;
         let _: Option<bool> = SettingsPatch.highlight_whitespace;
         let _: Option<bool> = SettingsPatch.autocomplete;
         let _: Option<bool> = SettingsPatch.word_wrap;
@@ -6435,8 +6439,10 @@ impl SseDecode for crate::api::settings::EditorSettings {
         let mut var_fontSize = <f64>::sse_decode(deserializer);
         let mut var_lineNumbers = <bool>::sse_decode(deserializer);
         let mut var_codeFolding = <bool>::sse_decode(deserializer);
+        let mut var_indentGuides = <bool>::sse_decode(deserializer);
         let mut var_activeLine = <bool>::sse_decode(deserializer);
         let mut var_bracketMatching = <bool>::sse_decode(deserializer);
+        let mut var_autoCloseBrackets = <bool>::sse_decode(deserializer);
         let mut var_highlightWhitespace = <bool>::sse_decode(deserializer);
         let mut var_autocomplete = <bool>::sse_decode(deserializer);
         let mut var_wordWrap = <bool>::sse_decode(deserializer);
@@ -6446,8 +6452,10 @@ impl SseDecode for crate::api::settings::EditorSettings {
             font_size: var_fontSize,
             line_numbers: var_lineNumbers,
             code_folding: var_codeFolding,
+            indent_guides: var_indentGuides,
             active_line: var_activeLine,
             bracket_matching: var_bracketMatching,
+            auto_close_brackets: var_autoCloseBrackets,
             highlight_whitespace: var_highlightWhitespace,
             autocomplete: var_autocomplete,
             word_wrap: var_wordWrap,
@@ -8459,8 +8467,10 @@ impl SseDecode for crate::api::settings::SettingsPatch {
         let mut var_editorFontSize = <Option<f64>>::sse_decode(deserializer);
         let mut var_lineNumbers = <Option<bool>>::sse_decode(deserializer);
         let mut var_codeFolding = <Option<bool>>::sse_decode(deserializer);
+        let mut var_indentGuides = <Option<bool>>::sse_decode(deserializer);
         let mut var_activeLine = <Option<bool>>::sse_decode(deserializer);
         let mut var_bracketMatching = <Option<bool>>::sse_decode(deserializer);
+        let mut var_autoCloseBrackets = <Option<bool>>::sse_decode(deserializer);
         let mut var_highlightWhitespace = <Option<bool>>::sse_decode(deserializer);
         let mut var_autocomplete = <Option<bool>>::sse_decode(deserializer);
         let mut var_wordWrap = <Option<bool>>::sse_decode(deserializer);
@@ -8550,8 +8560,10 @@ impl SseDecode for crate::api::settings::SettingsPatch {
             editor_font_size: var_editorFontSize,
             line_numbers: var_lineNumbers,
             code_folding: var_codeFolding,
+            indent_guides: var_indentGuides,
             active_line: var_activeLine,
             bracket_matching: var_bracketMatching,
+            auto_close_brackets: var_autoCloseBrackets,
             highlight_whitespace: var_highlightWhitespace,
             autocomplete: var_autocomplete,
             word_wrap: var_wordWrap,
@@ -9565,8 +9577,10 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::settings::EditorSe
             self.0.font_size.into_into_dart().into_dart(),
             self.0.line_numbers.into_into_dart().into_dart(),
             self.0.code_folding.into_into_dart().into_dart(),
+            self.0.indent_guides.into_into_dart().into_dart(),
             self.0.active_line.into_into_dart().into_dart(),
             self.0.bracket_matching.into_into_dart().into_dart(),
+            self.0.auto_close_brackets.into_into_dart().into_dart(),
             self.0.highlight_whitespace.into_into_dart().into_dart(),
             self.0.autocomplete.into_into_dart().into_dart(),
             self.0.word_wrap.into_into_dart().into_dart(),
@@ -11335,8 +11349,10 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::settings::Settings
             self.0.editor_font_size.into_into_dart().into_dart(),
             self.0.line_numbers.into_into_dart().into_dart(),
             self.0.code_folding.into_into_dart().into_dart(),
+            self.0.indent_guides.into_into_dart().into_dart(),
             self.0.active_line.into_into_dart().into_dart(),
             self.0.bracket_matching.into_into_dart().into_dart(),
+            self.0.auto_close_brackets.into_into_dart().into_dart(),
             self.0.highlight_whitespace.into_into_dart().into_dart(),
             self.0.autocomplete.into_into_dart().into_dart(),
             self.0.word_wrap.into_into_dart().into_dart(),
@@ -12091,8 +12107,10 @@ impl SseEncode for crate::api::settings::EditorSettings {
         <f64>::sse_encode(self.font_size, serializer);
         <bool>::sse_encode(self.line_numbers, serializer);
         <bool>::sse_encode(self.code_folding, serializer);
+        <bool>::sse_encode(self.indent_guides, serializer);
         <bool>::sse_encode(self.active_line, serializer);
         <bool>::sse_encode(self.bracket_matching, serializer);
+        <bool>::sse_encode(self.auto_close_brackets, serializer);
         <bool>::sse_encode(self.highlight_whitespace, serializer);
         <bool>::sse_encode(self.autocomplete, serializer);
         <bool>::sse_encode(self.word_wrap, serializer);
@@ -13626,8 +13644,10 @@ impl SseEncode for crate::api::settings::SettingsPatch {
         <Option<f64>>::sse_encode(self.editor_font_size, serializer);
         <Option<bool>>::sse_encode(self.line_numbers, serializer);
         <Option<bool>>::sse_encode(self.code_folding, serializer);
+        <Option<bool>>::sse_encode(self.indent_guides, serializer);
         <Option<bool>>::sse_encode(self.active_line, serializer);
         <Option<bool>>::sse_encode(self.bracket_matching, serializer);
+        <Option<bool>>::sse_encode(self.auto_close_brackets, serializer);
         <Option<bool>>::sse_encode(self.highlight_whitespace, serializer);
         <Option<bool>>::sse_encode(self.autocomplete, serializer);
         <Option<bool>>::sse_encode(self.word_wrap, serializer);

@@ -426,7 +426,7 @@ void main() {
 
       // Hub summaries reflect the persisted values.
       expect(find.text('Nord · 20 pt'), findsOneWidget);
-      expect(find.text('7 of 9 on'), findsOneWidget);
+      expect(find.text('8 of 10 on'), findsOneWidget);
       expect(find.text('18 pt · Keys off'), findsOneWidget);
 
       await _openSection(tester, 'Appearance');

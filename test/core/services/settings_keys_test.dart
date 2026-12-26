@@ -24,6 +24,7 @@ void main() {
     SettingsKeys.fontFamily,
     SettingsKeys.lineNumbers,
     SettingsKeys.codeFolding,
+    SettingsKeys.indentGuides,
     SettingsKeys.highlightWhitespace,
     SettingsKeys.activeLine,
     SettingsKeys.bracketMatching,

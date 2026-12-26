@@ -139,6 +139,9 @@ class SettingsStore {
   /// The preference key of the "code folding" toggle.
   static const String codeFoldingKey = SettingsKeys.codeFolding;
 
+  /// The preference key of the "indent guide lines" toggle.
+  static const String indentGuidesKey = SettingsKeys.indentGuides;
+
   /// The preference key of the "highlight trailing whitespace" toggle.
   static const String highlightWhitespaceKey = SettingsKeys.highlightWhitespace;
 
@@ -233,6 +236,7 @@ class SettingsStore {
     fontFamilyKey,
     lineNumbersKey,
     codeFoldingKey,
+    indentGuidesKey,
     highlightWhitespaceKey,
     activeLineKey,
     bracketMatchingKey,
@@ -355,6 +359,9 @@ class SettingsStore {
   /// Whether the code folding is enabled on a fresh installation.
   static const bool defaultCodeFolding = true;
 
+  /// Whether indentation guide lines are shown on a fresh installation.
+  static const bool defaultIndentGuides = true;
+
   /// Whether trailing whitespace is highlighted on a fresh installation.
   static const bool defaultHighlightWhitespace = true;
 
@@ -457,6 +464,9 @@ class SettingsStore {
 
   /// Whether the editor folds functions, structs and code blocks.
   bool get codeFolding => _readBool(codeFoldingKey, defaultCodeFolding);
+
+  /// Whether the editor displays indentation guide lines.
+  bool get indentGuides => _readBool(indentGuidesKey, defaultIndentGuides);
 
   /// Whether the editor highlights trailing whitespace.
   bool get highlightWhitespace =>
@@ -723,6 +733,10 @@ class SettingsStore {
 
   /// Stores whether the editor folds code blocks.
   Future<void> setCodeFolding(bool value) => _writeBool(codeFoldingKey, value);
+
+  /// Stores whether the editor shows indentation guide lines.
+  Future<void> setIndentGuides(bool value) =>
+      _writeBool(indentGuidesKey, value);
 
   /// Stores whether the editor highlights trailing whitespace.
   Future<void> setHighlightWhitespace(bool value) =>

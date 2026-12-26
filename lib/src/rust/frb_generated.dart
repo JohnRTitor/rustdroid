@@ -5791,19 +5791,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EditorSettings dco_decode_editor_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return EditorSettings(
       fontSize: dco_decode_f_64(arr[0]),
       lineNumbers: dco_decode_bool(arr[1]),
       codeFolding: dco_decode_bool(arr[2]),
-      activeLine: dco_decode_bool(arr[3]),
-      bracketMatching: dco_decode_bool(arr[4]),
-      highlightWhitespace: dco_decode_bool(arr[5]),
-      autocomplete: dco_decode_bool(arr[6]),
-      wordWrap: dco_decode_bool(arr[7]),
-      hideDotfiles: dco_decode_bool(arr[8]),
-      autoSaveBeforeRun: dco_decode_bool(arr[9]),
+      indentGuides: dco_decode_bool(arr[3]),
+      activeLine: dco_decode_bool(arr[4]),
+      bracketMatching: dco_decode_bool(arr[5]),
+      autoCloseBrackets: dco_decode_bool(arr[6]),
+      highlightWhitespace: dco_decode_bool(arr[7]),
+      autocomplete: dco_decode_bool(arr[8]),
+      wordWrap: dco_decode_bool(arr[9]),
+      hideDotfiles: dco_decode_bool(arr[10]),
+      autoSaveBeforeRun: dco_decode_bool(arr[11]),
     );
   }
 
@@ -7115,8 +7117,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SettingsPatch dco_decode_settings_patch(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 87)
-      throw Exception('unexpected arr length: expect 87 but see ${arr.length}');
+    if (arr.length != 89)
+      throw Exception('unexpected arr length: expect 89 but see ${arr.length}');
     return SettingsPatch(
       themeId: dco_decode_opt_String(arr[0]),
       fontFamily: dco_decode_opt_String(arr[1]),
@@ -7137,74 +7139,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       editorFontSize: dco_decode_opt_box_autoadd_f_64(arr[16]),
       lineNumbers: dco_decode_opt_box_autoadd_bool(arr[17]),
       codeFolding: dco_decode_opt_box_autoadd_bool(arr[18]),
-      activeLine: dco_decode_opt_box_autoadd_bool(arr[19]),
-      bracketMatching: dco_decode_opt_box_autoadd_bool(arr[20]),
-      highlightWhitespace: dco_decode_opt_box_autoadd_bool(arr[21]),
-      autocomplete: dco_decode_opt_box_autoadd_bool(arr[22]),
-      wordWrap: dco_decode_opt_box_autoadd_bool(arr[23]),
-      hideDotfiles: dco_decode_opt_box_autoadd_bool(arr[24]),
-      autoSaveBeforeRun: dco_decode_opt_box_autoadd_bool(arr[25]),
-      terminalThemeId: dco_decode_opt_String(arr[26]),
-      terminalFontSize: dco_decode_opt_box_autoadd_f_64(arr[27]),
-      showExtraKeys: dco_decode_opt_box_autoadd_bool(arr[28]),
-      cursorBlink: dco_decode_opt_box_autoadd_bool(arr[29]),
-      showPathStrip: dco_decode_opt_box_autoadd_bool(arr[30]),
-      terminalDefaultCwd: dco_decode_opt_String(arr[31]),
-      terminalCwdPresets: dco_decode_opt_list_terminal_cwd_preset(arr[32]),
-      gitAuthorName: dco_decode_opt_String(arr[33]),
-      gitAuthorEmail: dco_decode_opt_String(arr[34]),
-      useExternalProjectsRoot: dco_decode_opt_box_autoadd_bool(arr[35]),
-      sshProfiles: dco_decode_opt_list_ssh_profile(arr[36]),
-      toolchainRepo: dco_decode_opt_String(arr[37]),
-      toolchainReleaseTag: dco_decode_opt_String(arr[38]),
-      toolchainInstallDir: dco_decode_opt_String(arr[39]),
-      useGithubTokenForReleases: dco_decode_opt_box_autoadd_bool(arr[40]),
-      maxConcurrentDownloads: dco_decode_opt_box_autoadd_u_32(arr[41]),
-      keepDownloadedArchives: dco_decode_opt_box_autoadd_bool(arr[42]),
-      rustflags: dco_decode_opt_String(arr[43]),
-      cargoJobs: dco_decode_opt_box_autoadd_u_32(arr[44]),
-      cargoOffline: dco_decode_opt_box_autoadd_bool(arr[45]),
-      cargoLocked: dco_decode_opt_box_autoadd_bool(arr[46]),
-      cargoIncremental: dco_decode_opt_box_autoadd_bool(arr[47]),
-      cargoCheckCommand: dco_decode_opt_String(arr[48]),
-      cargoTermColor: dco_decode_opt_String(arr[49]),
-      cargoTermVerbose: dco_decode_opt_box_autoadd_bool(arr[50]),
-      cargoHttpTimeoutSecs: dco_decode_opt_box_autoadd_u_32(arr[51]),
-      rustcWrapper: dco_decode_opt_String(arr[52]),
-      rustBacktrace: dco_decode_opt_String(arr[53]),
-      extraCargoArgs: dco_decode_opt_String(arr[54]),
-      extraEnv: dco_decode_opt_String(arr[55]),
-      raMemoryPreset: dco_decode_opt_String(arr[56]),
-      raLruCapacity: dco_decode_opt_box_autoadd_u_32(arr[57]),
-      raNumThreads: dco_decode_opt_box_autoadd_u_32(arr[58]),
-      raCachePriming: dco_decode_opt_box_autoadd_bool(arr[59]),
-      raDiagnosticsEnable: dco_decode_opt_box_autoadd_bool(arr[60]),
-      raDiagnosticsExperimental: dco_decode_opt_box_autoadd_bool(arr[61]),
-      raDiagnosticsDisabled: dco_decode_opt_String(arr[62]),
-      raLiveDiagnosticsPull: dco_decode_opt_box_autoadd_bool(arr[63]),
-      raCheckOnSave: dco_decode_opt_box_autoadd_bool(arr[64]),
-      raCheckCommand: dco_decode_opt_String(arr[65]),
-      raCheckAllTargets: dco_decode_opt_box_autoadd_bool(arr[66]),
-      raCheckExtraArgs: dco_decode_opt_String(arr[67]),
-      raBuildScriptsEnable: dco_decode_opt_box_autoadd_bool(arr[68]),
-      raProcMacroEnable: dco_decode_opt_box_autoadd_bool(arr[69]),
-      raCargoAllFeatures: dco_decode_opt_box_autoadd_bool(arr[70]),
-      raCargoNoDefaultFeatures: dco_decode_opt_box_autoadd_bool(arr[71]),
-      raCargoFeatures: dco_decode_opt_String(arr[72]),
-      raCargoTargetOverride: dco_decode_opt_String(arr[73]),
-      raCompletionAutoimport: dco_decode_opt_box_autoadd_bool(arr[74]),
-      raCompletionPostfix: dco_decode_opt_box_autoadd_bool(arr[75]),
-      raCompletionCallableSnippets: dco_decode_opt_String(arr[76]),
-      raInlayHintsEnable: dco_decode_opt_box_autoadd_bool(arr[77]),
-      raInlayTypeHints: dco_decode_opt_box_autoadd_bool(arr[78]),
-      raInlayParameterHints: dco_decode_opt_box_autoadd_bool(arr[79]),
-      raInlayChainingHints: dco_decode_opt_box_autoadd_bool(arr[80]),
-      raInlayBindingModeHints: dco_decode_opt_box_autoadd_bool(arr[81]),
-      raSemanticTokensEnable: dco_decode_opt_box_autoadd_bool(arr[82]),
-      raRustfmtExtraArgs: dco_decode_opt_String(arr[83]),
-      raLensEnable: dco_decode_opt_box_autoadd_bool(arr[84]),
-      raLogLevel: dco_decode_opt_String(arr[85]),
-      customThemes: dco_decode_opt_list_custom_theme(arr[86]),
+      indentGuides: dco_decode_opt_box_autoadd_bool(arr[19]),
+      activeLine: dco_decode_opt_box_autoadd_bool(arr[20]),
+      bracketMatching: dco_decode_opt_box_autoadd_bool(arr[21]),
+      autoCloseBrackets: dco_decode_opt_box_autoadd_bool(arr[22]),
+      highlightWhitespace: dco_decode_opt_box_autoadd_bool(arr[23]),
+      autocomplete: dco_decode_opt_box_autoadd_bool(arr[24]),
+      wordWrap: dco_decode_opt_box_autoadd_bool(arr[25]),
+      hideDotfiles: dco_decode_opt_box_autoadd_bool(arr[26]),
+      autoSaveBeforeRun: dco_decode_opt_box_autoadd_bool(arr[27]),
+      terminalThemeId: dco_decode_opt_String(arr[28]),
+      terminalFontSize: dco_decode_opt_box_autoadd_f_64(arr[29]),
+      showExtraKeys: dco_decode_opt_box_autoadd_bool(arr[30]),
+      cursorBlink: dco_decode_opt_box_autoadd_bool(arr[31]),
+      showPathStrip: dco_decode_opt_box_autoadd_bool(arr[32]),
+      terminalDefaultCwd: dco_decode_opt_String(arr[33]),
+      terminalCwdPresets: dco_decode_opt_list_terminal_cwd_preset(arr[34]),
+      gitAuthorName: dco_decode_opt_String(arr[35]),
+      gitAuthorEmail: dco_decode_opt_String(arr[36]),
+      useExternalProjectsRoot: dco_decode_opt_box_autoadd_bool(arr[37]),
+      sshProfiles: dco_decode_opt_list_ssh_profile(arr[38]),
+      toolchainRepo: dco_decode_opt_String(arr[39]),
+      toolchainReleaseTag: dco_decode_opt_String(arr[40]),
+      toolchainInstallDir: dco_decode_opt_String(arr[41]),
+      useGithubTokenForReleases: dco_decode_opt_box_autoadd_bool(arr[42]),
+      maxConcurrentDownloads: dco_decode_opt_box_autoadd_u_32(arr[43]),
+      keepDownloadedArchives: dco_decode_opt_box_autoadd_bool(arr[44]),
+      rustflags: dco_decode_opt_String(arr[45]),
+      cargoJobs: dco_decode_opt_box_autoadd_u_32(arr[46]),
+      cargoOffline: dco_decode_opt_box_autoadd_bool(arr[47]),
+      cargoLocked: dco_decode_opt_box_autoadd_bool(arr[48]),
+      cargoIncremental: dco_decode_opt_box_autoadd_bool(arr[49]),
+      cargoCheckCommand: dco_decode_opt_String(arr[50]),
+      cargoTermColor: dco_decode_opt_String(arr[51]),
+      cargoTermVerbose: dco_decode_opt_box_autoadd_bool(arr[52]),
+      cargoHttpTimeoutSecs: dco_decode_opt_box_autoadd_u_32(arr[53]),
+      rustcWrapper: dco_decode_opt_String(arr[54]),
+      rustBacktrace: dco_decode_opt_String(arr[55]),
+      extraCargoArgs: dco_decode_opt_String(arr[56]),
+      extraEnv: dco_decode_opt_String(arr[57]),
+      raMemoryPreset: dco_decode_opt_String(arr[58]),
+      raLruCapacity: dco_decode_opt_box_autoadd_u_32(arr[59]),
+      raNumThreads: dco_decode_opt_box_autoadd_u_32(arr[60]),
+      raCachePriming: dco_decode_opt_box_autoadd_bool(arr[61]),
+      raDiagnosticsEnable: dco_decode_opt_box_autoadd_bool(arr[62]),
+      raDiagnosticsExperimental: dco_decode_opt_box_autoadd_bool(arr[63]),
+      raDiagnosticsDisabled: dco_decode_opt_String(arr[64]),
+      raLiveDiagnosticsPull: dco_decode_opt_box_autoadd_bool(arr[65]),
+      raCheckOnSave: dco_decode_opt_box_autoadd_bool(arr[66]),
+      raCheckCommand: dco_decode_opt_String(arr[67]),
+      raCheckAllTargets: dco_decode_opt_box_autoadd_bool(arr[68]),
+      raCheckExtraArgs: dco_decode_opt_String(arr[69]),
+      raBuildScriptsEnable: dco_decode_opt_box_autoadd_bool(arr[70]),
+      raProcMacroEnable: dco_decode_opt_box_autoadd_bool(arr[71]),
+      raCargoAllFeatures: dco_decode_opt_box_autoadd_bool(arr[72]),
+      raCargoNoDefaultFeatures: dco_decode_opt_box_autoadd_bool(arr[73]),
+      raCargoFeatures: dco_decode_opt_String(arr[74]),
+      raCargoTargetOverride: dco_decode_opt_String(arr[75]),
+      raCompletionAutoimport: dco_decode_opt_box_autoadd_bool(arr[76]),
+      raCompletionPostfix: dco_decode_opt_box_autoadd_bool(arr[77]),
+      raCompletionCallableSnippets: dco_decode_opt_String(arr[78]),
+      raInlayHintsEnable: dco_decode_opt_box_autoadd_bool(arr[79]),
+      raInlayTypeHints: dco_decode_opt_box_autoadd_bool(arr[80]),
+      raInlayParameterHints: dco_decode_opt_box_autoadd_bool(arr[81]),
+      raInlayChainingHints: dco_decode_opt_box_autoadd_bool(arr[82]),
+      raInlayBindingModeHints: dco_decode_opt_box_autoadd_bool(arr[83]),
+      raSemanticTokensEnable: dco_decode_opt_box_autoadd_bool(arr[84]),
+      raRustfmtExtraArgs: dco_decode_opt_String(arr[85]),
+      raLensEnable: dco_decode_opt_box_autoadd_bool(arr[86]),
+      raLogLevel: dco_decode_opt_String(arr[87]),
+      customThemes: dco_decode_opt_list_custom_theme(arr[88]),
     );
   }
 
@@ -7889,8 +7893,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_fontSize = sse_decode_f_64(deserializer);
     var var_lineNumbers = sse_decode_bool(deserializer);
     var var_codeFolding = sse_decode_bool(deserializer);
+    var var_indentGuides = sse_decode_bool(deserializer);
     var var_activeLine = sse_decode_bool(deserializer);
     var var_bracketMatching = sse_decode_bool(deserializer);
+    var var_autoCloseBrackets = sse_decode_bool(deserializer);
     var var_highlightWhitespace = sse_decode_bool(deserializer);
     var var_autocomplete = sse_decode_bool(deserializer);
     var var_wordWrap = sse_decode_bool(deserializer);
@@ -7900,8 +7906,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fontSize: var_fontSize,
       lineNumbers: var_lineNumbers,
       codeFolding: var_codeFolding,
+      indentGuides: var_indentGuides,
       activeLine: var_activeLine,
       bracketMatching: var_bracketMatching,
+      autoCloseBrackets: var_autoCloseBrackets,
       highlightWhitespace: var_highlightWhitespace,
       autocomplete: var_autocomplete,
       wordWrap: var_wordWrap,
@@ -9709,8 +9717,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_editorFontSize = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_lineNumbers = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_codeFolding = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_indentGuides = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_activeLine = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_bracketMatching = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_autoCloseBrackets = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_highlightWhitespace = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_autocomplete = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_wordWrap = sse_decode_opt_box_autoadd_bool(deserializer);
@@ -9827,8 +9837,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       editorFontSize: var_editorFontSize,
       lineNumbers: var_lineNumbers,
       codeFolding: var_codeFolding,
+      indentGuides: var_indentGuides,
       activeLine: var_activeLine,
       bracketMatching: var_bracketMatching,
+      autoCloseBrackets: var_autoCloseBrackets,
       highlightWhitespace: var_highlightWhitespace,
       autocomplete: var_autocomplete,
       wordWrap: var_wordWrap,
@@ -10592,8 +10604,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.fontSize, serializer);
     sse_encode_bool(self.lineNumbers, serializer);
     sse_encode_bool(self.codeFolding, serializer);
+    sse_encode_bool(self.indentGuides, serializer);
     sse_encode_bool(self.activeLine, serializer);
     sse_encode_bool(self.bracketMatching, serializer);
+    sse_encode_bool(self.autoCloseBrackets, serializer);
     sse_encode_bool(self.highlightWhitespace, serializer);
     sse_encode_bool(self.autocomplete, serializer);
     sse_encode_bool(self.wordWrap, serializer);
@@ -12060,8 +12074,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.editorFontSize, serializer);
     sse_encode_opt_box_autoadd_bool(self.lineNumbers, serializer);
     sse_encode_opt_box_autoadd_bool(self.codeFolding, serializer);
+    sse_encode_opt_box_autoadd_bool(self.indentGuides, serializer);
     sse_encode_opt_box_autoadd_bool(self.activeLine, serializer);
     sse_encode_opt_box_autoadd_bool(self.bracketMatching, serializer);
+    sse_encode_opt_box_autoadd_bool(self.autoCloseBrackets, serializer);
     sse_encode_opt_box_autoadd_bool(self.highlightWhitespace, serializer);
     sse_encode_opt_box_autoadd_bool(self.autocomplete, serializer);
     sse_encode_opt_box_autoadd_bool(self.wordWrap, serializer);

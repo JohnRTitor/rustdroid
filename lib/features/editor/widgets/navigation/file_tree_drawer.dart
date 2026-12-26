@@ -321,11 +321,11 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
 
   void _toggleHiddenFiles(bool currentlyHidden) {
     final nextHidden = !currentlyHidden;
-    _controller.setHideDotfiles(nextHidden);
     try {
       ref.read(editorSettingsProvider.notifier).setHideDotfiles(nextHidden);
     } catch (_) {
       // Standalone widget tests may not mount settingsStoreProvider.
+      _controller.setHideDotfiles(nextHidden);
     }
   }
 

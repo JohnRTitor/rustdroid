@@ -54,6 +54,9 @@ abstract final class SettingsKeys {
   /// The key of the "code folding" toggle.
   static const String codeFolding = 'rustdroid.settings.code_folding';
 
+  /// The key of the "indent guide lines" toggle.
+  static const String indentGuides = 'rustdroid.settings.indent_guides';
+
   /// The key of the "highlight trailing whitespace" toggle.
   static const String highlightWhitespace =
       'rustdroid.settings.highlight_whitespace';

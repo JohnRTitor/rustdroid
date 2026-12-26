@@ -338,9 +338,12 @@ class LayoutSettings extends _$LayoutSettings {
 // ---------------------------------------------------------------------------
 
 class EditorSettingsState {
+  static const int totalCount = 10;
+
   const EditorSettingsState({
     required this.lineNumbers,
     required this.codeFolding,
+    this.indentGuides = SettingsStore.defaultIndentGuides,
     required this.bracketMatching,
     required this.highlightWhitespace,
     required this.wordWrap,
@@ -352,6 +355,7 @@ class EditorSettingsState {
 
   final bool lineNumbers;
   final bool codeFolding;
+  final bool indentGuides;
   final bool bracketMatching;
   final bool highlightWhitespace;
   final bool wordWrap;
@@ -363,6 +367,7 @@ class EditorSettingsState {
   int get enabledCount => [
     lineNumbers,
     codeFolding,
+    indentGuides,
     bracketMatching,
     highlightWhitespace,
     autocomplete,
@@ -375,6 +380,7 @@ class EditorSettingsState {
   EditorSettingsState copyWith({
     bool? lineNumbers,
     bool? codeFolding,
+    bool? indentGuides,
     bool? bracketMatching,
     bool? highlightWhitespace,
     bool? wordWrap,
@@ -385,6 +391,7 @@ class EditorSettingsState {
   }) => EditorSettingsState(
     lineNumbers: lineNumbers ?? this.lineNumbers,
     codeFolding: codeFolding ?? this.codeFolding,
+    indentGuides: indentGuides ?? this.indentGuides,
     bracketMatching: bracketMatching ?? this.bracketMatching,
     highlightWhitespace: highlightWhitespace ?? this.highlightWhitespace,
     wordWrap: wordWrap ?? this.wordWrap,
@@ -403,6 +410,7 @@ class EditorSettings extends _$EditorSettings {
     return EditorSettingsState(
       lineNumbers: store.lineNumbers,
       codeFolding: store.codeFolding,
+      indentGuides: store.indentGuides,
       bracketMatching: store.bracketMatching,
       highlightWhitespace: store.highlightWhitespace,
       wordWrap: store.wordWrap,
@@ -429,6 +437,11 @@ class EditorSettings extends _$EditorSettings {
   void setCodeFolding(bool value) {
     state = state.copyWith(codeFolding: value);
     _persist((s) => s.setCodeFolding(value));
+  }
+
+  void setIndentGuides(bool value) {
+    state = state.copyWith(indentGuides: value);
+    _persist((s) => s.setIndentGuides(value));
   }
 
   void setBracketMatching(bool value) {

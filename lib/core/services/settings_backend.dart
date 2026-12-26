@@ -182,9 +182,11 @@ Map<String, Object?> _flatten(model.IdeSettings settings) {
     SettingsKeys.editorFontSize: settings.editor.fontSize,
     SettingsKeys.lineNumbers: settings.editor.lineNumbers,
     SettingsKeys.codeFolding: settings.editor.codeFolding,
+    SettingsKeys.indentGuides: settings.editor.indentGuides,
     SettingsKeys.highlightWhitespace: settings.editor.highlightWhitespace,
     SettingsKeys.activeLine: settings.editor.activeLine,
     SettingsKeys.bracketMatching: settings.editor.bracketMatching,
+    SettingsKeys.autoCloseBrackets: settings.editor.autoCloseBrackets,
     SettingsKeys.autocomplete: settings.editor.autocomplete,
     SettingsKeys.wordWrap: settings.editor.wordWrap,
     SettingsKeys.hideDotfiles: settings.editor.hideDotfiles,
@@ -305,12 +307,16 @@ model.SettingsPatch? _patchFor(String key, Object? value) {
       return model.SettingsPatch(lineNumbers: value as bool);
     case SettingsKeys.codeFolding:
       return model.SettingsPatch(codeFolding: value as bool);
+    case SettingsKeys.indentGuides:
+      return model.SettingsPatch(indentGuides: value as bool);
     case SettingsKeys.highlightWhitespace:
       return model.SettingsPatch(highlightWhitespace: value as bool);
     case SettingsKeys.activeLine:
       return model.SettingsPatch(activeLine: value as bool);
     case SettingsKeys.bracketMatching:
       return model.SettingsPatch(bracketMatching: value as bool);
+    case SettingsKeys.autoCloseBrackets:
+      return model.SettingsPatch(autoCloseBrackets: value as bool);
     case SettingsKeys.autocomplete:
       return model.SettingsPatch(autocomplete: value as bool);
     case SettingsKeys.wordWrap:

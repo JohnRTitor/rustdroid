@@ -11,6 +11,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/services/app_logger.dart';
 import '../../../core/services/settings_store.dart';
 import '../../../core/theme/app_fonts.dart';
+import '../../settings/controllers/settings_providers.dart';
 import '../../../src/rust/api/editor.dart' as editor_api;
 import '../../../src/rust/api/lsp.dart' as lsp_api;
 import '../../../src/rust/editor/models.dart';
@@ -768,26 +769,81 @@ class EditorController extends _$EditorController {
     _pendingLspText.clear();
   }
 
-  /// Apply the persisted editor preferences to the feature toggles.
-  void applyPersistedFeatures(SettingsStore store) {
+  /// Apply live editor settings directly from [EditorSettingsState], avoiding
+  /// any stale read from an in-flight asynchronous [SettingsStore] write.
+  void applyEditorSettings(EditorSettingsState settings) {
     _update(
       (state) => state.copyWith(
         features: Map<String, bool>.unmodifiable(<String, bool>{
           ...state.features,
-          'lineNumbers': store.lineNumbers,
-          'codeFolding': store.codeFolding,
-          'lineWrap': store.wordWrap,
-          'activeLine': store.activeLine,
-          'bracketMatching': store.bracketMatching,
-          'highlightWhitespace': store.highlightWhitespace,
-          'autocompletion': store.autocomplete,
-          'autoCloseBrackets': store.autoCloseBrackets,
-          'inlayHints': store.raInlayHintsEnable,
-          'semanticTokens': store.raSemanticTokensEnable,
+          'lineNumbers': settings.lineNumbers,
+          'codeFolding': settings.codeFolding,
+          'indentLineStatus': settings.indentGuides,
+          'lineWrap': settings.wordWrap,
+          'activeLine': settings.activeLine,
+          'bracketMatching': settings.bracketMatching,
+          'highlightWhitespace': settings.highlightWhitespace,
+          'autocompletion': settings.autocomplete,
+          'autoCloseBrackets': settings.autoCloseBrackets,
         }),
+        hideDotfiles: settings.hideDotfiles,
+      ),
+    );
+  }
+
+  /// Apply live appearance settings (theme, font size, font family).
+  void applyAppearanceSettings({
+    required String themeId,
+    required double fontSize,
+    required String fontFamily,
+  }) {
+    _update(
+      (state) => state.copyWith(
+        currentTheme: themeId,
+        fontSize: fontSize,
+        fontFamily: monoFamilyFor(fontFamily),
+      ),
+    );
+  }
+
+  /// Apply live rust-analyzer decoration toggles.
+  void applyRustAnalyzerFeatures({
+    required bool inlayHints,
+    required bool semanticTokens,
+  }) {
+    _update(
+      (state) => state.copyWith(
+        features: Map<String, bool>.unmodifiable(<String, bool>{
+          ...state.features,
+          'inlayHints': inlayHints,
+          'semanticTokens': semanticTokens,
+        }),
+      ),
+    );
+  }
+
+  /// Apply the persisted editor preferences to the feature toggles.
+  void applyPersistedFeatures(SettingsStore store) {
+    applyEditorSettings(
+      EditorSettingsState(
+        lineNumbers: store.lineNumbers,
+        codeFolding: store.codeFolding,
+        indentGuides: store.indentGuides,
+        bracketMatching: store.bracketMatching,
+        highlightWhitespace: store.highlightWhitespace,
+        wordWrap: store.wordWrap,
+        autocomplete: store.autocomplete,
         hideDotfiles: store.hideDotfiles,
-        // The editor font size is persisted as well; the slider of the
-        // settings page changes the editor immediately after reopening it.
+        activeLine: store.activeLine,
+        autoCloseBrackets: store.autoCloseBrackets,
+      ),
+    );
+    applyRustAnalyzerFeatures(
+      inlayHints: store.raInlayHintsEnable,
+      semanticTokens: store.raSemanticTokensEnable,
+    );
+    _update(
+      (state) => state.copyWith(
         fontSize: store.editorFontSize,
         fontFamily: monoFamilyFor(store.fontFamily),
       ),
@@ -1931,19 +1987,18 @@ class EditorController extends _$EditorController {
             col: state.cursorCol,
           );
           if (_isDisposed || !identical(state.activeTab, active)) return;
-          active.controller.clearLineDecorations();
-          for (var i = 0; i < highlights.length; i++) {
-            final h = highlights[i];
-            active.controller.addLineDecoration(
-              LineDecoration(
-                id: 'lsp-hl-$i',
-                startLine: h.range.start.line - 1,
-                endLine: h.range.end.line - 1,
-                type: LineDecorationType.background,
-                color: const Color(0x1F58A6FF),
-              ),
-            );
-          }
+          active.controller.setDocumentHighlights(
+            highlights
+                .map(
+                  (h) => DocumentHighlight(
+                    startLine: (h.range.start.line - 1).clamp(0, 999999),
+                    startColumn: (h.range.start.column - 1).clamp(0, 999999),
+                    endLine: (h.range.end.line - 1).clamp(0, 999999),
+                    endColumn: (h.range.end.column - 1).clamp(0, 999999),
+                  ),
+                )
+                .toList(growable: false),
+          );
         } catch (_) {}
       },
     );

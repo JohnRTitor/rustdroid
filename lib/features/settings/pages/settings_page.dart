@@ -170,7 +170,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               AppNavRow(
                 icon: Icons.code_rounded,
                 title: 'Editor',
-                value: '$editorCount of 9 on',
+                value: '$editorCount of ${EditorSettingsState.totalCount} on',
                 onTap: () => _push(const EditorSettingsPage()),
               ),
               AppNavRow(
