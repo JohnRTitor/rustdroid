@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -28,7 +27,6 @@ class AppPaths {
     required this.projectsRoot,
     required this.externalProjectsRoot,
     required this.configDir,
-    required this.caBundlePath,
   });
 
   /// The private files directory of the app.
@@ -56,9 +54,6 @@ class AppPaths {
 
   /// The directory that holds `settings.toml` and the custom themes.
   final Directory configDir;
-
-  /// The path of the extracted CA bundle.
-  final String caBundlePath;
 
   /// The directory the on-device toolchain is installed into.
   ///
@@ -89,7 +84,6 @@ class AppPaths {
     projectsRoot: projectsRoot.path,
     externalProjectsRoot: externalProjectsRoot?.path,
     configDir: configDir.path,
-    caBundlePath: caBundlePath,
   );
 }
 
@@ -106,9 +100,6 @@ class AppPathsService {
   /// It is used when the permission to access it was granted.
   static const String externalProjectsRootPath =
       '/storage/emulated/0/RustDroid/Projects';
-
-  /// The asset the CA bundle is extracted from.
-  static const String caBundleAsset = 'assets/certificates/cacert.pem';
 
   static AppPaths? _current;
 
@@ -239,7 +230,6 @@ class AppPathsService {
       projectsRoot: projects,
       externalProjectsRoot: await _externalProjectsRoot(),
       configDir: config,
-      caBundlePath: await _extractCaBundle(support),
     );
 
     await initializeRuntimePaths(paths: paths.toBridgePaths());
@@ -279,29 +269,4 @@ class AppPathsService {
     }
   }
 
-  /// Copies the bundled CA certificate to a readable file and returns its
-  /// path.
-  ///
-  /// The Rust HTTP and Git stacks need a file path: an asset cannot be read
-  /// as a plain file on Android. An empty string is returned when the
-  /// certificate could not be extracted; the callers then fall back to the
-  /// certificate of the toolchain or of the host.
-  static Future<String> _extractCaBundle(Directory support) async {
-    final Directory directory = Directory(p.join(support.path, 'certificates'));
-    final File file = File(p.join(directory.path, 'cacert.pem'));
-    try {
-      if (!await file.exists()) {
-        final ByteData data = await rootBundle.load(caBundleAsset);
-        await directory.create(recursive: true);
-        await file.writeAsBytes(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-          flush: true,
-        );
-      }
-      return file.path;
-    } catch (error) {
-      _log.warning('Could not extract the CA bundle: $error');
-      return '';
-    }
-  }
 }

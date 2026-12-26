@@ -38,17 +38,14 @@ pub struct AppRuntimePaths {
     pub external_projects_root: Option<String>,
     /// The directory that holds `settings.toml` and the custom themes.
     pub config_dir: String,
-    /// The path of the extracted CA bundle.
-    pub ca_bundle_path: String,
 }
 
 impl AppRuntimePaths {
     /// Checks that every required path is non-empty.
     ///
-    /// `native_lib_dir`, `external_projects_root` and `ca_bundle_path` are
-    /// optional: the native library directory is not exposed on every
-    /// platform, the external projects root only exists when the shared
-    /// storage is available and the CA bundle may not have been extracted.
+    /// `native_lib_dir` and `external_projects_root` are optional: the native
+    /// library directory is not exposed on every platform and the external
+    /// projects root only exists when the shared storage is available.
     ///
     /// # Errors
     ///
@@ -158,19 +155,84 @@ pub fn paths() -> Option<&'static AppRuntimePaths> {
     RUNTIME_PATHS.get()
 }
 
-/// The content of the CA bundle of the app, when it was extracted.
+/// Ensures a PEM CA bundle exists on disk and returns its path.
 ///
-/// The bundle is optional: a platform that provides a usable root store does
-/// not need it, and a missing or unreadable file is reported as `None` instead
-/// of an error. Every HTTP client of the backend reads the certificates from
-/// here, so the path lookup and the file read live in one place.
+/// Rust HTTP clients use compiled-in webpki roots, but some tools (notably
+/// `cargo`) require a CA bundle *file path* (`CARGO_HTTP_CAINFO`). The bundle
+/// is materialized from `webpki-root-certs` into a writable runtime directory
+/// so no packaged asset is needed.
 #[must_use]
-pub fn read_ca_bundle() -> Option<Vec<u8>> {
+pub fn ensure_ca_bundle() -> Option<PathBuf> {
     let paths = paths()?;
-    if paths.ca_bundle_path.is_empty() {
+    let dir = PathBuf::from(&paths.support_dir).join("certificates");
+    // Distinct name so an old Dart-extracted `cacert.pem` from a previous app
+    // version is not trusted/reused by accident.
+    let path = dir.join("webpki-cacert.pem");
+    if std::fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_file()) {
+        return Some(path);
+    }
+    if let Err(error) = std::fs::create_dir_all(&dir) {
+        tracing::warn!("Could not create CA bundle directory {}: {error}", dir.display());
         return None;
     }
-    std::fs::read(&paths.ca_bundle_path).ok()
+    let pem = webpki_root_certs_pem();
+    let mut tmp = match tempfile::Builder::new()
+        .prefix("webpki-cacert.pem.tmp.")
+        .tempfile_in(&dir)
+    {
+        Ok(file) => file,
+        Err(error) => {
+            tracing::warn!("Could not create temporary CA bundle in {}: {error}", dir.display());
+            return None;
+        }
+    };
+    if let Err(error) = std::io::Write::write_all(&mut tmp, pem.as_bytes()) {
+        tracing::warn!("Could not write CA bundle: {error}");
+        return None;
+    }
+    if let Err(error) = tmp.persist(&path) {
+        tracing::warn!("Could not install CA bundle {}: {error}", path.display());
+        return None;
+    }
+    Some(path)
+}
+
+fn webpki_root_certs_pem() -> String {
+    // Conservative capacity: ~1.3KB per cert.
+    let mut pem = String::with_capacity(webpki_root_certs::TLS_SERVER_ROOT_CERTS.len() * 1400);
+    for cert in webpki_root_certs::TLS_SERVER_ROOT_CERTS {
+        pem.push_str("-----BEGIN CERTIFICATE-----\n");
+        push_base64_lines(&mut pem, cert.as_ref());
+        pem.push_str("-----END CERTIFICATE-----\n");
+    }
+    pem
+}
+
+fn push_base64_lines(out: &mut String, bytes: &[u8]) {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut line_len = 0usize;
+    for chunk in bytes.chunks(3) {
+        let mut buf = [0u8; 4];
+        let n = chunk.len();
+        let b0 = chunk[0];
+        let b1 = if n > 1 { chunk[1] } else { 0 };
+        let b2 = if n > 2 { chunk[2] } else { 0 };
+        buf[0] = ALPHABET[((b0 >> 2) & 0x3f) as usize];
+        buf[1] = ALPHABET[(((b0 & 0x03) << 4) | ((b1 >> 4) & 0x0f)) as usize];
+        buf[2] = if n > 1 { ALPHABET[(((b1 & 0x0f) << 2) | ((b2 >> 6) & 0x03)) as usize] } else { b'=' };
+        buf[3] = if n > 2 { ALPHABET[(b2 & 0x3f) as usize] } else { b'=' };
+        for b in buf {
+            out.push(char::from(b));
+            line_len += 1;
+            if line_len == 64 {
+                out.push('\n');
+                line_len = 0;
+            }
+        }
+    }
+    if line_len != 0 {
+        out.push('\n');
+    }
 }
 
 /// The toolchain install directory the user configured, if any.
@@ -269,12 +331,13 @@ pub fn validate_toolchain_dir(
 
     // The archive is merged into the directory: it must neither contain one
     // of these paths nor live inside one of them.
-    let protected = [
+    let mut protected = vec![
         Some(PathBuf::from(&paths.config_dir)),
         Some(PathBuf::from(&paths.projects_root)),
         paths.external_projects_root.clone().map(PathBuf::from),
-        Some(PathBuf::from(&paths.ca_bundle_path)),
     ];
+    // The materialized CA bundle lives under support_dir/certificates.
+    protected.push(Some(PathBuf::from(&paths.support_dir).join("certificates")));
     for protected in protected.into_iter().flatten() {
         // The optional paths may be unset: an empty path is a prefix of every
         // path and would reject everything.
@@ -538,7 +601,6 @@ mod tests {
         paths.tmp_dir = format!("{files}/tmp");
         paths.projects_root = format!("{files}/Projects");
         paths.config_dir = format!("{files}/config");
-        paths.ca_bundle_path = format!("{files}/certificates/cacert.pem");
         (dir, paths)
     }
 
@@ -559,7 +621,6 @@ mod tests {
     fn test_validate_allows_the_optional_paths_to_be_empty() {
         let mut paths = sample_paths();
         paths.native_lib_dir = String::new();
-        paths.ca_bundle_path = String::new();
         paths.external_projects_root = None;
 
         assert_eq!(paths.validate(), Ok(()));
@@ -664,10 +725,9 @@ mod tests {
 
     #[test]
     fn test_configured_toolchain_dir_accepts_unset_optional_paths() {
-        // The CA bundle and the external projects root are optional: an empty
-        // value must not make every directory unsafe.
+        // The external projects root is optional: an empty value must not make
+        // every directory unsafe.
         let mut paths = sample_paths();
-        paths.ca_bundle_path = String::new();
         paths.external_projects_root = Some(String::new());
 
         assert_eq!(
@@ -870,6 +930,16 @@ mod tests {
                 .to_string_lossy()
                 .starts_with("app-")
         );
+    }
+
+    #[test]
+    fn webpki_root_certs_pem_has_one_block_per_root() {
+        let pem = super::webpki_root_certs_pem();
+        let begin_count = pem.matches("-----BEGIN CERTIFICATE-----").count();
+        let end_count = pem.matches("-----END CERTIFICATE-----").count();
+        assert_eq!(begin_count, webpki_root_certs::TLS_SERVER_ROOT_CERTS.len());
+        assert_eq!(end_count, begin_count);
+        assert!(pem.ends_with("-----END CERTIFICATE-----\n"));
     }
 
     #[test]

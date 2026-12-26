@@ -148,7 +148,6 @@ fn runtime_mirrors_cover_every_field() {
         projects_root,
         external_projects_root,
         config_dir,
-        ca_bundle_path,
     });
     check_struct_mirror!(TextPosition, _TextPosition, { line, column });
     check_struct_mirror!(TextRange, _TextRange, { start, end });

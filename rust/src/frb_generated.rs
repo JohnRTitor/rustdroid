@@ -28,7 +28,7 @@
 // Section: imports
 
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
-use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
 use flutter_rust_bridge::{Handler, IntoIntoDart};
 
 // Section: boilerplate
@@ -5399,7 +5399,6 @@ const _: fn() = || {
         let _: String = AppRuntimePaths.projects_root;
         let _: Option<String> = AppRuntimePaths.external_projects_root;
         let _: String = AppRuntimePaths.config_dir;
-        let _: String = AppRuntimePaths.ca_bundle_path;
     }
     {
         let AppearanceSettings = None::<crate::api::settings::AppearanceSettings>.unwrap();
@@ -6180,7 +6179,6 @@ impl SseDecode for crate::api::runtime::AppRuntimePaths {
         let mut var_projectsRoot = <String>::sse_decode(deserializer);
         let mut var_externalProjectsRoot = <Option<String>>::sse_decode(deserializer);
         let mut var_configDir = <String>::sse_decode(deserializer);
-        let mut var_caBundlePath = <String>::sse_decode(deserializer);
         return crate::api::runtime::AppRuntimePaths {
             files_dir: var_filesDir,
             support_dir: var_supportDir,
@@ -6190,7 +6188,6 @@ impl SseDecode for crate::api::runtime::AppRuntimePaths {
             projects_root: var_projectsRoot,
             external_projects_root: var_externalProjectsRoot,
             config_dir: var_configDir,
-            ca_bundle_path: var_caBundlePath,
         };
     }
 }
@@ -9262,7 +9259,6 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::runtime::AppRuntim
             self.0.projects_root.into_into_dart().into_dart(),
             self.0.external_projects_root.into_into_dart().into_dart(),
             self.0.config_dir.into_into_dart().into_dart(),
-            self.0.ca_bundle_path.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11927,7 +11923,6 @@ impl SseEncode for crate::api::runtime::AppRuntimePaths {
         <String>::sse_encode(self.projects_root, serializer);
         <Option<String>>::sse_encode(self.external_projects_root, serializer);
         <String>::sse_encode(self.config_dir, serializer);
-        <String>::sse_encode(self.ca_bundle_path, serializer);
     }
 }
 
@@ -14004,7 +13999,7 @@ mod io {
     use flutter_rust_bridge::for_generated::byteorder::{
         NativeEndian, ReadBytesExt, WriteBytesExt,
     };
-    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate
@@ -14028,7 +14023,7 @@ mod web {
     };
     use flutter_rust_bridge::for_generated::wasm_bindgen;
     use flutter_rust_bridge::for_generated::wasm_bindgen::prelude::*;
-    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate

@@ -257,18 +257,12 @@ pub fn detect_cargo_binary() -> String {
 
 #[must_use]
 pub fn detect_ca_bundle() -> Option<String> {
-    let mut candidates = Vec::new();
-    if let Some(paths) = paths::paths() {
-        candidates.push(paths.ca_bundle_path.clone());
+    if let Some(path) = paths::ensure_ca_bundle() {
+        return Some(path.to_string_lossy().into_owned());
     }
-    // The bundled certificate is used during development, where the assets
-    // are plain files; on Android it is extracted to the runtime path.
-    candidates.push("assets/certificates/cacert.pem".to_string());
-    candidates.push("/etc/ssl/certs/ca-certificates.crt".to_string());
-
-    candidates
-        .into_iter()
-        .find(|candidate| Path::new(candidate).exists())
+    // Host fallback for non-Android/dev environments.
+    let host = "/etc/ssl/certs/ca-certificates.crt";
+    Path::new(host).exists().then(|| host.to_string())
 }
 
 /// Auto-configure .cargo/config.toml for Android cross-compilation linker.

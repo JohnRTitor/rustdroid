@@ -38,7 +38,6 @@ pub struct _AppRuntimePaths {
     pub projects_root: String,
     pub external_projects_root: Option<String>,
     pub config_dir: String,
-    pub ca_bundle_path: String,
 }
 
 /// Installs the runtime paths of the app.

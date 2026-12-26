@@ -666,7 +666,6 @@ class _StorageAdvancedSettingsPageState
                                 _runtimePaths!.externalProjectsRoot ?? '—',
                               ),
                               ('config', _runtimePaths!.configDir),
-                              ('caBundle', _runtimePaths!.caBundlePath),
                             ])
                               Padding(
                                 padding: const EdgeInsets.symmetric(

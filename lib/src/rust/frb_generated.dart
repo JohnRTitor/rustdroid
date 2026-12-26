@@ -5496,8 +5496,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AppRuntimePaths dco_decode_app_runtime_paths(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return AppRuntimePaths(
       filesDir: dco_decode_String(arr[0]),
       supportDir: dco_decode_String(arr[1]),
@@ -5507,7 +5507,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       projectsRoot: dco_decode_String(arr[5]),
       externalProjectsRoot: dco_decode_opt_String(arr[6]),
       configDir: dco_decode_String(arr[7]),
-      caBundlePath: dco_decode_String(arr[8]),
     );
   }
 
@@ -7559,7 +7558,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_projectsRoot = sse_decode_String(deserializer);
     var var_externalProjectsRoot = sse_decode_opt_String(deserializer);
     var var_configDir = sse_decode_String(deserializer);
-    var var_caBundlePath = sse_decode_String(deserializer);
     return AppRuntimePaths(
       filesDir: var_filesDir,
       supportDir: var_supportDir,
@@ -7569,7 +7567,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       projectsRoot: var_projectsRoot,
       externalProjectsRoot: var_externalProjectsRoot,
       configDir: var_configDir,
-      caBundlePath: var_caBundlePath,
     );
   }
 
@@ -10335,7 +10332,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.projectsRoot, serializer);
     sse_encode_opt_String(self.externalProjectsRoot, serializer);
     sse_encode_String(self.configDir, serializer);
-    sse_encode_String(self.caBundlePath, serializer);
   }
 
   @protected

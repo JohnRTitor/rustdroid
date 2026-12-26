@@ -71,7 +71,6 @@ pub fn sample_paths() -> AppRuntimePaths {
         projects_root: "/app/files/Projects".to_string(),
         external_projects_root: None,
         config_dir: "/app/files/config".to_string(),
-        ca_bundle_path: "/app/files/certificates/cacert.pem".to_string(),
     }
 }
 

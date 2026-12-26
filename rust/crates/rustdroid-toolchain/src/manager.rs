@@ -1802,11 +1802,9 @@ fn version_command(bin_path: &Path) -> Command {
         {
             cmd.env("TMPDIR", &runtime_paths.tmp_dir);
         }
-        if !runtime_paths.ca_bundle_path.is_empty()
-            && Path::new(&runtime_paths.ca_bundle_path).is_file()
-        {
-            cmd.env("CARGO_HTTP_CAINFO", &runtime_paths.ca_bundle_path);
-            cmd.env("SSL_CERT_FILE", &runtime_paths.ca_bundle_path);
+        if let Some(ca_bundle) = rustdroid_runtime::paths::ensure_ca_bundle() {
+            cmd.env("CARGO_HTTP_CAINFO", &ca_bundle);
+            cmd.env("SSL_CERT_FILE", &ca_bundle);
         }
     }
     if let Some(preload) = rustdroid_runtime::paths::ld_preload_env() {

@@ -15,7 +15,6 @@ void main() {
     projectsRoot: Directory('/data/app/support/projects'),
     externalProjectsRoot: externalProjectsRoot,
     configDir: Directory('/data/app/support/config'),
-    caBundlePath: '/data/app/support/certificates/cacert.pem',
   );
 
   group('AppPaths', () {
@@ -51,7 +50,6 @@ void main() {
         '/storage/emulated/0/RustDroid/Projects',
       );
       expect(bridge.configDir, '/data/app/support/config');
-      expect(bridge.caBundlePath, '/data/app/support/certificates/cacert.pem');
     });
 
     test('keeps a missing external projects root null across the bridge', () {

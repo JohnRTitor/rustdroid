@@ -2870,6 +2870,8 @@ dependencies = [
  "tempfile",
  "thiserror",
  "toml",
+ "tracing",
+ "webpki-root-certs",
 ]
 
 [[package]]

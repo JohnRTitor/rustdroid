@@ -67,7 +67,6 @@ class AppRuntimePaths {
   final String projectsRoot;
   final String? externalProjectsRoot;
   final String configDir;
-  final String caBundlePath;
 
   const AppRuntimePaths({
     required this.filesDir,
@@ -78,7 +77,6 @@ class AppRuntimePaths {
     required this.projectsRoot,
     this.externalProjectsRoot,
     required this.configDir,
-    required this.caBundlePath,
   });
 
   @override
@@ -90,8 +88,7 @@ class AppRuntimePaths {
       nativeLibDir.hashCode ^
       projectsRoot.hashCode ^
       externalProjectsRoot.hashCode ^
-      configDir.hashCode ^
-      caBundlePath.hashCode;
+      configDir.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -105,8 +102,7 @@ class AppRuntimePaths {
           nativeLibDir == other.nativeLibDir &&
           projectsRoot == other.projectsRoot &&
           externalProjectsRoot == other.externalProjectsRoot &&
-          configDir == other.configDir &&
-          caBundlePath == other.caBundlePath;
+          configDir == other.configDir;
 }
 
 /// The Dart view of [`TextPosition`].
