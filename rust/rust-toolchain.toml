@@ -1,0 +1,8 @@
+[toolchain]
+# native_toolchain_rust requires an exact channel version/date for reproducible builds.
+channel = "1.101.0"
+targets = [
+    "aarch64-linux-android",
+    "armv7-linux-androideabi",
+    "x86_64-linux-android",
+]

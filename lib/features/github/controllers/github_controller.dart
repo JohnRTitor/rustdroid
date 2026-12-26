@@ -205,9 +205,7 @@ class GithubController extends _$GithubController {
         state = state.copyWith(errorMessage: 'Search Error: ${res.statusCode}');
       }
     } catch (e) {
-      state = state.copyWith(
-        errorMessage: 'Failed to search repositories: $e',
-      );
+      state = state.copyWith(errorMessage: 'Failed to search repositories: $e');
     } finally {
       state = state.copyWith(isLoading: false);
     }

@@ -105,9 +105,7 @@ class FakeTerminalApi implements RustLibApi {
   }
 
   @override
-  bool crateApiTerminalIsTerminalAlive({
-    required int sessionId,
-  }) => true;
+  bool crateApiTerminalIsTerminalAlive({required int sessionId}) => true;
 
   @override
   Future<void> crateApiTerminalWriteTerminal({

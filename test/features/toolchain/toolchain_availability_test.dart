@@ -16,14 +16,8 @@ ToolchainInfo _info({
 }) => ToolchainInfo(
   installPath: '/toolchain',
   diskUsageMb: BigInt.from(42),
-  rustc: ToolInfo(
-    available: rustc,
-    version: rustc ? 'rustc 1.85.0' : null,
-  ),
-  cargo: ToolInfo(
-    available: cargo,
-    version: cargo ? 'cargo 1.85.0' : null,
-  ),
+  rustc: ToolInfo(available: rustc, version: rustc ? 'rustc 1.85.0' : null),
+  cargo: ToolInfo(available: cargo, version: cargo ? 'cargo 1.85.0' : null),
   rustAnalyzer: ToolInfo(
     available: analyzer,
     version: analyzer ? 'rust-analyzer 1.85.0' : null,
@@ -61,7 +55,8 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) async => _info(cargo: false),
+            (ref) =>
+                ({String? customPath}) async => _info(cargo: false),
           ),
         ],
       );
@@ -78,40 +73,41 @@ void main() {
       expect(state.isLoading, isFalse);
     });
 
-    test('concurrent probes share one native call and the result is cached', () async {
-      var calls = 0;
-      final completer = Completer<ToolchainInfo>();
-      final container = ProviderContainer(
-        overrides: [
-          toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) {
-              calls++;
-              return completer.future;
-            },
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
+    test(
+      'concurrent probes share one native call and the result is cached',
+      () async {
+        var calls = 0;
+        final completer = Completer<ToolchainInfo>();
+        final container = ProviderContainer(
+          overrides: [
+            toolchainInfoLoaderProvider.overrideWith(
+              (ref) => ({String? customPath}) {
+                calls++;
+                return completer.future;
+              },
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      final controller = container.read(
-        toolchainControllerProvider.notifier,
-      );
-      final first = controller.loadToolchainInfo();
-      final second = controller.loadToolchainInfo();
-      expect(calls, 1, reason: 'the running probe is shared');
+        final controller = container.read(toolchainControllerProvider.notifier);
+        final first = controller.loadToolchainInfo();
+        final second = controller.loadToolchainInfo();
+        expect(calls, 1, reason: 'the running probe is shared');
 
-      completer.complete(_info());
-      await Future.wait([first, second]);
-      expect(calls, 1);
+        completer.complete(_info());
+        await Future.wait([first, second]);
+        expect(calls, 1);
 
-      // An already probed toolchain is served from the cache.
-      await controller.loadToolchainInfo();
-      expect(calls, 1);
+        // An already probed toolchain is served from the cache.
+        await controller.loadToolchainInfo();
+        expect(calls, 1);
 
-      // The refresh buttons force a new probe.
-      await controller.loadToolchainInfo(force: true);
-      expect(calls, 2);
-    });
+        // The refresh buttons force a new probe.
+        await controller.loadToolchainInfo(force: true);
+        expect(calls, 2);
+      },
+    );
 
     test('a failed probe is not cached and can be retried', () async {
       var calls = 0;
@@ -128,9 +124,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final controller = container.read(
-        toolchainControllerProvider.notifier,
-      );
+      final controller = container.read(toolchainControllerProvider.notifier);
       await controller.loadToolchainInfo();
 
       var state = container.read(toolchainControllerProvider);
@@ -144,7 +138,8 @@ void main() {
       expect(state.isProbed, isTrue);
     });
 
-    test('customPath is forwarded to the loader', () async {      String? seen;
+    test('customPath is forwarded to the loader', () async {
+      String? seen;
       final container = ProviderContainer(
         overrides: [
           toolchainInfoLoaderProvider.overrideWith(
@@ -167,15 +162,14 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) async => _info(analyzer: false),
+            (ref) =>
+                ({String? customPath}) async => _info(analyzer: false),
           ),
         ],
       );
       addTearDown(container.dispose);
 
-      final controller = container.read(
-        toolchainControllerProvider.notifier,
-      );
+      final controller = container.read(toolchainControllerProvider.notifier);
       await controller.loadToolchainInfo();
 
       // A release with one asset per tool: rustc, cargo and the analyzer.
@@ -183,13 +177,19 @@ void main() {
         tag: 'v1',
         title: 'v1',
         assets: <ToolchainReleaseAsset>[
-          for (final id in <String>['rust_std', 'rustc', 'cargo', 'rust_analyzer'])
+          for (final id in <String>[
+            'rust_std',
+            'rustc',
+            'cargo',
+            'rust_analyzer',
+          ])
             ToolchainReleaseAsset(
               id: id,
               name: id,
               fileName: '$id.tar.xz',
               sizeBytes: 1024,
-              downloadUrl: 'https://github.com/o/r/releases/download/v1/$id.tar.xz',
+              downloadUrl:
+                  'https://github.com/o/r/releases/download/v1/$id.tar.xz',
               isManifestComponent: true,
             ),
         ],
@@ -206,7 +206,8 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) async => _info(analyzer: false),
+            (ref) =>
+                ({String? customPath}) async => _info(analyzer: false),
           ),
         ],
       );
@@ -232,8 +233,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) async =>
-                _info(rustc: false, cargo: false, analyzer: false),
+            (ref) =>
+                ({String? customPath}) async =>
+                    _info(rustc: false, cargo: false, analyzer: false),
           ),
         ],
       );
@@ -257,20 +259,21 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) async => ToolchainInfo(
-              installPath: '/toolchain',
-              diskUsageMb: BigInt.zero,
-              rustc: const ToolInfo(
-                available: true,
-                version: 'rustc 1.85.0',
-              ),
-              cargo: const ToolInfo(
-                available: true,
-                version: 'cargo 1.85.0',
-              ),
-              // The analyzer was found but cannot run.
-              rustAnalyzer: const ToolInfo(available: true),
-            ),
+            (ref) =>
+                ({String? customPath}) async => ToolchainInfo(
+                  installPath: '/toolchain',
+                  diskUsageMb: BigInt.zero,
+                  rustc: const ToolInfo(
+                    available: true,
+                    version: 'rustc 1.85.0',
+                  ),
+                  cargo: const ToolInfo(
+                    available: true,
+                    version: 'cargo 1.85.0',
+                  ),
+                  // The analyzer was found but cannot run.
+                  rustAnalyzer: const ToolInfo(available: true),
+                ),
           ),
         ],
       );
@@ -299,7 +302,8 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) => completer.future,
+            (ref) =>
+                ({String? customPath}) => completer.future,
           ),
         ],
       );

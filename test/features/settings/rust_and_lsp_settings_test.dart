@@ -87,7 +87,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('rust-analyzer is not installed'), findsOneWidget);
+    expect(
+      find.textContaining('rust-analyzer is not installed'),
+      findsOneWidget,
+    );
     expect(find.text('Install'), findsOneWidget);
   });
 }

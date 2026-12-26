@@ -127,10 +127,7 @@ class _GitHistoryViewState extends ConsumerState<GitHistoryView> {
                       Padding(
                         padding: const EdgeInsets.only(left: 6),
                         child: ChoiceChip(
-                          label: Text(
-                            b.name,
-                            style: monoStyle(fontSize: 11),
-                          ),
+                          label: Text(b.name, style: monoStyle(fontSize: 11)),
                           selected:
                               !state.historyAllRefs &&
                               state.historyRefName == b.name,
@@ -149,8 +146,7 @@ class _GitHistoryViewState extends ConsumerState<GitHistoryView> {
             ],
           ),
         ),
-        if (state.isLoadingHistory)
-          const LinearProgressIndicator(minHeight: 2),
+        if (state.isLoadingHistory) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child: history.isEmpty
               ? AppEmptyState(

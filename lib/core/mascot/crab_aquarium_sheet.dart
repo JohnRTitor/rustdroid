@@ -248,7 +248,11 @@ class _AquariumPainter extends CustomPainter {
       final dir = f.speed > 0 ? 1.0 : -1.0;
       final fishPaint = Paint()..color = f.color.withValues(alpha: 0.85);
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, y), width: f.r * 2.2, height: f.r * 1.3),
+        Rect.fromCenter(
+          center: Offset(x, y),
+          width: f.r * 2.2,
+          height: f.r * 1.3,
+        ),
         fishPaint,
       );
       final tail = Path()

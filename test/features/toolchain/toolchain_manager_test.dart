@@ -346,10 +346,7 @@ class _FakeRustLibApi implements RustLibApi {
         diskUsageMb: BigInt.from(1024),
         rustc: const ToolInfo(available: true, version: '1.85.0'),
         cargo: const ToolInfo(available: true, version: '1.85.0'),
-        rustAnalyzer: const ToolInfo(
-          available: true,
-          version: '2024-01-01',
-        ),
+        rustAnalyzer: const ToolInfo(available: true, version: '2024-01-01'),
       );
     } finally {
       _runningInstalls--;
@@ -1905,61 +1902,58 @@ void main() {
   });
 
   group('ToolchainController Parallel Downloads & Persistence Tests', () {
-    test(
-      'downloads run concurrently up to limit while extractions remain serialized',
-      () async {
-        final downloadDirectory = _createTempDirectory();
-        addTearDown(() => _deleteTempDirectory(downloadDirectory));
+    test('downloads run concurrently up to limit while extractions remain serialized', () async {
+      final downloadDirectory = _createTempDirectory();
+      addTearDown(() => _deleteTempDirectory(downloadDirectory));
 
-        var activeDownloads = 0;
-        var maxConcurrentDownloads = 0;
+      var activeDownloads = 0;
+      var maxConcurrentDownloads = 0;
 
-        Stream<ToolchainProgress> slowDownload({
-          required String url,
-          required String destination,
-          String? expectedSha256,
-          required BigInt maxBytes,
-        }) async* {
-          activeDownloads++;
-          if (activeDownloads > maxConcurrentDownloads) {
-            maxConcurrentDownloads = activeDownloads;
-          }
-          await Future<void>.delayed(const Duration(milliseconds: 80));
-          File(destination)
-            ..parent.createSync(recursive: true)
-            ..writeAsBytesSync(const <int>[1, 2, 3, 4]);
-          activeDownloads--;
-          yield ToolchainProgress(
-            stage: ToolchainStage.done,
-            received: BigInt.from(4),
-            total: BigInt.from(4),
-            message: 'done',
-            path: destination,
-            sha256: expectedSha256,
-          );
+      Stream<ToolchainProgress> slowDownload({
+        required String url,
+        required String destination,
+        String? expectedSha256,
+        required BigInt maxBytes,
+      }) async* {
+        activeDownloads++;
+        if (activeDownloads > maxConcurrentDownloads) {
+          maxConcurrentDownloads = activeDownloads;
         }
-
-        final controller = _toolchainController(
-          releaseService: ToolchainReleaseService(
-            client: _releaseClient(),
-            repository: _repository,
-          ),
-          downloadDirectory: downloadDirectory,
-          downloader: slowDownload,
-          maxConcurrentDownloads: 2,
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        File(destination)
+          ..parent.createSync(recursive: true)
+          ..writeAsBytesSync(const <int>[1, 2, 3, 4]);
+        activeDownloads--;
+        yield ToolchainProgress(
+          stage: ToolchainStage.done,
+          received: BigInt.from(4),
+          total: BigInt.from(4),
+          message: 'done',
+          path: destination,
+          sha256: expectedSha256,
         );
+      }
 
-        await controller.checkLatestRelease();
-        final ok = await controller.downloadAndInstallAllReleaseAssets(
-          installDirectory: p.join(downloadDirectory.path, 'toolchain'),
-        );
+      final controller = _toolchainController(
+        releaseService: ToolchainReleaseService(
+          client: _releaseClient(),
+          repository: _repository,
+        ),
+        downloadDirectory: downloadDirectory,
+        downloader: slowDownload,
+        maxConcurrentDownloads: 2,
+      );
 
-        expect(ok, isTrue);
-        expect(maxConcurrentDownloads, equals(2));
-        expect(nativeApi.maxConcurrentInstalls, equals(1));
-        expect(nativeApi.installCalls, hasLength(2));
-      },
-    );
+      await controller.checkLatestRelease();
+      final ok = await controller.downloadAndInstallAllReleaseAssets(
+        installDirectory: p.join(downloadDirectory.path, 'toolchain'),
+      );
+
+      expect(ok, isTrue);
+      expect(maxConcurrentDownloads, equals(2));
+      expect(nativeApi.maxConcurrentInstalls, equals(1));
+      expect(nativeApi.installCalls, hasLength(2));
+    });
 
     test(
       'installed manifest survives controller restart and checkLatestRelease',

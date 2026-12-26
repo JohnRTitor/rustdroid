@@ -1194,11 +1194,13 @@ class RustCargoSettingsNotifier extends _$RustCargoSettingsNotifier {
 
   void _persist(Future<void> Function(SettingsStore s) action) {
     unawaited(
-      action(ref.read(settingsStoreProvider)).then((_) {
-        unawaited(lsp_api.lspReloadConfig().catchError((Object _) {}));
-      }).catchError((Object error) {
-        _log.warning('Could not persist rust/cargo setting: $error');
-      }),
+      action(ref.read(settingsStoreProvider))
+          .then((_) {
+            unawaited(lsp_api.lspReloadConfig().catchError((Object _) {}));
+          })
+          .catchError((Object error) {
+            _log.warning('Could not persist rust/cargo setting: $error');
+          }),
     );
   }
 
@@ -1428,8 +1430,7 @@ class RustAnalyzerSettingsState {
     inlayTypeHints: inlayTypeHints ?? this.inlayTypeHints,
     inlayParameterHints: inlayParameterHints ?? this.inlayParameterHints,
     inlayChainingHints: inlayChainingHints ?? this.inlayChainingHints,
-    inlayBindingModeHints:
-        inlayBindingModeHints ?? this.inlayBindingModeHints,
+    inlayBindingModeHints: inlayBindingModeHints ?? this.inlayBindingModeHints,
     semanticTokensEnable: semanticTokensEnable ?? this.semanticTokensEnable,
     rustfmtExtraArgs: rustfmtExtraArgs ?? this.rustfmtExtraArgs,
     lensEnable: lensEnable ?? this.lensEnable,
@@ -1479,11 +1480,13 @@ class RustAnalyzerSettingsNotifier extends _$RustAnalyzerSettingsNotifier {
 
   void _persist(Future<void> Function(SettingsStore s) action) {
     unawaited(
-      action(ref.read(settingsStoreProvider)).then((_) {
-        unawaited(lsp_api.lspReloadConfig().catchError((Object _) {}));
-      }).catchError((Object error) {
-        _log.warning('Could not persist rust-analyzer setting: $error');
-      }),
+      action(ref.read(settingsStoreProvider))
+          .then((_) {
+            unawaited(lsp_api.lspReloadConfig().catchError((Object _) {}));
+          })
+          .catchError((Object error) {
+            _log.warning('Could not persist rust-analyzer setting: $error');
+          }),
     );
   }
 

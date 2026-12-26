@@ -70,10 +70,7 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
           env: widget.initialEnv,
         );
       } else {
-        workspace.openOrCreateLocalTab(
-          cwd: widget.cwd,
-          env: widget.initialEnv,
-        );
+        workspace.openOrCreateLocalTab(cwd: widget.cwd, env: widget.initialEnv);
       }
     });
   }
@@ -295,9 +292,8 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
                         final tab = workspace.tabs[index];
                         final isSelected = tab.tabId == activeTab.tabId;
                         final isRunning = ref.watch(
-                          terminalControllerProvider(
-                            tab.args,
-                          ).select((s) => s.isRunning),
+                          terminalControllerProvider(tab.args)
+                              .select((s) => s.isRunning),
                         );
                         final showClose = workspace.tabs.length > 1;
                         return Padding(
@@ -717,7 +713,10 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
 
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 child: xterm.TerminalView(
                   terminal,
                   controller: viewController,
@@ -727,7 +726,8 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
                     fontSize: state.fontSize,
                     fontFamily: state.fontFamily,
                   ),
-                  onCopy: (text) => Clipboard.setData(ClipboardData(text: text)),
+                  onCopy: (text) =>
+                      Clipboard.setData(ClipboardData(text: text)),
                   onPaste: () => _pasteClipboard(terminal),
                 ),
               ),

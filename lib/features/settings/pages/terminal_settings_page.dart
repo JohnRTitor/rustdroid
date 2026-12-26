@@ -76,7 +76,8 @@ class _TerminalSettingsPageState extends ConsumerState<TerminalSettingsPage> {
               ),
               AppSwitchRow(
                 title: 'Show Extra Keys',
-                subtitle: 'ESC, TAB, CTRL, ALT, arrows (swipe left for input bar)',
+                subtitle:
+                    'ESC, TAB, CTRL, ALT, arrows (swipe left for input bar)',
                 value: settings.showExtraKeys,
                 onChanged: notifier.setShowExtraKeys,
               ),

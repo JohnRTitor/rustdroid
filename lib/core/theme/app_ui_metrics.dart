@@ -5,7 +5,11 @@ import 'package:material_ui/material_ui.dart';
 /// Global UI density / touch-target preset.
 enum AppUiSize {
   compact('compact', 'Compact', '40 dp targets · more code on screen'),
-  comfortable('comfortable', 'Comfortable', '48 dp targets · balanced for phones'),
+  comfortable(
+    'comfortable',
+    'Comfortable',
+    '48 dp targets · balanced for phones',
+  ),
   large('large', 'Large', '54 dp targets · extra room for thumbs');
 
   const AppUiSize(this.storageKey, this.label, this.description);

@@ -21,7 +21,8 @@ void main() {
     String? openedPath;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMessageHandler(openChannel, (ByteData? message) async {
-          final List<Object?> args = codec.decodeMessage(message) as List<Object?>;
+          final List<Object?> args =
+              codec.decodeMessage(message) as List<Object?>;
           openedPath = args.first as String?;
           return codec.encodeMessage(<Object?>[null]);
         });
@@ -81,10 +82,7 @@ void main() {
           return codec.encodeMessage(<Object?>[null]);
         });
 
-    await FileOpenerService.shareFile(
-      '/exports/demo.zip',
-      subject: 'demo',
-    );
+    await FileOpenerService.shareFile('/exports/demo.zip', subject: 'demo');
 
     expect(sharedPath, '/exports/demo.zip');
     expect(sharedSubject, 'demo');
@@ -130,19 +128,22 @@ void main() {
     );
   });
 
-  test('shareFile maps a missing platform handler to FileOpenerException', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler(shareChannel, null);
+  test(
+    'shareFile maps a missing platform handler to FileOpenerException',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMessageHandler(shareChannel, null);
 
-    await expectLater(
-      FileOpenerService.shareFile('/exports/demo.zip'),
-      throwsA(
-        isA<FileOpenerException>().having(
-          (e) => e.message,
-          'message',
-          contains('Unable to establish connection on channel'),
+      await expectLater(
+        FileOpenerService.shareFile('/exports/demo.zip'),
+        throwsA(
+          isA<FileOpenerException>().having(
+            (e) => e.message,
+            'message',
+            contains('Unable to establish connection on channel'),
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );
 }

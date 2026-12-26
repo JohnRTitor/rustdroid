@@ -670,7 +670,9 @@ class AppThemes {
           backgroundColor: palette.primary,
           foregroundColor: colorScheme.onPrimary,
           minimumSize: Size(64, ui.minTouchTarget),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           textStyle: TextStyle(
             fontSize: ui.labelFontSize + 1.5,
@@ -682,7 +684,9 @@ class AppThemes {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: Size(64, ui.minTouchTarget),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           textStyle: TextStyle(
             fontSize: ui.labelFontSize + 1.5,
@@ -696,7 +700,9 @@ class AppThemes {
           foregroundColor: palette.text,
           minimumSize: Size(64, ui.minTouchTarget),
           side: BorderSide(color: palette.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           textStyle: TextStyle(
             fontSize: ui.labelFontSize + 1.5,

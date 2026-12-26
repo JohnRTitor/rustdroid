@@ -78,7 +78,9 @@ void main() {
   group('buildRunCommandArgs', () {
     test('prefixes androidSystemLinker on Android only', () {
       expect(
-        buildRunCommandArgs('/cache/run/hi', <String>['--flag'], isAndroid: true),
+        buildRunCommandArgs('/cache/run/hi', <String>[
+          '--flag',
+        ], isAndroid: true),
         <String>[androidSystemLinker, '/cache/run/hi', '--flag'],
       );
       expect(

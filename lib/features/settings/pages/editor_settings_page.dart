@@ -99,7 +99,8 @@ class EditorSettingsPage extends ConsumerWidget {
               AppNavRow(
                 icon: Icons.view_quilt_outlined,
                 title: 'Layout & Sizing',
-                subtitle: 'Symbol bar layout, height, status footer, and handedness',
+                subtitle:
+                    'Symbol bar layout, height, status footer, and handedness',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const LayoutSettingsPage(),

@@ -162,8 +162,10 @@ class _ProjectSearchDialogState extends State<ProjectSearchDialog> {
 
   void _open(SearchMatch match) {
     final MatchLocation_Line location = switch (match.location) {
-      MatchLocation_Line(:final line, :final column) =>
-        MatchLocation_Line(line: line, column: column),
+      MatchLocation_Line(:final line, :final column) => MatchLocation_Line(
+        line: line,
+        column: column,
+      ),
       MatchLocation_File() => const MatchLocation_Line(line: 1, column: 1),
     };
     Navigator.of(context).pop(

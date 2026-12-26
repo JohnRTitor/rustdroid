@@ -49,8 +49,7 @@ class _AppearanceSettingsPageState
     );
     final accentOverride = ref.watch(accentColorOverrideProvider);
     final palette =
-        (accentOverride == null ||
-            basePalette.id == AppThemes.retroPhosphor.id)
+        (accentOverride == null || basePalette.id == AppThemes.retroPhosphor.id)
         ? basePalette
         : AppThemes.withAccent(basePalette, Color(accentOverride));
     final fontSize = _draggingFontSize ?? settings.editorFontSize;

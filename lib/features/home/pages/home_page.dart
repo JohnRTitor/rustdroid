@@ -201,7 +201,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         children: [
           RefreshIndicator(
             onRefresh: () async {
-              await ref.read(projectsControllerProvider.notifier).loadProjects();
+              await ref
+                  .read(projectsControllerProvider.notifier)
+                  .loadProjects();
               await ref
                   .read(toolchainControllerProvider.notifier)
                   .loadToolchainInfo(force: true);
@@ -222,183 +224,186 @@ class _HomePageState extends ConsumerState<HomePage> {
                     crab: crab,
                     burstTrigger: _burstTrigger,
                     onPromptTap: () => _handleSecretGreetingTap(seasonal),
-                    onProjectsTap: () => context.go(const ProjectsRoute().location),
+                    onProjectsTap: () =>
+                        context.go(const ProjectsRoute().location),
                     onBrowseTemplates: _openTemplateHub,
                     onToolchainTap: () => const ToolchainRoute().push(context),
                   ),
-              const SizedBox(height: 12),
-            ] else ...[
-              // Minimal live status strip when banner is disabled
-              InkWell(
-                onTap: () => const ToolchainRoute().push(context),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surface,
+                  const SizedBox(height: 12),
+                ] else ...[
+                  // Minimal live status strip when banner is disabled
+                  InkWell(
+                    onTap: () => const ToolchainRoute().push(context),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colorScheme.outlineVariant),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: rustcReady
-                              ? semantics.success
-                              : semantics.warning,
-                        ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          rustcReady
-                              ? '${toolchainView.rustcVersion ?? "Toolchain ready"} · $activeCount ${activeCount == 1 ? "project" : "projects"}'
-                              : toolchainView.isLoading
-                              ? 'Checking toolchain… · $activeCount ${activeCount == 1 ? "project" : "projects"}'
-                              : !toolchainView.isProbed
-                              ? 'Toolchain status unknown · $activeCount ${activeCount == 1 ? "project" : "projects"}'
-                              : 'Toolchain setup required · $activeCount ${activeCount == 1 ? "project" : "projects"}',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
+                      decoration: BoxDecoration(
+                        color: colorScheme.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: colorScheme.outlineVariant),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: rustcReady
+                                  ? semantics.success
+                                  : semantics.warning,
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              rustcReady
+                                  ? '${toolchainView.rustcVersion ?? "Toolchain ready"} · $activeCount ${activeCount == 1 ? "project" : "projects"}'
+                                  : toolchainView.isLoading
+                                  ? 'Checking toolchain… · $activeCount ${activeCount == 1 ? "project" : "projects"}'
+                                  : !toolchainView.isProbed
+                                  ? 'Toolchain status unknown · $activeCount ${activeCount == 1 ? "project" : "projects"}'
+                                  : 'Toolchain setup required · $activeCount ${activeCount == 1 ? "project" : "projects"}',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            'Manage',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.primary,
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 16,
+                            color: colorScheme.primary,
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Manage',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.primary,
-                        ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
+                const AppSectionHeader(
+                  'Quick Actions',
+                  padding: EdgeInsets.fromLTRB(4, 4, 4, 8),
+                ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final useTwoColumns =
+                        constraints.maxWidth < 400 ||
+                        context.ui.uiSize == AppUiSize.large;
+                    final tiles = <Widget>[
+                      _QuickActionTile(
+                        icon: Icons.add_rounded,
+                        label: 'New',
+                        onTap: _showNewProjectDialog,
                       ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: colorScheme.primary,
+                      _QuickActionTile(
+                        icon: Icons.terminal_rounded,
+                        label: 'Terminal',
+                        onTap: widget.onOpenTerminal,
                       ),
-                    ],
+                      _QuickActionTile(
+                        icon: Icons.alt_route_rounded,
+                        label: 'Clone',
+                        onTap: widget.onOpenCloneGit,
+                      ),
+                      _QuickActionTile(
+                        icon: Icons.api_rounded,
+                        label: 'REST API',
+                        onTap: () => context.push(const RestRoute().location),
+                      ),
+                    ];
+                    if (useTwoColumns) {
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: tiles[0]),
+                              const SizedBox(width: 8),
+                              Expanded(child: tiles[1]),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(child: tiles[2]),
+                              const SizedBox(width: 8),
+                              Expanded(child: tiles[3]),
+                            ],
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        for (int i = 0; i < tiles.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(child: tiles[i]),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+
+                AppSectionHeader(
+                  'Recent Projects',
+                  padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
+                  trailing: TextButton(
+                    onPressed: () => context.go(const ProjectsRoute().location),
+                    child: const Text('View all'),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-            ],
 
-            const AppSectionHeader(
-              'Quick Actions',
-              padding: EdgeInsets.fromLTRB(4, 4, 4, 8),
-            ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final useTwoColumns =
-                    constraints.maxWidth < 400 ||
-                    context.ui.uiSize == AppUiSize.large;
-                final tiles = <Widget>[
-                  _QuickActionTile(
-                    icon: Icons.add_rounded,
-                    label: 'New',
-                    onTap: _showNewProjectDialog,
-                  ),
-                  _QuickActionTile(
-                    icon: Icons.terminal_rounded,
-                    label: 'Terminal',
-                    onTap: widget.onOpenTerminal,
-                  ),
-                  _QuickActionTile(
-                    icon: Icons.alt_route_rounded,
-                    label: 'Clone',
-                    onTap: widget.onOpenCloneGit,
-                  ),
-                  _QuickActionTile(
-                    icon: Icons.api_rounded,
-                    label: 'REST API',
-                    onTap: () => context.push(const RestRoute().location),
-                  ),
-                ];
-                if (useTwoColumns) {
-                  return Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: tiles[0]),
-                          const SizedBox(width: 8),
-                          Expanded(child: tiles[1]),
-                        ],
+                if (recentProjects.isEmpty)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colorScheme.outlineVariant),
+                    ),
+                    child: AppEmptyState(
+                      icon: Icons.folder_open_rounded,
+                      illustration: CrabMascot(
+                        state: CrabState.idle,
+                        outfit: crab.outfit,
+                        size: 56,
+                        animate: false,
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(child: tiles[2]),
-                          const SizedBox(width: 8),
-                          Expanded(child: tiles[3]),
-                        ],
+                      title: 'No projects yet',
+                      subtitle:
+                          'Create a new Cargo project or browse templates.',
+                      action: FilledButton.icon(
+                        onPressed: _showNewProjectDialog,
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: const Text('New Project'),
                       ),
-                    ],
-                  );
-                }
-                return Row(
-                  children: [
-                    for (int i = 0; i < tiles.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(child: tiles[i]),
-                    ],
+                    ),
+                  )
+                else
+                  for (int i = 0; i < recentProjects.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    ProjectListCard(
+                      project: recentProjects[i],
+                      onTap: () =>
+                          widget.onOpenProject?.call(recentProjects[i]),
+                    ),
                   ],
-                );
-              },
-            ),
-
-            AppSectionHeader(
-              'Recent Projects',
-              padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
-              trailing: TextButton(
-                onPressed: () => context.go(const ProjectsRoute().location),
-                child: const Text('View all'),
-              ),
-            ),
-
-            if (recentProjects.isEmpty)
-              Container(
-                decoration: BoxDecoration(
-                  color: colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colorScheme.outlineVariant),
-                ),
-                child: AppEmptyState(
-                  icon: Icons.folder_open_rounded,
-                  illustration: CrabMascot(
-                    state: CrabState.idle,
-                    outfit: crab.outfit,
-                    size: 56,
-                    animate: false,
-                  ),
-                  title: 'No projects yet',
-                  subtitle: 'Create a new Cargo project or browse templates.',
-                  action: FilledButton.icon(
-                    onPressed: _showNewProjectDialog,
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text('New Project'),
-                  ),
-                ),
-              )
-            else
-              for (int i = 0; i < recentProjects.length; i++) ...[
-                if (i > 0) const SizedBox(height: 8),
-                ProjectListCard(
-                  project: recentProjects[i],
-                  onTap: () => widget.onOpenProject?.call(recentProjects[i]),
-                ),
               ],
-          ],
-        ),
-      ),
+            ),
+          ),
           if (crab.spaceCrabFlightId > 0)
             _SpaceCrabBanner(key: ValueKey(crab.spaceCrabFlightId)),
         ],
@@ -722,14 +727,15 @@ class _SpaceCrabBannerState extends State<_SpaceCrabBanner>
       _done = true;
       return;
     }
-    _controller ??= AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3600),
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted) {
-          setState(() => _done = true);
-        }
-      });
+    _controller ??=
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 3600),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && mounted) {
+            setState(() => _done = true);
+          }
+        });
     if (!_controller!.isAnimating) _controller!.forward();
   }
 

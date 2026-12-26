@@ -63,9 +63,10 @@ void main() {
                     loadConfigFn: ({required projectRoot}) async => initial,
                     inspectProjectFn: ({required manifestPath}) async =>
                         _sampleProject(),
-                    saveConfigFn: ({required projectRoot, required config}) async {
-                      onSave?.call(config);
-                    },
+                    saveConfigFn:
+                        ({required projectRoot, required config}) async {
+                          onSave?.call(config);
+                        },
                     clearConfigFn: ({required projectRoot}) async {
                       onClear?.call();
                     },
@@ -169,7 +170,10 @@ void main() {
     expect(dialogResult, isTrue);
     expect(saved, isNotNull);
     expect(saved!.profile, BuildProfile.release);
-    expect(saved!.target, const RunTarget(kind: CargoTargetKind.bin, name: 'demo'));
+    expect(
+      saved!.target,
+      const RunTarget(kind: CargoTargetKind.bin, name: 'demo'),
+    );
     expect(saved!.features, <String>['serde', 'tokio']);
     expect(saved!.args, <String>['--verbose', '--fast']);
     expect(saved!.env, <RunEnvVar>[
@@ -198,8 +202,10 @@ void main() {
                         _sampleConfig(),
                     inspectProjectFn: ({required manifestPath}) async =>
                         _sampleProject(),
-                    saveConfigFn:
-                        ({required projectRoot, required config}) async {},
+                    saveConfigFn: ({
+                      required projectRoot,
+                      required config,
+                    }) async {},
                     clearConfigFn: ({required projectRoot}) async {
                       clearCalls++;
                     },

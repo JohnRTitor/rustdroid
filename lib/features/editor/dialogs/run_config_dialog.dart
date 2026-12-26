@@ -350,10 +350,7 @@ class _RunConfigDialogState extends State<RunConfigDialog> {
                             in _project?.targets ?? <CargoTarget>[])
                           DropdownMenuItem<String?>(
                             value: _keyOf(
-                              RunTarget(
-                                kind: target.kind,
-                                name: target.name,
-                              ),
+                              RunTarget(kind: target.kind, name: target.name),
                             ),
                             child: Text('${target.kind.name}: ${target.name}'),
                           ),

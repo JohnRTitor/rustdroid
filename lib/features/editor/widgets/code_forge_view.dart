@@ -252,9 +252,8 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     if (!mounted) return;
     _dismissPopover();
     if (locs.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No definition found.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('No definition found.')));
       return;
     }
     if (locs.length == 1) {
@@ -325,9 +324,9 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
     if (!mounted) return;
     _dismissPopover();
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not rename symbol.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not rename symbol.')));
     }
   }
 
@@ -387,7 +386,10 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
         final anchor = _popoverAnchorLocal ?? const Offset(24, 120);
         final maxW = constraints.maxWidth;
         final maxH = constraints.maxHeight;
-        final popoverLeft = (anchor.dx - 24).clamp(8.0, (maxW - 368).clamp(8.0, maxW));
+        final popoverLeft = (anchor.dx - 24).clamp(
+          8.0,
+          (maxW - 368).clamp(8.0, maxW),
+        );
         final showAbove = anchor.dy > maxH * 0.52;
         final popoverTop = showAbove
             ? (anchor.dy - 240).clamp(8.0, maxH - 80)
@@ -503,9 +505,10 @@ class _CodeForgeViewState extends ConsumerState<CodeForgeView>
                           cursorBlinkInterval: const Duration(seconds: 2),
                           activeLineHighlightColor: activeLine
                               ? colorScheme.onSurface.withValues(
-                                  alpha: EditorThemes.isDarkTheme(
-                                    state.currentTheme,
-                                  )
+                                  alpha:
+                                      EditorThemes.isDarkTheme(
+                                        state.currentTheme,
+                                      )
                                       ? 0.055
                                       : 0.045,
                                 )

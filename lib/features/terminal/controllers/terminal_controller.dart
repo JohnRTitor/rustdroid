@@ -57,10 +57,15 @@ final class LocalTerminalTarget extends TerminalTarget {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(cwd, command, Object.hashAllUnordered(env.entries.map(
+  int get hashCode => Object.hash(
+    cwd,
+    command,
+    Object.hashAllUnordered(
+      env.entries.map(
         (MapEntry<String, String> entry) => Object.hash(entry.key, entry.value),
-      )));
+      ),
+    ),
+  );
 }
 
 /// A shell on a remote host.
@@ -349,24 +354,28 @@ class TerminalController extends _$TerminalController {
     final TerminalTarget target = args.target;
     try {
       final int sessionId = switch (target) {
-        SshTerminalTarget(:final SshTarget target) => await terminal_api
-            .spawnSshTerminal(
-              host: target.host,
-              port: target.port,
-              username: target.username,
-              password: target.authMethod == SshAuthMethod.password
-                  ? _sshPassword
-                  : null,
-              privateKeyPath: target.authMethod == SshAuthMethod.privateKey
-                  ? target.privateKeyPath
-                  : null,
-              passphrase: target.authMethod == SshAuthMethod.privateKey
-                  ? _sshPassphrase
-                  : null,
-              rows: _rows,
-              cols: _cols,
-            ),
-        LocalTerminalTarget(:final String cwd, :final String? command, :final Map<String, String> env) =>
+        SshTerminalTarget(:final SshTarget target) =>
+          await terminal_api.spawnSshTerminal(
+            host: target.host,
+            port: target.port,
+            username: target.username,
+            password: target.authMethod == SshAuthMethod.password
+                ? _sshPassword
+                : null,
+            privateKeyPath: target.authMethod == SshAuthMethod.privateKey
+                ? target.privateKeyPath
+                : null,
+            passphrase: target.authMethod == SshAuthMethod.privateKey
+                ? _sshPassphrase
+                : null,
+            rows: _rows,
+            cols: _cols,
+          ),
+        LocalTerminalTarget(
+          :final String cwd,
+          :final String? command,
+          :final Map<String, String> env,
+        ) =>
           await _spawnLocal(cwd: cwd, command: command, extraEnv: env),
       };
       if (_isDisposed) {

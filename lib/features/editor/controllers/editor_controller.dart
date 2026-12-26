@@ -473,31 +473,33 @@ class EditorController extends _$EditorController {
     String targetPath,
     List<FileEntry> newChildren,
   ) {
-    return entries.map((entry) {
-      if (entry.kind case FileEntryKind_Dir(:final children)) {
-        if (entry.path == targetPath) {
-          return FileEntry(
-            name: entry.name,
-            path: entry.path,
-            kind: FileEntryKind.dir(children: newChildren),
-          );
-        }
-        if (targetPath.startsWith('${entry.path}/')) {
-          return FileEntry(
-            name: entry.name,
-            path: entry.path,
-            kind: FileEntryKind.dir(
-              children: _replaceDirectoryChildren(
-                children,
-                targetPath,
-                newChildren,
-              ),
-            ),
-          );
-        }
-      }
-      return entry;
-    }).toList(growable: false);
+    return entries
+        .map((entry) {
+          if (entry.kind case FileEntryKind_Dir(:final children)) {
+            if (entry.path == targetPath) {
+              return FileEntry(
+                name: entry.name,
+                path: entry.path,
+                kind: FileEntryKind.dir(children: newChildren),
+              );
+            }
+            if (targetPath.startsWith('${entry.path}/')) {
+              return FileEntry(
+                name: entry.name,
+                path: entry.path,
+                kind: FileEntryKind.dir(
+                  children: _replaceDirectoryChildren(
+                    children,
+                    targetPath,
+                    newChildren,
+                  ),
+                ),
+              );
+            }
+          }
+          return entry;
+        })
+        .toList(growable: false);
   }
 
   /// Restore the persisted editor session of the project.
@@ -1524,10 +1526,7 @@ class EditorController extends _$EditorController {
       return a.$3.compareTo(b.$3);
     });
 
-    return scored
-        .take(maxItems)
-        .map((e) => e.$4)
-        .toList(growable: false);
+    return scored.take(maxItems).map((e) => e.$4).toList(growable: false);
   }
 
   /// Extracts clean, plain insertable text from an [LspCompletionItem].
@@ -1574,7 +1573,11 @@ class EditorController extends _$EditorController {
   };
 
   static bool _isLspCompletionTrigger(String ch) =>
-      ch == '.' || ch == ':' || ch == '(' || ch == "'" || _isIdentChar(ch.codeUnitAt(0));
+      ch == '.' ||
+      ch == ':' ||
+      ch == '(' ||
+      ch == "'" ||
+      _isIdentChar(ch.codeUnitAt(0));
 
   static String _wordPrefixBefore(String text, int cursorOffset) {
     final safeCursor = cursorOffset.clamp(0, text.length);
@@ -1961,7 +1964,10 @@ class EditorController extends _$EditorController {
   /// Schedules debounced document occurrence highlights for the active tab.
   void _scheduleHighlightsRefresh() {
     final tab = state.activeTab;
-    if (tab == null || !tab.isRust || !tab.hasController || !state.lspStatus.isReady) {
+    if (tab == null ||
+        !tab.isRust ||
+        !tab.hasController ||
+        !state.lspStatus.isReady) {
       return;
     }
     final timer = _highlightTimer;
@@ -2028,7 +2034,9 @@ class EditorController extends _$EditorController {
             final res = await lsp_api.lspRequestSemanticTokens(
               filePath: tab.path,
             );
-            if (res != null && !_isDisposed && identical(state.activeTab, tab)) {
+            if (res != null &&
+                !_isDisposed &&
+                identical(state.activeTab, tab)) {
               tab.controller.publishSemanticTokens(
                 res.tokens
                     .map(
@@ -2314,7 +2322,8 @@ class EditorController extends _$EditorController {
     if (_isDisposed || _compilerDiagnostics.isEmpty) return;
     final filtered = _compilerDiagnostics
         .where(
-          (diag) => diag.filePath == null || !_samePath(diag.filePath!, filePath),
+          (diag) =>
+              diag.filePath == null || !_samePath(diag.filePath!, filePath),
         )
         .toList(growable: false);
     if (filtered.length == _compilerDiagnostics.length) return;
@@ -2563,8 +2572,9 @@ class EditorController extends _$EditorController {
           activeTabIndex: activeIndex,
           cursorLine: current?.cursorLine ?? 1,
           cursorCol: current?.cursorCol ?? 1,
-          isMarkdownPreviewActive:
-              current?.isMarkdown == true ? state.isMarkdownPreviewActive : false,
+          isMarkdownPreviewActive: current?.isMarkdown == true
+              ? state.isMarkdownPreviewActive
+              : false,
         ),
       );
       _syncUndoRedoState(current);

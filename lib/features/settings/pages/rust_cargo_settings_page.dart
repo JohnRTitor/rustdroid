@@ -120,10 +120,7 @@ class _RustCargoSettingsPageState extends ConsumerState<RustCargoSettingsPage> {
                       children: [
                         for (final preset in _flagPresets)
                           ActionChip(
-                            label: Text(
-                              preset,
-                              style: monoStyle(fontSize: 11),
-                            ),
+                            label: Text(preset, style: monoStyle(fontSize: 11)),
                             visualDensity: VisualDensity.compact,
                             onPressed: () => _appendFlag(preset),
                           ),
@@ -164,7 +161,10 @@ class _RustCargoSettingsPageState extends ConsumerState<RustCargoSettingsPage> {
                   value: settings.checkCommand == 'clippy' ? 'clippy' : 'check',
                   underline: const SizedBox.shrink(),
                   items: const [
-                    DropdownMenuItem(value: 'check', child: Text('cargo check')),
+                    DropdownMenuItem(
+                      value: 'check',
+                      child: Text('cargo check'),
+                    ),
                     DropdownMenuItem(
                       value: 'clippy',
                       child: Text('cargo clippy'),

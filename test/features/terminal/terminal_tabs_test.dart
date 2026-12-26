@@ -141,7 +141,10 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.text('Open Full Terminal')),
         );
-        expect(container.read(terminalWorkspaceControllerProvider).tabs, isEmpty);
+        expect(
+          container.read(terminalWorkspaceControllerProvider).tabs,
+          isEmpty,
+        );
       },
     );
   });

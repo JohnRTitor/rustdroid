@@ -70,8 +70,9 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.byType(TerminalPage)),
         );
-        final activeTab =
-            container.read(terminalWorkspaceControllerProvider).activeTab!;
+        final activeTab = container
+            .read(terminalWorkspaceControllerProvider)
+            .activeTab!;
         final termController = container.read(
           terminalControllerProvider(activeTab.args).notifier,
         );
@@ -131,8 +132,9 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.byType(TerminalPage)),
         );
-        final activeTab =
-            container.read(terminalWorkspaceControllerProvider).activeTab!;
+        final activeTab = container
+            .read(terminalWorkspaceControllerProvider)
+            .activeTab!;
         await tester.runAsync(
           () => container
               .read(terminalControllerProvider(activeTab.args).notifier)
@@ -152,31 +154,30 @@ void main() {
       },
     );
 
-    testWidgets(
-      'command input bar sends command with CR and stores history',
-      (tester) async {
-        final sent = <String>[];
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppThemes.buildTheme(AppThemes.githubDark),
-            home: Scaffold(
-              body: TerminalCommandBar(
-                isSsh: false,
-                isRunning: true,
-                history: const ['ls -la'],
-                onSend: sent.add,
-              ),
+    testWidgets('command input bar sends command with CR and stores history', (
+      tester,
+    ) async {
+      final sent = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppThemes.buildTheme(AppThemes.githubDark),
+          home: Scaffold(
+            body: TerminalCommandBar(
+              isSsh: false,
+              isRunning: true,
+              history: const ['ls -la'],
+              onSend: sent.add,
             ),
           ),
-        );
+        ),
+      );
 
-        await tester.enterText(find.byType(TextField), 'cargo check');
-        await tester.tap(find.byTooltip('Send Command'));
-        await tester.pump();
+      await tester.enterText(find.byType(TextField), 'cargo check');
+      await tester.tap(find.byTooltip('Send Command'));
+      await tester.pump();
 
-        expect(sent, ['cargo check']);
-      },
-    );
+      expect(sent, ['cargo check']);
+    });
 
     test(
       'TerminalController.sendCommandLine writes CR and tracks history',
@@ -188,7 +189,9 @@ void main() {
         final container = ProviderContainer();
         addTearDown(container.dispose);
 
-        final notifier = container.read(terminalControllerProvider(args).notifier);
+        final notifier = container.read(
+          terminalControllerProvider(args).notifier,
+        );
         await notifier.startSession();
         notifier.sendCommandLine('echo hi');
         notifier.jumpToDirectory("/tmp/a b'c");
@@ -237,7 +240,10 @@ void main() {
         // Add preset
         await tester.tap(find.text('Add Preset'));
         await tester.pumpAndSettle();
-        await tester.enterText(find.widgetWithText(TextField, 'Label'), 'MyApp');
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Label'),
+          'MyApp',
+        );
         await tester.enterText(
           find.widgetWithText(TextField, 'Directory path'),
           '/tmp/myapp',

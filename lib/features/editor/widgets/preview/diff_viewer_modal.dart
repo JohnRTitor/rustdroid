@@ -306,7 +306,8 @@ class DiffViewerModal extends StatefulWidget {
   final Future<void> Function()? onUnstage;
 
   /// Optional per-hunk action callback (Stage / Unstage / Discard).
-  final Future<bool> Function(int hunkIndex, GitHunkAction action)? onHunkAction;
+  final Future<bool> Function(int hunkIndex, GitHunkAction action)?
+  onHunkAction;
 
   const DiffViewerModal({
     super.key,
@@ -654,7 +655,10 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                 widget.filename,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               Text(
                 _changeLines.isNotEmpty
@@ -700,7 +704,8 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                     size: 18,
                   ),
                   label: Text(_showRawPatch ? 'Decorated View' : 'Raw Patch'),
-                  onPressed: () => setState(() => _showRawPatch = !_showRawPatch),
+                  onPressed: () =>
+                      setState(() => _showRawPatch = !_showRawPatch),
                 ),
               if (widget.patchContent == null && widget.diffFile == null)
                 TextButton.icon(
@@ -740,7 +745,10 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                 ),
               if (widget.onUnstage != null)
                 TextButton.icon(
-                  icon: const Icon(Icons.remove_circle_outline_rounded, size: 18),
+                  icon: const Icon(
+                    Icons.remove_circle_outline_rounded,
+                    size: 18,
+                  ),
                   label: const Text('Unstage'),
                   onPressed: () async {
                     await widget.onUnstage!();
@@ -762,7 +770,8 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                         ? Icons.auto_awesome_rounded
                         : Icons.data_object_rounded,
                   ),
-                  onPressed: () => setState(() => _showRawPatch = !_showRawPatch),
+                  onPressed: () =>
+                      setState(() => _showRawPatch = !_showRawPatch),
                 ),
               if (widget.patchContent == null && widget.diffFile == null)
                 IconButton(
@@ -776,8 +785,9 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                 ),
               if (!_showHunksView)
                 IconButton(
-                  tooltip:
-                      _collapseUnchanged ? 'Show full context' : 'Collapse unchanged context',
+                  tooltip: _collapseUnchanged
+                      ? 'Show full context'
+                      : 'Collapse unchanged context',
                   icon: Icon(
                     _collapseUnchanged
                         ? Icons.unfold_more_rounded
@@ -849,7 +859,9 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
     final semantics = context.semantics;
     final colorScheme = Theme.of(context).colorScheme;
     if (file.isBinary) {
-      return const Center(child: Text('Binary file — diff preview unavailable.'));
+      return const Center(
+        child: Text('Binary file — diff preview unavailable.'),
+      );
     }
     if (file.hunks.isEmpty) {
       return const Center(child: Text('No textual hunks in this diff.'));
@@ -870,7 +882,10 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: colorScheme.surfaceContainerHigh,
                   borderRadius: const BorderRadius.vertical(
@@ -1022,7 +1037,9 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
   }
 
   Widget _buildUnifiedView(BuildContext context) {
-    if (_collapseUnchanged && _changeLines.isNotEmpty && _unifiedController != null) {
+    if (_collapseUnchanged &&
+        _changeLines.isNotEmpty &&
+        _unifiedController != null) {
       return _buildCollapsedUnifiedText(context);
     }
     final languageMode = EditorLanguages.getLanguageMode(
@@ -1063,7 +1080,8 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
     final lines = _cachedUnifiedLines!;
     final semantics = context.semantics;
     final colorScheme = Theme.of(context).colorScheme;
-    final key = '${identityHashCode(_cachedUnifiedLines)}:${_changeLines.join(',')}:${_collapseUnchanged ? 1 : 0}:${(_expandedGaps.toList()..sort()).join(',')}';
+    final key =
+        '${identityHashCode(_cachedUnifiedLines)}:${_changeLines.join(',')}:${_collapseUnchanged ? 1 : 0}:${(_expandedGaps.toList()..sort()).join(',')}';
     final changeSet = _changeLines.toSet();
     if (_cachedUnifiedRowsKey != key || _cachedUnifiedRows == null) {
       final displayRows = <_DiffDisplayRow>[];
@@ -1123,7 +1141,10 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
               onTap: () => setState(() => _expandedGaps.add(row.gapId!)),
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(8),
@@ -1131,8 +1152,11 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.unfold_more_rounded,
-                        size: 16, color: colorScheme.primary),
+                    Icon(
+                      Icons.unfold_more_rounded,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       'Show ${row.gapCount} unchanged lines',
@@ -1348,7 +1372,8 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
       );
     }
 
-    final key = '${identityHashCode(_cachedPatchLines)}:${_collapseUnchanged ? 1 : 0}:${(_expandedGaps.toList()..sort()).join(',')}';
+    final key =
+        '${identityHashCode(_cachedPatchLines)}:${_collapseUnchanged ? 1 : 0}:${(_expandedGaps.toList()..sort()).join(',')}';
     if (_cachedPatchRowsKey != key || _cachedPatchRows == null) {
       _cachedPatchRows = _collapsedRows(
         lines,
@@ -1376,7 +1401,10 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
               onTap: () => setState(() => _expandedGaps.add(row.gapId!)),
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(8),
@@ -1384,8 +1412,11 @@ class _DiffViewerModalState extends State<DiffViewerModal> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.unfold_more_rounded,
-                        size: 16, color: colorScheme.primary),
+                    Icon(
+                      Icons.unfold_more_rounded,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       'Show ${row.gapCount} unchanged lines',
@@ -1446,11 +1477,8 @@ class _DiffDisplayRow {
     this.gapCount = 0,
   });
 
-  factory _DiffDisplayRow.line(int index, String text) => _DiffDisplayRow._(
-        isGap: false,
-        lineIndex: index,
-        text: text,
-      );
+  factory _DiffDisplayRow.line(int index, String text) =>
+      _DiffDisplayRow._(isGap: false, lineIndex: index, text: text);
 
   factory _DiffDisplayRow.gap(int id, int count, int start, int end) =>
       _DiffDisplayRow._(isGap: true, gapId: id, gapCount: count);

@@ -175,7 +175,10 @@ class _TerminalCommandBarState extends State<TerminalCommandBar> {
         children: [
           if (widget.onSwitchToExtraKeys != null)
             IconButton(
-              icon: Icon(Icons.keyboard_command_key_rounded, size: ui.iconSize - 2),
+              icon: Icon(
+                Icons.keyboard_command_key_rounded,
+                size: ui.iconSize - 2,
+              ),
               tooltip: 'Switch to Extra Keys',
               constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
               padding: EdgeInsets.zero,
@@ -206,10 +209,7 @@ class _TerminalCommandBarState extends State<TerminalCommandBar> {
               onSubmitted: (_) => _submit(),
               autocorrect: false,
               enableSuggestions: true,
-              style: monoStyle(
-                fontSize: 13,
-                color: colorScheme.onSurface,
-              ),
+              style: monoStyle(fontSize: 13, color: colorScheme.onSurface),
               decoration: InputDecoration(
                 hintText: widget.isRunning ? 'Enter command…' : 'Session ended',
                 hintStyle: monoStyle(
@@ -233,7 +233,10 @@ class _TerminalCommandBarState extends State<TerminalCommandBar> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: colorScheme.primary, width: 1.2),
+                  borderSide: BorderSide(
+                    color: colorScheme.primary,
+                    width: 1.2,
+                  ),
                 ),
                 suffixIcon: hasText
                     ? IconButton(

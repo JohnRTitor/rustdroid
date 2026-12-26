@@ -62,18 +62,15 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 2),
-        ),
+        SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
       );
   }
 
   void _openLayoutSettings(BuildContext context) {
     setState(() => _dockExpanded = false);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const LayoutSettingsPage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const LayoutSettingsPage()));
   }
 
   @override
@@ -194,7 +191,10 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
             isLeft: isLeft,
             ui: ui,
           ),
-          Divider(height: 1, color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
+          Divider(
+            height: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
           _buildSymbolStrip(
             context,
             controller: controller,
@@ -212,7 +212,10 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
             rowHeight: rowHeight,
             ui: ui,
           ),
-          Divider(height: 1, color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
+          Divider(
+            height: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
           _buildActionStrip(
             context,
             actions: actions,
@@ -325,7 +328,8 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
               action: action,
               rowHeight: rowHeight,
               ui: ui,
-              onUnavailable: (reason) => _showUnavailableReason(context, reason),
+              onUnavailable: (reason) =>
+                  _showUnavailableReason(context, reason),
               onHaptic: _haptic,
             ),
           _LayoutShortcutKey(
@@ -385,9 +389,13 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
         border: Border(
           left: isLeft
               ? BorderSide.none
-              : BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.6)),
+              : BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+                ),
           right: isLeft
-              ? BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.6))
+              ? BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+                )
               : BorderSide.none,
         ),
       ),
@@ -444,7 +452,10 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     final dockButton = Padding(
-      padding: EdgeInsets.symmetric(horizontal: ui.barHorizontalPadding * 0.75, vertical: 4),
+      padding: EdgeInsets.symmetric(
+        horizontal: ui.barHorizontalPadding * 0.75,
+        vertical: 4,
+      ),
       child: Material(
         color: _dockExpanded
             ? colorScheme.primary
@@ -699,9 +710,8 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
               child: Text(
                 'Completions (${items.length})',
-                style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(ctx).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
             const Divider(height: 1),
@@ -787,9 +797,8 @@ class _SymbolBarState extends ConsumerState<SymbolBar> {
     );
     if (!context.mounted) return;
     if (locs.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No definition found.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('No definition found.')));
       return;
     }
     if (locs.length == 1) {

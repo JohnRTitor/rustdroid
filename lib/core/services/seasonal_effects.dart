@@ -6,14 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum AppSeason { winter, spring, summer, autumn }
 
 /// Calendar dates with subtle developer-themed easter eggs.
-enum SpecialDay {
-  none,
-  newYear,
-  aprilFools,
-  rustBirthday,
-  halloween,
-  holidays,
-}
+enum SpecialDay { none, newYear, aprilFools, rustBirthday, halloween, holidays }
 
 /// Optional user-triggered preview override (activated via the Settings
 /// version-badge tap easter egg). `null` means automatic calendar detection.
@@ -78,10 +71,7 @@ class SeasonalConfig {
   }
 
   /// Computes the active [SeasonalConfig] for [now] and an optional [override].
-  static SeasonalConfig resolve({
-    DateTime? now,
-    SeasonalOverride? override,
-  }) {
+  static SeasonalConfig resolve({DateTime? now, SeasonalOverride? override}) {
     final date = now ?? clock.now();
     final effectsEnabled = override != SeasonalOverride.off;
     final season = switch (override) {

@@ -124,7 +124,9 @@ class GitController extends _$GitController {
       await refreshAll(repoPath);
       return true;
     } catch (e) {
-      state = state.copyWith(errorMessage: 'Failed to initialize repository: $e');
+      state = state.copyWith(
+        errorMessage: 'Failed to initialize repository: $e',
+      );
       return false;
     } finally {
       state = state.copyWith(isOperating: false);
@@ -173,7 +175,9 @@ class GitController extends _$GitController {
         manageError: null,
       );
     } catch (e) {
-      state = state.copyWith(manageError: 'Failed to load repository metadata: $e');
+      state = state.copyWith(
+        manageError: 'Failed to load repository metadata: $e',
+      );
     } finally {
       state = state.copyWith(isLoadingManage: false);
     }
@@ -391,7 +395,9 @@ class GitController extends _$GitController {
           search: _optional(nextSearch),
         ),
       );
-      final combined = reset ? page : <GitCommitInfo>[...state.history, ...page];
+      final combined = reset
+          ? page
+          : <GitCommitInfo>[...state.history, ...page];
       state = state.copyWith(
         history: combined,
         hasMoreHistory: page.length >= limit,
@@ -408,10 +414,7 @@ class GitController extends _$GitController {
   }
 
   Future<GitCommitDetail?> loadCommitDetail(String repoPath, String oid) async {
-    state = state.copyWith(
-      isLoadingCommitDetail: true,
-      errorMessage: null,
-    );
+    state = state.copyWith(isLoadingCommitDetail: true, errorMessage: null);
     try {
       final detail = await gitCommitDetail(repoPath: repoPath, oid: oid);
       state = state.copyWith(selectedCommitDetail: detail);
@@ -698,7 +701,10 @@ class GitController extends _$GitController {
         oldName: oldName,
         newName: newName,
       );
-      await Future.wait<void>([refreshStatus(repoPath), loadBranches(repoPath)]);
+      await Future.wait<void>([
+        refreshStatus(repoPath),
+        loadBranches(repoPath),
+      ]);
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: 'Failed to rename branch: $e');
@@ -738,7 +744,10 @@ class GitController extends _$GitController {
         branchName: branchName,
         upstream: _optional(upstream),
       );
-      await Future.wait<void>([refreshStatus(repoPath), loadBranches(repoPath)]);
+      await Future.wait<void>([
+        refreshStatus(repoPath),
+        loadBranches(repoPath),
+      ]);
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: 'Failed to set upstream: $e');
@@ -953,7 +962,10 @@ class GitController extends _$GitController {
           pat: _optional(pat),
         ),
       );
-      await Future.wait<void>([refreshStatus(repoPath), loadBranches(repoPath)]);
+      await Future.wait<void>([
+        refreshStatus(repoPath),
+        loadBranches(repoPath),
+      ]);
       return summary;
     } catch (e) {
       final message = _redact('$e', pat);
@@ -1041,7 +1053,10 @@ class GitController extends _$GitController {
         authorName: _optional(authorName),
         authorEmail: _optional(authorEmail),
       );
-      await Future.wait<void>([refreshStatus(repoPath), loadManageData(repoPath)]);
+      await Future.wait<void>([
+        refreshStatus(repoPath),
+        loadManageData(repoPath),
+      ]);
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: 'Failed to save stash: $e');
@@ -1069,7 +1084,10 @@ class GitController extends _$GitController {
     state = state.copyWith(isOperating: true, errorMessage: null);
     try {
       await gitPopStash(repoPath: repoPath, index: BigInt.from(index));
-      await Future.wait<void>([refreshStatus(repoPath), loadManageData(repoPath)]);
+      await Future.wait<void>([
+        refreshStatus(repoPath),
+        loadManageData(repoPath),
+      ]);
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: 'Failed to pop stash: $e');

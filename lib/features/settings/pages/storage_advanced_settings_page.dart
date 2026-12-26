@@ -765,7 +765,8 @@ class _ImportSettingsDialogState extends State<_ImportSettingsDialog> {
           style: monoStyle(fontSize: 11.5),
           decoration: const InputDecoration(
             hintText: '[editor]\nword_wrap = true',
-            helperText: 'Missing fields keep defaults; legacy keys are ignored.',
+            helperText:
+                'Missing fields keep defaults; legacy keys are ignored.',
             border: OutlineInputBorder(),
           ),
         ),

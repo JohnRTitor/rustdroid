@@ -166,8 +166,7 @@ class GitManageView extends ConsumerWidget {
                                     await GitHelpers.showConfirmDialog(
                                       context,
                                       title: 'Delete remote "${r.name}"?',
-                                      message:
-                                          'This removes the remote configuration locally.',
+                                      message: 'This removes the remote configuration locally.',
                                       confirmLabel: 'Delete',
                                       destructive: true,
                                     );
@@ -326,8 +325,7 @@ class GitManageView extends ConsumerWidget {
                                     await GitHelpers.showConfirmDialog(
                                       context,
                                       title: 'Drop stash@{$idx}?',
-                                      message:
-                                          'This permanently deletes this stash entry.',
+                                      message: 'This permanently deletes this stash entry.',
                                       confirmLabel: 'Drop',
                                       destructive: true,
                                     );
@@ -473,9 +471,9 @@ class GitManageView extends ConsumerWidget {
                                   context,
                                   summary ??
                                       (ref
-                                                .read(gitControllerProvider)
-                                                .errorMessage ??
-                                            'Push tag failed'),
+                                              .read(gitControllerProvider)
+                                              .errorMessage ??
+                                          'Push tag failed'),
                                   success: summary != null,
                                 );
                               case 'delete':
@@ -483,8 +481,7 @@ class GitManageView extends ConsumerWidget {
                                     await GitHelpers.showConfirmDialog(
                                       context,
                                       title: 'Delete tag "${t.name}"?',
-                                      message:
-                                          'Deletes this tag from the local repository.',
+                                      message: 'Deletes this tag from the local repository.',
                                       confirmLabel: 'Delete',
                                       destructive: true,
                                     );

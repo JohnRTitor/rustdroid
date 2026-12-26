@@ -239,8 +239,7 @@ Map<String, Object?> _flatten(model.IdeSettings settings) {
     SettingsKeys.raCheckCommand: settings.rustAnalyzer.checkCommand,
     SettingsKeys.raCheckAllTargets: settings.rustAnalyzer.checkAllTargets,
     SettingsKeys.raCheckExtraArgs: settings.rustAnalyzer.checkExtraArgs,
-    SettingsKeys.raBuildScriptsEnable:
-        settings.rustAnalyzer.buildScriptsEnable,
+    SettingsKeys.raBuildScriptsEnable: settings.rustAnalyzer.buildScriptsEnable,
     SettingsKeys.raProcMacroEnable: settings.rustAnalyzer.procMacroEnable,
     SettingsKeys.raCargoAllFeatures: settings.rustAnalyzer.cargoAllFeatures,
     SettingsKeys.raCargoNoDefaultFeatures:

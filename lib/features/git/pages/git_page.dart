@@ -78,7 +78,10 @@ class _GitPageState extends ConsumerState<GitPage>
                     status?.branch ?? widget.projectName ?? 'Git Workspace',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: monoStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                    style: monoStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 if (ahead > 0 || behind > 0) ...[
@@ -120,7 +123,10 @@ class _GitPageState extends ConsumerState<GitPage>
             onSelected: (value) async {
               switch (value) {
                 case 'fetch':
-                  await GitHelpers.runFetch(context, repoPath: widget.projectPath);
+                  await GitHelpers.runFetch(
+                    context,
+                    repoPath: widget.projectPath,
+                  );
                 case 'fetch_prune':
                   await GitHelpers.runFetch(
                     context,
@@ -175,8 +181,7 @@ class _GitPageState extends ConsumerState<GitPage>
                   final ok = await GitHelpers.showConfirmDialog(
                     context,
                     title: 'Force push with lease?',
-                    message:
-                        'This may overwrite remote commits on the current branch.',
+                    message: 'This may overwrite remote commits on the current branch.',
                     confirmLabel: 'Force Push',
                     destructive: true,
                   );
@@ -230,16 +235,15 @@ class _GitPageState extends ConsumerState<GitPage>
           IconButton(
             tooltip: 'Refresh all',
             icon: const Icon(Icons.refresh_rounded, size: 20),
-            onPressed: () => unawaited(_controller.refreshAll(widget.projectPath)),
+            onPressed: () =>
+                unawaited(_controller.refreshAll(widget.projectPath)),
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
           isScrollable: false,
           tabs: [
-            Tab(
-              text: changes > 0 ? 'Changes ($changes)' : 'Changes',
-            ),
+            Tab(text: changes > 0 ? 'Changes ($changes)' : 'Changes'),
             const Tab(text: 'History'),
             const Tab(text: 'Branches'),
             const Tab(text: 'Manage'),

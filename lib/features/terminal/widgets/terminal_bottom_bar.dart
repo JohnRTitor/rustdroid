@@ -35,9 +35,7 @@ class _TerminalBottomBarState extends ConsumerState<TerminalBottomBar> {
   void initState() {
     super.initState();
     _showingCommandBar = widget.showCommandInput;
-    _pageController = PageController(
-      initialPage: _showingCommandBar ? 1 : 0,
-    );
+    _pageController = PageController(initialPage: _showingCommandBar ? 1 : 0);
   }
 
   @override

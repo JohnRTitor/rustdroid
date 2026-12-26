@@ -147,7 +147,13 @@ class EditorStatusFooter extends ConsumerWidget {
         : null;
 
     final Widget? lspPill = ui.footerShowLsp
-        ? _buildLspBadge(context, ref, state, height: height, fontSize: fontSize)
+        ? _buildLspBadge(
+            context,
+            ref,
+            state,
+            height: height,
+            fontSize: fontSize,
+          )
         : null;
 
     final Widget? languagePill = ui.footerShowLanguage
@@ -233,8 +239,8 @@ class EditorStatusFooter extends ConsumerWidget {
                     fontWeight: FontWeight.w600,
                     color: switch (crab.state) {
                       CrabState.failed => semantics.error,
-                      CrabState.succeeded || CrabState.testsPassed =>
-                        semantics.success,
+                      CrabState.succeeded ||
+                      CrabState.testsPassed => semantics.success,
                       _ => colorScheme.onSurface,
                     },
                   ),
@@ -273,11 +279,7 @@ class EditorStatusFooter extends ConsumerWidget {
           : const SizedBox.shrink(key: ValueKey('saved_hidden')),
     );
 
-    final leftGroup = <Widget>[
-      ?diagnosticsPill,
-      ?crabStatusPill,
-      savedFlash,
-    ];
+    final leftGroup = <Widget>[?diagnosticsPill, ?crabStatusPill, savedFlash];
     final rightGroup = <Widget>[
       ?cursorPill,
       ?encodingPill,
@@ -298,25 +300,21 @@ class EditorStatusFooter extends ConsumerWidget {
           final leftWidgets = isLeftHanded
               ? <Widget>[
                   ...leftGroup,
-                  if (lspPill != null) ...[
-                    const SizedBox(width: 4),
-                    lspPill,
-                  ],
+                  if (lspPill != null) ...[const SizedBox(width: 4), lspPill],
                 ]
               : leftGroup;
           final rightWidgets = isLeftHanded
-              ? <Widget>[
-                  ?languagePill,
-                  ?encodingPill,
-                  ?cursorPill,
-                ]
+              ? <Widget>[?languagePill, ?encodingPill, ?cursorPill]
               : rightGroup;
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minWidth: (constraints.maxWidth - 12).clamp(0.0, double.infinity),
+                minWidth: (constraints.maxWidth - 12).clamp(
+                  0.0,
+                  double.infinity,
+                ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

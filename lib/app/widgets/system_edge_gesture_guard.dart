@@ -206,7 +206,9 @@ class _InwardHorizontalDragGestureRecognizer
     PointerDeviceKind pointerDeviceKind,
     double? deviceTouchSlop,
   ) {
-    if (inwardIsPositive ? globalDistanceMoved <= 0 : globalDistanceMoved >= 0) {
+    if (inwardIsPositive
+        ? globalDistanceMoved <= 0
+        : globalDistanceMoved >= 0) {
       return false;
     }
     return super.hasSufficientGlobalDistanceToAccept(

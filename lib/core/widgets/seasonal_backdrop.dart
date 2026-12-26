@@ -65,14 +65,15 @@ class _SeasonalBackdropState extends State<SeasonalBackdrop>
     final shouldAnimate = widget.config.effectsEnabled && !disableAnimations;
     if (shouldAnimate) {
       if (_controller == null) {
-        _controller = AnimationController(
-          vsync: this,
-          duration: const Duration(seconds: 18),
-        )..addListener(() {
-            if (_burstBoost > 0) {
-              _burstBoost = math.max(0.0, _burstBoost - 0.008);
-            }
-          });
+        _controller =
+            AnimationController(
+              vsync: this,
+              duration: const Duration(seconds: 18),
+            )..addListener(() {
+              if (_burstBoost > 0) {
+                _burstBoost = math.max(0.0, _burstBoost - 0.008);
+              }
+            });
         _controller!.repeat();
       } else if (!_controller!.isAnimating) {
         _controller!.repeat();

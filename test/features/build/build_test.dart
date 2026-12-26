@@ -85,8 +85,9 @@ void main() {
   });
 
   group('BuildOutputSheet Widget Tests', () {
-    testWidgets('renders success result with messages and raw output',
-        (tester) async {
+    testWidgets('renders success result with messages and raw output', (
+      tester,
+    ) async {
       final result = BuildResult(
         outcome: BuildOutcome(
           success: true,
@@ -149,8 +150,9 @@ void main() {
       expect(selectedMsg?.filePath, equals('src/main.rs'));
     });
 
-    testWidgets('renders failed result with error icon and message',
-        (tester) async {
+    testWidgets('renders failed result with error icon and message', (
+      tester,
+    ) async {
       final result = BuildResult(
         outcome: BuildOutcome(
           success: false,
@@ -175,17 +177,17 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: BuildOutputSheet(
-              result: result,
-              commandName: 'cargo check',
-            ),
+            body: BuildOutputSheet(result: result, commandName: 'cargo check'),
           ),
         ),
       );
 
       expect(find.text('cargo check'), findsOneWidget);
       expect(find.text('FAILED'), findsOneWidget);
-      expect(find.text('cannot find value `foo` in this scope'), findsOneWidget);
+      expect(
+        find.text('cannot find value `foo` in this scope'),
+        findsOneWidget,
+      );
     });
   });
 }

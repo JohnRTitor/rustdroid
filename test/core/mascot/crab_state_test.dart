@@ -31,7 +31,10 @@ void main() {
       snap = container.read(crabCompanionControllerProvider);
       expect(snap.state, CrabState.downloading);
       expect(snap.activeDetail, 'tokio');
-      expect(snap.state.shortLabel(detail: snap.activeDetail), 'Downloading tokio…');
+      expect(
+        snap.state.shortLabel(detail: snap.activeDetail),
+        'Downloading tokio…',
+      );
 
       ctrl.onBuildPhase(BuildPhase.linking);
       expect(

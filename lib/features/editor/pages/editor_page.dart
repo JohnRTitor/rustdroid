@@ -93,7 +93,8 @@ class EditorPage extends ConsumerStatefulWidget {
     // actions enabled: only a confirmed missing tool disables them.
     final bool cargoReady = toolchainState?.cargoAvailable != false;
     final bool analyzerReady = toolchainState?.rustAnalyzerAvailable != false;
-    final bool lspReady = analyzerReady && controller.lspStatus == LspStatus.ready;
+    final bool lspReady =
+        analyzerReady && controller.lspStatus == LspStatus.ready;
     final bool activeIsRust = controller.activeTab?.isRust == true;
     final bool formatEnabled = lspReady && activeIsRust;
     final String? cargoReason = cargoReady
@@ -105,7 +106,8 @@ class EditorPage extends ConsumerStatefulWidget {
     final String? lspReason = !analyzerReady
         ? analyzerReason
         : (lspReady ? null : 'the language server is not running');
-    final String? formatReason = lspReason ??
+    final String? formatReason =
+        lspReason ??
         (activeIsRust ? null : 'formatting is only available for Rust files');
 
     return [
@@ -899,9 +901,8 @@ class EditorPage extends ConsumerStatefulWidget {
     );
     if (!context.mounted) return;
     if (locs.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No definition found.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('No definition found.')));
       return;
     }
     if (locs.length == 1) {
@@ -971,9 +972,9 @@ class EditorPage extends ConsumerStatefulWidget {
       newName,
     );
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not rename symbol.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not rename symbol.')));
     }
   }
 
@@ -1304,9 +1305,9 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       HapticFeedback.selectionClick();
       ref.read(crabCompanionControllerProvider.notifier).triggerSavedFlash();
     } else if (mounted && _controller.activeTab != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save the file.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to save the file.')));
     }
   }
 
@@ -1419,8 +1420,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       CommandPaletteAction(
         id: 'easter_retro_mode',
         title: ':retro  Retro Phosphor Mode',
-        description:
-            ref.read(themeIdProvider) == AppThemes.retroPhosphor.id
+        description: ref.read(themeIdProvider) == AppThemes.retroPhosphor.id
             ? 'Restore your previous IDE theme'
             : 'Switch temporarily to old-school green phosphor',
         category: 'Fun',
@@ -1522,9 +1522,8 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         // A server that recovered must be able to report a later failure
         // with the same message again.
         ref.listen(
-          editorControllerProvider(
-            widget.projectPath,
-          ).select((state) => state.lspStatus),
+          editorControllerProvider(widget.projectPath)
+              .select((state) => state.lspStatus),
           (previous, next) {
             if (next != LspStatus.crashed && _dismissedLspError != null) {
               setState(() => _dismissedLspError = null);
@@ -1612,8 +1611,11 @@ class _EditorPageState extends ConsumerState<EditorPage> {
               alt: true,
             ): () =>
                 unawaited(_formatDocument()),
-            const SingleActivator(LogicalKeyboardKey.space, control: true):
-                () => unawaited(_controller.triggerCompletionsAtCursor()),
+            const SingleActivator(
+              LogicalKeyboardKey.space,
+              control: true,
+            ): () =>
+                unawaited(_controller.triggerCompletionsAtCursor()),
             const SingleActivator(LogicalKeyboardKey.f12): () => unawaited(
               EditorPage.goToDefinition(context, controller: _controller),
             ),
@@ -1624,25 +1626,28 @@ class _EditorPageState extends ConsumerState<EditorPage> {
             const SingleActivator(LogicalKeyboardKey.f2): () => unawaited(
               EditorPage.renameSymbol(context, controller: _controller),
             ),
-            const SingleActivator(LogicalKeyboardKey.period, control: true):
-                () => unawaited(
-                  EditorPage.showQuickFixAndHover(
-                    context,
-                    controller: _controller,
-                  ),
-                ),
+            const SingleActivator(
+              LogicalKeyboardKey.period,
+              control: true,
+            ): () => unawaited(
+              EditorPage.showQuickFixAndHover(context, controller: _controller),
+            ),
             const SingleActivator(
               LogicalKeyboardKey.keyO,
               control: true,
               shift: true,
-            ): () =>
-                unawaited(EditorPage.showOutline(context, controller: _controller)),
-            const SingleActivator(LogicalKeyboardKey.f5): () =>
-                unawaited(_runCargoCommand(BuildCommand.build, BuildProfile.debug)),
+            ): () => unawaited(
+              EditorPage.showOutline(context, controller: _controller),
+            ),
+            const SingleActivator(LogicalKeyboardKey.f5): () => unawaited(
+              _runCargoCommand(BuildCommand.build, BuildProfile.debug),
+            ),
             const SingleActivator(LogicalKeyboardKey.f5, shift: true): () =>
                 unawaited(_runProject()),
             const SingleActivator(LogicalKeyboardKey.f5, control: true): () =>
-                unawaited(_runCargoCommand(BuildCommand.build, BuildProfile.release)),
+                unawaited(
+                  _runCargoCommand(BuildCommand.build, BuildProfile.release),
+                ),
             const SingleActivator(
               LogicalKeyboardKey.keyR,
               control: true,
@@ -1851,8 +1856,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                           id: 'toggle_word_wrap',
                           icon: Icons.wrap_text_rounded,
                           label: 'Word Wrap',
-                          isSelected:
-                              editorState.features['lineWrap'] ?? false,
+                          isSelected: editorState.features['lineWrap'] ?? false,
                         ),
                       ],
                     );
@@ -2021,16 +2025,15 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                                 .read(crabCompanionControllerProvider.notifier)
                                 .dismissDance(),
                             child: Material(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.surface.withValues(alpha: 0.92),
+                              color: Theme.of(context).colorScheme.surface
+                                  .withValues(alpha: 0.92),
                               elevation: 4,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                                 side: BorderSide(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.outlineVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
                                 ),
                               ),
                               child: Padding(
@@ -2182,7 +2185,9 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     return AppEmptyState(
       icon: Icons.code_rounded,
       illustration: CrabMascot(
-        state: crab.state == CrabState.failed ? CrabState.failed : CrabState.idle,
+        state: crab.state == CrabState.failed
+            ? CrabState.failed
+            : CrabState.idle,
         outfit: crab.outfit,
         size: 62,
         animate: crab.state.isBuilding || crab.state == CrabState.dancing,

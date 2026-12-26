@@ -149,8 +149,16 @@ class TerminalExtraKeysBar extends ConsumerWidget {
     ];
 
     final row2 = ui.handedness.isLeft
-        ? <Widget>[...arrows, SizedBox(width: ui.keyGap * 1.5), ...delAndSymbols]
-        : <Widget>[...delAndSymbols, SizedBox(width: ui.keyGap * 1.5), ...arrows];
+        ? <Widget>[
+            ...arrows,
+            SizedBox(width: ui.keyGap * 1.5),
+            ...delAndSymbols,
+          ]
+        : <Widget>[
+            ...delAndSymbols,
+            SizedBox(width: ui.keyGap * 1.5),
+            ...arrows,
+          ];
 
     final effectiveRowHeight = (rowHeight - 2).clamp(
       AppUiMetrics.minBarHeight,

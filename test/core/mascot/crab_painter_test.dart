@@ -19,11 +19,7 @@ void main() {
                   for (final state in CrabState.values)
                     CrabMascot(state: state, size: 28),
                   for (final outfit in CrabOutfit.values)
-                    CrabMascot(
-                      state: CrabState.idle,
-                      outfit: outfit,
-                      size: 28,
-                    ),
+                    CrabMascot(state: CrabState.idle, outfit: outfit, size: 28),
                 ],
               ),
             ),

@@ -51,9 +51,8 @@ class _ToolchainDialogState extends ConsumerState<ToolchainDialog> {
     navigator.pop();
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => ToolchainManagerPage(
-          settingsStore: widget.settingsStore,
-        ),
+        builder: (_) =>
+            ToolchainManagerPage(settingsStore: widget.settingsStore),
       ),
     );
   }
@@ -118,7 +117,9 @@ class _ToolchainDialogState extends ConsumerState<ToolchainDialog> {
                       : (anyAvailable ? 'Setup required' : 'Not Installed'),
                   isFullyUsable
                       ? AppBadgeTone.success
-                      : (anyAvailable ? AppBadgeTone.warning : AppBadgeTone.error),
+                      : (anyAvailable
+                            ? AppBadgeTone.warning
+                            : AppBadgeTone.error),
                 ),
                 const Divider(height: 18),
                 _buildToolTile(
@@ -230,10 +231,7 @@ class _ToolchainDialogState extends ConsumerState<ToolchainDialog> {
       ),
       trailing: isUsable
           ? null
-          : TextButton(
-              onPressed: _openManager,
-              child: const Text('Install'),
-            ),
+          : TextButton(onPressed: _openManager, child: const Text('Install')),
     );
   }
 }

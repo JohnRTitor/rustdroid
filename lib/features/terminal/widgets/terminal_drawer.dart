@@ -120,7 +120,10 @@ class _MinimizedTerminalStrip extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                icon: Icon(Icons.keyboard_arrow_up_rounded, size: ui.iconSize + 2),
+                icon: Icon(
+                  Icons.keyboard_arrow_up_rounded,
+                  size: ui.iconSize + 2,
+                ),
                 tooltip: 'Expand Terminal Drawer',
                 constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
                 onPressed: notifier.openDrawer,
@@ -249,9 +252,8 @@ class _TerminalDrawerPanel extends ConsumerWidget {
                       final tab = workspace.tabs[index];
                       final isSelected = tab.tabId == activeTab.tabId;
                       final isRunning = ref.watch(
-                        terminalControllerProvider(
-                          tab.args,
-                        ).select((s) => s.isRunning),
+                        terminalControllerProvider(tab.args)
+                            .select((s) => s.isRunning),
                       );
                       return Padding(
                         padding: const EdgeInsets.symmetric(
@@ -334,7 +336,10 @@ class _TerminalDrawerPanel extends ConsumerWidget {
                 IconButton(
                   icon: Icon(Icons.add_rounded, size: ui.iconSize),
                   tooltip: 'New Terminal',
-                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  constraints: const BoxConstraints(
+                    minWidth: 40,
+                    minHeight: 40,
+                  ),
                   onPressed: () => notifier.createLocalTab(
                     cwd: notifier.resolveDefaultCwd(defaultCwd),
                     openDrawer: true,
@@ -398,7 +403,10 @@ class _TerminalDrawerPanel extends ConsumerWidget {
                   IconButton(
                     icon: Icon(Icons.dns_outlined, size: ui.iconSize - 1),
                     tooltip: 'New SSH Tab',
-                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
                     onPressed: () => _addSshTab(context, ref),
                   ),
                   IconButton(
@@ -408,13 +416,22 @@ class _TerminalDrawerPanel extends ConsumerWidget {
                       color: colorScheme.error,
                     ),
                     tooltip: 'Kill Terminal',
-                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
                     onPressed: () => notifier.closeAndKillTab(activeTab.tabId),
                   ),
                   IconButton(
-                    icon: Icon(Icons.open_in_full_rounded, size: ui.iconSize - 1),
+                    icon: Icon(
+                      Icons.open_in_full_rounded,
+                      size: ui.iconSize - 1,
+                    ),
                     tooltip: 'Maximize Terminal',
-                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
                     onPressed: () => _maximize(context, ref, activeTab),
                   ),
                 ],
@@ -424,7 +441,10 @@ class _TerminalDrawerPanel extends ConsumerWidget {
                     size: ui.iconSize + 2,
                   ),
                   tooltip: 'Hide Drawer (keep running)',
-                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  constraints: const BoxConstraints(
+                    minWidth: 40,
+                    minHeight: 40,
+                  ),
                   onPressed: notifier.closeDrawer,
                 ),
               ],

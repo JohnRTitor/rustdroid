@@ -168,7 +168,10 @@ class _GitCommitComposerState extends ConsumerState<GitCommitComposer> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   FilterChip(
-                    label: const Text('Amend', style: TextStyle(fontSize: 11.5)),
+                    label: const Text(
+                      'Amend',
+                      style: TextStyle(fontSize: 11.5),
+                    ),
                     selected: _amend,
                     visualDensity: VisualDensity.compact,
                     onSelected: hasHead && !busy ? _toggleAmend : null,

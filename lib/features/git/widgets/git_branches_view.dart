@@ -229,11 +229,7 @@ class _GitBranchesViewState extends ConsumerState<GitBranchesView> {
     );
   }
 
-  Widget _buildBranchTile(
-    BuildContext context,
-    GitBranch branch,
-    bool busy,
-  ) {
+  Widget _buildBranchTile(BuildContext context, GitBranch branch, bool busy) {
     final semantics = context.semantics;
     final ahead = branch.ahead.toInt();
     final behind = branch.behind.toInt();
@@ -270,10 +266,7 @@ class _GitBranchesViewState extends ConsumerState<GitBranchesView> {
           ],
           if (ahead > 0 || behind > 0) ...[
             const SizedBox(width: 6),
-            AppStatusBadge(
-              '↑$ahead ↓$behind',
-              tone: AppBadgeTone.info,
-            ),
+            AppStatusBadge('↑$ahead ↓$behind', tone: AppBadgeTone.info),
           ],
         ],
       ),

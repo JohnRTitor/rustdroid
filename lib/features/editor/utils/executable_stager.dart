@@ -62,10 +62,10 @@ Future<String> stageExecutable({
 
   final File tempFile = await File(sourcePath).copy(tempPath);
   try {
-    final ProcessResult result = await Process.run(
-      chmodBinary,
-      <String>['0755', tempFile.path],
-    );
+    final ProcessResult result = await Process.run(chmodBinary, <String>[
+      '0755',
+      tempFile.path,
+    ]);
     if (result.exitCode != 0) {
       throw ProcessException(
         chmodBinary,

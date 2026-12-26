@@ -44,7 +44,8 @@ class AppThemeSwatchSheet extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final ui = context.ui;
     final themes = ref.watch(allThemesProvider);
-    final maxHeight = MediaQuery.sizeOf(context).height * ui.sheetMaxHeightFraction;
+    final maxHeight =
+        MediaQuery.sizeOf(context).height * ui.sheetMaxHeightFraction;
 
     return SafeArea(
       child: ConstrainedBox(
@@ -82,74 +83,74 @@ class AppThemeSwatchSheet extends ConsumerWidget {
                           horizontal: 12,
                           vertical: ui.listRowVerticalPadding,
                         ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? colorScheme.primary.withValues(alpha: 0.12)
-                            : colorScheme.surfaceContainerHigh.withValues(
-                                alpha: 0.45,
-                              ),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
+                        decoration: BoxDecoration(
                           color: selected
-                              ? colorScheme.primary
-                              : colorScheme.outlineVariant,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          // Mini 3-swatch preview
-                          Container(
-                            width: 34,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              color: palette.background,
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(color: palette.border),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                _dot(palette.primary),
-                                const SizedBox(width: 3),
-                                _dot(palette.accent),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              palette.name,
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: selected
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            palette.isDark ? 'Dark' : 'Light',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Icon(
-                            selected
-                                ? Icons.check_circle_rounded
-                                : Icons.circle_outlined,
-                            size: ui.iconSize,
+                              ? colorScheme.primary.withValues(alpha: 0.12)
+                              : colorScheme.surfaceContainerHigh.withValues(
+                                  alpha: 0.45,
+                                ),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
                             color: selected
                                 ? colorScheme.primary
                                 : colorScheme.outlineVariant,
                           ),
-                        ],
+                        ),
+                        child: Row(
+                          children: [
+                            // Mini 3-swatch preview
+                            Container(
+                              width: 34,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: palette.background,
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(color: palette.border),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _dot(palette.primary),
+                                  const SizedBox(width: 3),
+                                  _dot(palette.accent),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                palette.name,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              palette.isDark ? 'Dark' : 'Light',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              selected
+                                  ? Icons.check_circle_rounded
+                                  : Icons.circle_outlined,
+                              size: ui.iconSize,
+                              color: selected
+                                  ? colorScheme.primary
+                                  : colorScheme.outlineVariant,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
+                  );
                 },
               ),
             ),

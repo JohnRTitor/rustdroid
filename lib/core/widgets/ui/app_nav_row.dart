@@ -50,7 +50,11 @@ class AppNavRow extends StatelessWidget {
                     color: colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: Icon(icon, size: ui.iconSize - 1, color: effectiveIconColor),
+                  child: Icon(
+                    icon,
+                    size: ui.iconSize - 1,
+                    color: effectiveIconColor,
+                  ),
                 ),
                 const SizedBox(width: 12),
               ],

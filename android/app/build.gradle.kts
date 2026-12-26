@@ -10,10 +10,9 @@ plugins {
 // ABIs' native libraries from the APK.
 //
 // Flutter filters its own libflutter.so and libapp.so when it copies them, but a
-// plugin's .so arrive prebuilt -- in the AAR, and for this app in the vendored
-// cargokit output -- and nothing downstream filters them. Setting abiFilters on
-// the plugin projects does not reach them either: it worked for the `jni`
-// package and did nothing for cargokit.
+// plugin's .so can arrive prebuilt in an AAR -- and nothing downstream filters
+// them. Setting abiFilters on the plugin projects does not reach them either:
+// it worked for the `jni` package.
 //
 // Left alone, an arm64-only build carries an x86_64 librustdroid_core.so that no
 // device it can install on would ever load. The .so are stored uncompressed, so

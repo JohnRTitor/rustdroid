@@ -194,8 +194,16 @@ class _LspSettingsPageState extends ConsumerState<LspSettingsPage> {
                               : '${s.lruCapacity} queries (lower uses less RAM)',
                         ),
                         trailing: DropdownButton<int>(
-                          value: [0, 16, 32, 64, 128, 256, 512]
-                                  .contains(s.lruCapacity)
+                          value:
+                              [
+                                0,
+                                16,
+                                32,
+                                64,
+                                128,
+                                256,
+                                512,
+                              ].contains(s.lruCapacity)
                               ? s.lruCapacity
                               : 64,
                           underline: const SizedBox.shrink(),
@@ -239,8 +247,7 @@ class _LspSettingsPageState extends ConsumerState<LspSettingsPage> {
                       ),
                       AppSwitchRow(
                         title: 'Cache Priming',
-                        subtitle:
-                            'Pre-index crates on startup (uses extra RAM & battery)',
+                        subtitle: 'Pre-index crates on startup (uses extra RAM & battery)',
                         value: s.cachePriming,
                         onChanged: n.setCachePriming,
                       ),
@@ -285,15 +292,13 @@ class _LspSettingsPageState extends ConsumerState<LspSettingsPage> {
                       ),
                       AppSwitchRow(
                         title: 'Live Unsaved Diagnostics',
-                        subtitle:
-                            'Pull textDocument/diagnostic while typing before save/run',
+                        subtitle: 'Pull textDocument/diagnostic while typing before save/run',
                         value: s.liveDiagnosticsPull,
                         onChanged: n.setLiveDiagnosticsPull,
                       ),
                       AppSwitchRow(
                         title: 'Experimental Diagnostics',
-                        subtitle:
-                            'Catch extra type/name errors live without waiting for cargo check',
+                        subtitle: 'Catch extra type/name errors live without waiting for cargo check',
                         value: s.diagnosticsExperimental,
                         onChanged: n.setDiagnosticsExperimental,
                       ),
@@ -320,8 +325,9 @@ class _LspSettingsPageState extends ConsumerState<LspSettingsPage> {
                       ListTile(
                         title: const Text('Flycheck Command'),
                         trailing: DropdownButton<String>(
-                          value:
-                              s.checkCommand == 'clippy' ? 'clippy' : 'check',
+                          value: s.checkCommand == 'clippy'
+                              ? 'clippy'
+                              : 'check',
                           underline: const SizedBox.shrink(),
                           items: const [
                             DropdownMenuItem(
@@ -371,8 +377,7 @@ class _LspSettingsPageState extends ConsumerState<LspSettingsPage> {
                       ),
                       AppSwitchRow(
                         title: 'Proc Macro Expansion',
-                        subtitle:
-                            'Expand derive and attribute macros (disable to save RAM)',
+                        subtitle: 'Expand derive and attribute macros (disable to save RAM)',
                         value: s.procMacroEnable,
                         onChanged: n.setProcMacroEnable,
                       ),
@@ -459,8 +464,7 @@ class _LspSettingsPageState extends ConsumerState<LspSettingsPage> {
                       ),
                       AppSwitchRow(
                         title: 'Inlay Hints',
-                        subtitle:
-                            'Inline inferred types & parameter names (off by default for narrow screens)',
+                        subtitle: 'Inline inferred types & parameter names (off by default for narrow screens)',
                         value: s.inlayHintsEnable,
                         onChanged: n.setInlayHintsEnable,
                       ),

@@ -30,10 +30,7 @@ class TerminalSessionDiagnosticsSheet extends ConsumerStatefulWidget {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => TerminalSessionDiagnosticsSheet(
-        tab: tab,
-        onKill: onKill,
-      ),
+      builder: (_) => TerminalSessionDiagnosticsSheet(tab: tab, onKill: onKill),
     );
   }
 
@@ -101,9 +98,7 @@ class _TerminalSessionDiagnosticsSheetState
                     : 'ENDED'));
     final statusTone = state.isRunning
         ? AppBadgeTone.success
-        : (state.lastError != null
-              ? AppBadgeTone.error
-              : AppBadgeTone.neutral);
+        : (state.lastError != null ? AppBadgeTone.error : AppBadgeTone.neutral);
 
     String summaryText() => [
       'Tab: ${widget.tab.title}',
@@ -161,7 +156,11 @@ class _TerminalSessionDiagnosticsSheetState
                 if (!isSsh && envCount > 0)
                   _diagRow('Custom Env Vars', '$envCount keys'),
                 if (state.lastExitCode != null)
-                  _diagRow('Last Exit Code', '${state.lastExitCode}', mono: true),
+                  _diagRow(
+                    'Last Exit Code',
+                    '${state.lastExitCode}',
+                    mono: true,
+                  ),
                 if (state.lastError != null)
                   _diagRow('Last Error', state.lastError!, isError: true),
               ],

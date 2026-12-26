@@ -16,8 +16,7 @@ const Map<String, String> kMonoFontFamilies = <String, String>{
 };
 
 /// The Flutter font family of a stored font-family setting value.
-String monoFamilyFor(String id) =>
-    kMonoFontFamilies[id] ?? kAppMonoFontFamily;
+String monoFamilyFor(String id) => kMonoFontFamilies[id] ?? kAppMonoFontFamily;
 
 /// A text style of the bundled monospace family.
 ///

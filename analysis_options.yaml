@@ -13,14 +13,8 @@ analyzer:
   exclude:
     # Generated, gitignored, and rebuilt on every build.
     - build/**
-    # Vendored cargokit, including a nested Dart package under
-    # `cargokit/build_tool` that `flutter pub get` resolves separately.
-    # Analysing it from the root package resolves it against the wrong package
-    # config, and a lint failure in third-party source is noise, not a finding.
-    - rust_builder/**
     - android/**
-    - research/**
-    - roxum_ide_temp/**
+
 linter:
   # The lint rules applied to this project can be customized in the
   # section below to disable rules from the `package:flutter_lints/flutter.yaml`

@@ -554,84 +554,92 @@ void main() {
       );
     });
 
-    testWidgets('cargo and language server commands are gated on the toolchain', (
-      tester,
-    ) async {
-      final container = editorContainer();
-      final controller = container.read(
-        editorControllerProvider('/test').notifier,
-      );
+    testWidgets(
+      'cargo and language server commands are gated on the toolchain',
+      (tester) async {
+        final container = editorContainer();
+        final controller = container.read(
+          editorControllerProvider('/test').notifier,
+        );
 
-      // A probed toolchain without Cargo and without the language server.
-      final missing = ToolchainState(
-        toolchainInfo: ToolchainInfo(
-          installPath: '/toolchain',
-          diskUsageMb: BigInt.zero,
-          rustc: const ToolInfo(
-            available: true,
-            version: 'rustc 1.85.0',
+        // A probed toolchain without Cargo and without the language server.
+        final missing = ToolchainState(
+          toolchainInfo: ToolchainInfo(
+            installPath: '/toolchain',
+            diskUsageMb: BigInt.zero,
+            rustc: const ToolInfo(available: true, version: 'rustc 1.85.0'),
+            cargo: const ToolInfo(available: false),
+            rustAnalyzer: const ToolInfo(available: false),
           ),
-          cargo: const ToolInfo(available: false),
-          rustAnalyzer: const ToolInfo(available: false),
-        ),
-      );
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                final actions = EditorPage.buildCommandPaletteActions(
-                  context: context,
-                  controller: controller,
-                  buildController: container.read(
-                    buildControllerProvider.notifier,
-                  ),
-                  projectPath: '/test',
-                  projectName: 'demo',
-                  toolchainState: missing,
-                );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  final actions = EditorPage.buildCommandPaletteActions(
+                    context: context,
+                    controller: controller,
+                    buildController: container.read(
+                      buildControllerProvider.notifier,
+                    ),
+                    projectPath: '/test',
+                    projectName: 'demo',
+                    toolchainState: missing,
+                  );
 
-                // Every Cargo action is disabled with a reason.
-                for (final id in <String>[
-                  'cargo_build',
-                  'run_project',
-                  'cargo_release',
-                  'cargo_check',
-                  'cargo_test',
-                  'cargo_clean',
-                ]) {
-                  final action = actions.firstWhere((a) => a.id == id);
-                  expect(action.enabled, isFalse, reason: id);
-                  expect(action.disabledReason, contains('cargo'), reason: id);
-                }
+                  // Every Cargo action is disabled with a reason.
+                  for (final id in <String>[
+                    'cargo_build',
+                    'run_project',
+                    'cargo_release',
+                    'cargo_check',
+                    'cargo_test',
+                    'cargo_clean',
+                  ]) {
+                    final action = actions.firstWhere((a) => a.id == id);
+                    expect(action.enabled, isFalse, reason: id);
+                    expect(
+                      action.disabledReason,
+                      contains('cargo'),
+                      reason: id,
+                    );
+                  }
 
-                // Formatting and the language server need rust-analyzer.
-                final format = actions.firstWhere((a) => a.id == 'format_code');
-                expect(format.enabled, isFalse);
-                expect(format.disabledReason, contains('rust-analyzer'));
+                  // Formatting and the language server need rust-analyzer.
+                  final format = actions.firstWhere(
+                    (a) => a.id == 'format_code',
+                  );
+                  expect(format.enabled, isFalse);
+                  expect(format.disabledReason, contains('rust-analyzer'));
 
-                final restart = actions.firstWhere((a) => a.id == 'lsp_restart');
-                expect(restart.enabled, isFalse);
-                expect(restart.disabledReason, contains('rust-analyzer'));
+                  final restart = actions.firstWhere(
+                    (a) => a.id == 'lsp_restart',
+                  );
+                  expect(restart.enabled, isFalse);
+                  expect(restart.disabledReason, contains('rust-analyzer'));
 
-                // The commands that need no tool stay available.
-                expect(
-                  actions.firstWhere((a) => a.id == 'git_status').enabled,
-                  isTrue,
-                );
-                expect(
-                  actions.firstWhere((a) => a.id == 'inspect_toolchain').enabled,
-                  isTrue,
-                );
+                  // The commands that need no tool stay available.
+                  expect(
+                    actions.firstWhere((a) => a.id == 'git_status').enabled,
+                    isTrue,
+                  );
+                  expect(
+                    actions
+                        .firstWhere((a) => a.id == 'inspect_toolchain')
+                        .enabled,
+                    isTrue,
+                  );
 
-                return const SizedBox.shrink();
-              },
+                  return const SizedBox.shrink();
+                },
+              ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   });
 
   group('Run configuration helpers', () {

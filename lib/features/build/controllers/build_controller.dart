@@ -65,11 +65,7 @@ class BuildController extends _$BuildController {
         extraArgs: extraArgs,
       );
       state = state.copyWith(lastResult: result);
-      crab.onBuildFinished(
-        result.outcome,
-        cancelled: false,
-        command: command,
-      );
+      crab.onBuildFinished(result.outcome, cancelled: false, command: command);
       return result;
     } catch (e) {
       final BuildResult errorResult = BuildResult(
@@ -130,7 +126,11 @@ class BuildController extends _$BuildController {
         extraArgs: extraArgs,
       )) {
         switch (event) {
-          case BuildEvent_Phase(:final phase, :final detail, :final passedCount):
+          case BuildEvent_Phase(
+            :final phase,
+            :final detail,
+            :final passedCount,
+          ):
             if (phase == BuildPhase.cancelled) cancelled = true;
             crab.onBuildPhase(phase, detail: detail, passedCount: passedCount);
           case BuildEvent_Finished(:final outcome):

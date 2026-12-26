@@ -78,7 +78,9 @@ class _GitStatusSheetState extends ConsumerState<GitStatusSheet>
       if (!mounted) return;
       unawaited(_controller.refreshStatus(widget.repoPath));
       unawaited(_controller.loadBranches(widget.projectPathOrRepo));
-      unawaited(_controller.loadHistory(repoPath: widget.repoPath, reset: true));
+      unawaited(
+        _controller.loadHistory(repoPath: widget.repoPath, reset: true),
+      );
     });
   }
 
@@ -180,7 +182,11 @@ class _GitStatusSheetState extends ConsumerState<GitStatusSheet>
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                       icon: const Icon(Icons.sync_rounded, size: 17),
-                      label: const Text('Fetch', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: const Text(
+                        'Fetch',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -197,7 +203,11 @@ class _GitStatusSheetState extends ConsumerState<GitStatusSheet>
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                       icon: const Icon(Icons.cloud_download_outlined, size: 17),
-                      label: const Text('Pull', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: const Text(
+                        'Pull',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                   PopupMenuButton<GitPullMode>(
@@ -240,7 +250,11 @@ class _GitStatusSheetState extends ConsumerState<GitStatusSheet>
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                       icon: const Icon(Icons.cloud_upload_outlined, size: 17),
-                      label: const Text('Push', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: const Text(
+                        'Push',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],

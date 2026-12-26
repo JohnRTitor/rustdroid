@@ -24,13 +24,7 @@ enum CrabState {
 }
 
 /// Optional cosmetic outfits the crab can wear without changing core UX.
-enum CrabOutfit {
-  none,
-  hardHat,
-  captain,
-  astronaut,
-  coffeeMug,
-}
+enum CrabOutfit { none, hardHat, captain, astronaut, coffeeMug }
 
 /// Immutable snapshot of the crab companion's current state and history.
 @immutable

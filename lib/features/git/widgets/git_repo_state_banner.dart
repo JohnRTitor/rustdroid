@@ -37,7 +37,11 @@ class GitRepoStateBanner extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.warning_amber_rounded, size: 18, color: semantics.warning),
+              Icon(
+                Icons.warning_amber_rounded,
+                size: 18,
+                color: semantics.warning,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -62,7 +66,9 @@ class GitRepoStateBanner extends ConsumerWidget {
                 onPressed: state.isOperating || conflictCount > 0
                     ? null
                     : () async {
-                        final msg = await controller.continueOperation(repoPath);
+                        final msg = await controller.continueOperation(
+                          repoPath,
+                        );
                         if (!context.mounted) return;
                         GitHelpers.showMessage(
                           context,

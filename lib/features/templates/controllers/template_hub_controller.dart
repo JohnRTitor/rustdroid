@@ -433,27 +433,23 @@ class TemplateHubController extends _$TemplateHubController {
     // The read is a CancelableOperation so a timeout can cancel it: cancelling
     // aborts the request, which closes the connection of the response too.
     final CancelableOperation<Uint8List?> read =
-        CancelableOperation<Uint8List?>.fromFuture(
-          () async {
-            await for (final chunk in response.stream) {
-              if (builder.length + chunk.length >
-                  kRemoteTemplateIndexMaxBytes) {
-                _log.warning(
-                  'The remote template index is bigger than the '
-                  '$kRemoteTemplateIndexMaxBytes bytes the hub accepts.',
-                );
-                _setSyncError(
-                  'The remote template index is too large to be used.',
-                );
-                abortRequest();
-                return null;
-              }
-              builder.add(chunk);
+        CancelableOperation<Uint8List?>.fromFuture(() async {
+          await for (final chunk in response.stream) {
+            if (builder.length + chunk.length > kRemoteTemplateIndexMaxBytes) {
+              _log.warning(
+                'The remote template index is bigger than the '
+                '$kRemoteTemplateIndexMaxBytes bytes the hub accepts.',
+              );
+              _setSyncError(
+                'The remote template index is too large to be used.',
+              );
+              abortRequest();
+              return null;
             }
-            return builder.takeBytes();
-          }(),
-          onCancel: abortRequest,
-        );
+            builder.add(chunk);
+          }
+          return builder.takeBytes();
+        }(), onCancel: abortRequest);
 
     try {
       return await read.value.timeout(

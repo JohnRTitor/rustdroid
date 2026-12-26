@@ -4,11 +4,26 @@ import 'package:rustdroid/core/services/seasonal_effects.dart';
 void main() {
   group('SeasonalConfig', () {
     test('resolves all four seasons from calendar month', () {
-      expect(SeasonalConfig.seasonForDate(DateTime(2026, 12, 26)), AppSeason.winter);
-      expect(SeasonalConfig.seasonForDate(DateTime(2026, 1, 10)), AppSeason.winter);
-      expect(SeasonalConfig.seasonForDate(DateTime(2026, 4, 10)), AppSeason.spring);
-      expect(SeasonalConfig.seasonForDate(DateTime(2026, 7, 10)), AppSeason.summer);
-      expect(SeasonalConfig.seasonForDate(DateTime(2026, 10, 10)), AppSeason.autumn);
+      expect(
+        SeasonalConfig.seasonForDate(DateTime(2026, 12, 26)),
+        AppSeason.winter,
+      );
+      expect(
+        SeasonalConfig.seasonForDate(DateTime(2026, 1, 10)),
+        AppSeason.winter,
+      );
+      expect(
+        SeasonalConfig.seasonForDate(DateTime(2026, 4, 10)),
+        AppSeason.spring,
+      );
+      expect(
+        SeasonalConfig.seasonForDate(DateTime(2026, 7, 10)),
+        AppSeason.summer,
+      );
+      expect(
+        SeasonalConfig.seasonForDate(DateTime(2026, 10, 10)),
+        AppSeason.autumn,
+      );
     });
 
     test('detects special calendar date easter eggs', () {

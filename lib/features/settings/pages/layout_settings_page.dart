@@ -379,10 +379,7 @@ class _BarHeightSliderRow extends StatelessWidget {
                 ),
               ),
               if (!isAuto) ...[
-                TextButton(
-                  onPressed: onResetAuto,
-                  child: const Text('Auto'),
-                ),
+                TextButton(onPressed: onResetAuto, child: const Text('Auto')),
                 const SizedBox(width: 4),
               ],
               AppStatusBadge(
@@ -476,10 +473,7 @@ class _LayoutOptionCard extends StatelessWidget {
 }
 
 class _EditorBarWireframe extends StatelessWidget {
-  const _EditorBarWireframe({
-    required this.layout,
-    required this.handedness,
-  });
+  const _EditorBarWireframe({required this.layout, required this.handedness});
 
   final EditorBarLayout layout;
   final AppHandedness handedness;
@@ -558,10 +552,7 @@ class _EditorBarWireframe extends StatelessWidget {
 }
 
 class _TerminalBarWireframe extends StatelessWidget {
-  const _TerminalBarWireframe({
-    required this.layout,
-    required this.handedness,
-  });
+  const _TerminalBarWireframe({required this.layout, required this.handedness});
 
   final TerminalKeysLayout layout;
   final AppHandedness handedness;
@@ -583,7 +574,9 @@ class _TerminalBarWireframe extends StatelessWidget {
     final nav = cs.onSurfaceVariant.withValues(alpha: 0.45);
     return switch (layout) {
       TerminalKeysLayout.singleRow => Center(
-        child: Row(children: [key(mod), key(mod), key(nav), key(nav), key(nav)]),
+        child: Row(
+          children: [key(mod), key(mod), key(nav), key(nav), key(nav)],
+        ),
       ),
       TerminalKeysLayout.twoRow => Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -718,18 +711,12 @@ class _LayoutPreviewCard extends StatelessWidget {
                     height: (metrics.editorBarRowHeight * 0.92).clamp(36, 68),
                     child: actionStrip,
                   ),
-                  SizedBox(
-                    height: metrics.editorBarRowHeight,
-                    child: symStrip,
-                  ),
+                  SizedBox(height: metrics.editorBarRowHeight, child: symStrip),
                 ],
               ),
               EditorBarLayout.splitSymbolsTop => Column(
                 children: [
-                  SizedBox(
-                    height: metrics.editorBarRowHeight,
-                    child: symStrip,
-                  ),
+                  SizedBox(height: metrics.editorBarRowHeight, child: symStrip),
                   SizedBox(
                     height: (metrics.editorBarRowHeight * 0.92).clamp(36, 68),
                     child: actionStrip,

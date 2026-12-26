@@ -37,14 +37,13 @@ Notes:
 | `rust/crates/`                     | Rust workspace members (runtime, project, editor/search/build support, git, lsp-client, terminal, toolchain). | yes |
 | `rust/src/frb_generated.rs`        | Generated Rust bindings.                                                            | no       |
 | `lib/src/rust/`                    | Generated Dart bindings (`dart_output`). Committed.                                 | no       |
-| `rust_builder/`                    | Cargokit: compiles the `cdylib` into the app. Vendored, with local patches (below).| rarely   |
+| `hook/build.dart`                  | Dart Native Assets build hook: compiles the `cdylib` via `native_toolchain_rust`.   | rarely   |
 | `scripts/build_exec_shim.sh`       | Builds the tiny `exec(2)` interposer used by the on-device terminal.                | rarely   |
 
 The root crate of the workspace is `rustdroid_core`. Workspace members under
 `rust/crates/` include `rustdroid-runtime`, `rustdroid-project`,
 `rustdroid-git`, `rustdroid-toolchain`, `rustdroid-lsp-client`,
-`rustdroid-terminal`, `rustdroid-search`, and `rustdroid-build`. The Flutter
-plugin package of the same name lives in `rust_builder/`.
+`rustdroid-terminal`, `rustdroid-search`, and `rustdroid-build`.
 
 ## Commands
 
@@ -66,8 +65,8 @@ flutter test
 dart run build_runner build
 ```
 
-`flutter run` triggers the Cargokit Gradle step, which runs `cargo build` for
-each Android ABI — the first build takes a few minutes.
+`flutter run` triggers the Native Assets build hook (`hook/build.dart`), which
+runs `cargo build` for each target ABI — the first build takes a few minutes.
 
 ## Android toolchain releases
 

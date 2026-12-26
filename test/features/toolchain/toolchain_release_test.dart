@@ -94,7 +94,6 @@ Map<String, dynamic> _manifestPayload() {
   };
 }
 
-
 void main() {
   group('ToolchainRelease parsing', () {
     test('parses a realistic GitHub releases/latest payload', () async {
@@ -1706,7 +1705,10 @@ void main() {
     test('a small declared size gets a tolerance', () {
       final limit = service.downloadSizeLimit(asset(1024));
       expect(limit, greaterThan(1024));
-      expect(limit, lessThanOrEqualTo(kToolchainReleaseDownloadSizeCeilingBytes));
+      expect(
+        limit,
+        lessThanOrEqualTo(kToolchainReleaseDownloadSizeCeilingBytes),
+      );
     });
   });
 
@@ -1744,13 +1746,12 @@ void main() {
       expect(release.effectiveRequires(rustc), ['rust_std', 'linker_tools']);
       expect(release.effectiveRequires(cargo), ['rustc']);
       expect(
-        release.resolveMissingDependencies(rustc, const <String>{}).map((a) => a.id),
+        release
+            .resolveMissingDependencies(rustc, const <String>{})
+            .map((a) => a.id),
         ['rust_std', 'clang_toolchain', 'linker_tools'],
       );
-      expect(
-        release.directDependents('rustc').map((a) => a.id),
-        ['cargo'],
-      );
+      expect(release.directDependents('rustc').map((a) => a.id), ['cargo']);
     });
 
     test('never introduces a cycle when manifest reverses a default edge', () {

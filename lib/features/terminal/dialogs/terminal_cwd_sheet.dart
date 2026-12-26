@@ -131,7 +131,9 @@ class _TerminalCwdSheetState extends ConsumerState<TerminalCwdSheet> {
     ref.read(terminalSettingsProvider.notifier).setDefaultCwd(path);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Default starting directory set to ${formatShortPath(path)}'),
+        content: Text(
+          'Default starting directory set to ${formatShortPath(path)}',
+        ),
       ),
     );
   }
@@ -180,7 +182,10 @@ class _TerminalCwdSheetState extends ConsumerState<TerminalCwdSheet> {
                 FilledButton.tonalIcon(
                   onPressed: () => _showPresetEditor(initialPath: currentCwd),
                   icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('Add Preset', style: TextStyle(fontSize: 12)),
+                  label: const Text(
+                    'Add Preset',
+                    style: TextStyle(fontSize: 12),
+                  ),
                   style: FilledButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -191,7 +196,10 @@ class _TerminalCwdSheetState extends ConsumerState<TerminalCwdSheet> {
             if (currentCwd.isNotEmpty) ...[
               const SizedBox(height: 10),
               AppGroupedCard(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 children: [
                   Row(
                     children: [
@@ -226,7 +234,9 @@ class _TerminalCwdSheetState extends ConsumerState<TerminalCwdSheet> {
                         tooltip: 'Copy path',
                         visualDensity: VisualDensity.compact,
                         onPressed: () async {
-                          await Clipboard.setData(ClipboardData(text: currentCwd));
+                          await Clipboard.setData(
+                            ClipboardData(text: currentCwd),
+                          );
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Path copied.')),
@@ -354,86 +364,89 @@ class _TerminalCwdSheetState extends ConsumerState<TerminalCwdSheet> {
     return Material(
       type: MaterialType.transparency,
       child: ListTile(
-      dense: true,
-      leading: Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
-      title: Row(
-        children: [
-          Flexible(
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (isDefault) ...[
-            const SizedBox(width: 6),
-            const AppStatusBadge('Default', tone: AppBadgeTone.info),
-          ],
-        ],
-      ),
-      subtitle: Text(
-        formatShortPath(path, segments: 3),
-        style: monoStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      onTap: widget.onJump != null ? () => _handleJump(path) : null,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.onOpenNewTab != null)
-            IconButton(
-              icon: const Icon(Icons.add_box_outlined, size: 18),
-              tooltip: 'Open in new tab',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _handleNewTab(path),
-            ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded, size: 18),
-            padding: EdgeInsets.zero,
-            onSelected: (value) {
-              switch (value) {
-                case 'default':
-                  _setAsDefault(path);
-                case 'edit':
-                  if (preset != null) {
-                    _showPresetEditor(
-                      existingId: preset.id,
-                      initialLabel: preset.label,
-                      initialPath: preset.path,
-                    );
-                  }
-                case 'delete':
-                  if (preset != null) {
-                    ref
-                        .read(terminalSettingsProvider.notifier)
-                        .removeCwdPreset(preset.id);
-                  }
-              }
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: 'default',
-                child: Text('Set as default starting PWD'),
+        dense: true,
+        leading: Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              if (isCustom) ...[
-                const PopupMenuItem(
-                  value: 'edit',
-                  child: Text('Edit preset'),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(
-                    'Delete preset',
-                    style: TextStyle(color: colorScheme.error),
-                  ),
-                ),
-              ],
+            ),
+            if (isDefault) ...[
+              const SizedBox(width: 6),
+              const AppStatusBadge('Default', tone: AppBadgeTone.info),
             ],
-          ),
-        ],
-      ),
+          ],
+        ),
+        subtitle: Text(
+          formatShortPath(path, segments: 3),
+          style: monoStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        onTap: widget.onJump != null ? () => _handleJump(path) : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.onOpenNewTab != null)
+              IconButton(
+                icon: const Icon(Icons.add_box_outlined, size: 18),
+                tooltip: 'Open in new tab',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _handleNewTab(path),
+              ),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert_rounded, size: 18),
+              padding: EdgeInsets.zero,
+              onSelected: (value) {
+                switch (value) {
+                  case 'default':
+                    _setAsDefault(path);
+                  case 'edit':
+                    if (preset != null) {
+                      _showPresetEditor(
+                        existingId: preset.id,
+                        initialLabel: preset.label,
+                        initialPath: preset.path,
+                      );
+                    }
+                  case 'delete':
+                    if (preset != null) {
+                      ref
+                          .read(terminalSettingsProvider.notifier)
+                          .removeCwdPreset(preset.id);
+                    }
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'default',
+                  child: Text('Set as default starting PWD'),
+                ),
+                if (isCustom) ...[
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('Edit preset'),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Delete preset',
+                      style: TextStyle(color: colorScheme.error),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

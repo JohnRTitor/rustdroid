@@ -216,7 +216,9 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
             if (!context.mounted) return;
             if (result.path == null) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(result.shareError ?? 'Failed to export ZIP')),
+                SnackBar(
+                  content: Text(result.shareError ?? 'Failed to export ZIP'),
+                ),
               );
             } else if (result.shareError != null) {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -250,7 +252,9 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
               context: context,
               builder: (ctx) => AlertDialog(
                 title: const Text('Delete Project?'),
-                content: Text('Permanently delete "${p.metadata.name}" and its files?'),
+                content: Text(
+                  'Permanently delete "${p.metadata.name}" and its files?',
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, false),

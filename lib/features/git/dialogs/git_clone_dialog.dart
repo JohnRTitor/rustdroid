@@ -186,10 +186,7 @@ class _GitCloneDialogState extends ConsumerState<GitCloneDialog> {
                   ),
                   child: Text(
                     _error!,
-                    style: TextStyle(
-                      color: semantics.error,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: semantics.error, fontSize: 12),
                   ),
                 ),
 
@@ -234,7 +231,8 @@ class _GitCloneDialogState extends ConsumerState<GitCloneDialog> {
                       trimmed.startsWith('-') ||
                       trimmed.contains('/') ||
                       trimmed.contains(r'\') ||
-                      !RegExp(r'^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$').hasMatch(trimmed)) {
+                      !RegExp(r'^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$')
+                          .hasMatch(trimmed)) {
                     return 'Use a valid folder name (no slashes, .., or leading -)';
                   }
                   return null;

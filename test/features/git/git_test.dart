@@ -104,34 +104,25 @@ void main() {
       expect(git().isSyncing, isFalse);
     });
 
-    test(
-      'personal access token never leaks into error messages',
-      () async {
-        const pat = 'ghp_super_secret_token';
+    test('personal access token never leaks into error messages', () async {
+      const pat = 'ghp_super_secret_token';
 
-        final pushRes = await controller.push(
-          '/tmp/not_a_git_repo',
-          username: 'octocat',
-          pat: pat,
-        );
-        expect(pushRes, isNull);
-        expect(git().errorMessage, isNot(contains(pat)));
+      final pushRes = await controller.push(
+        '/tmp/not_a_git_repo',
+        username: 'octocat',
+        pat: pat,
+      );
+      expect(pushRes, isNull);
+      expect(git().errorMessage, isNot(contains(pat)));
 
-        final fetchRes = await controller.fetch(
-          '/tmp/not_a_git_repo',
-          pat: pat,
-        );
-        expect(fetchRes, isNull);
-        expect(git().errorMessage, isNot(contains(pat)));
+      final fetchRes = await controller.fetch('/tmp/not_a_git_repo', pat: pat);
+      expect(fetchRes, isNull);
+      expect(git().errorMessage, isNot(contains(pat)));
 
-        final pullRes = await controller.pull(
-          '/tmp/not_a_git_repo',
-          pat: pat,
-        );
-        expect(pullRes, isNull);
-        expect(git().errorMessage, isNot(contains(pat)));
-      },
-    );
+      final pullRes = await controller.pull('/tmp/not_a_git_repo', pat: pat);
+      expect(pullRes, isNull);
+      expect(git().errorMessage, isNot(contains(pat)));
+    });
   });
 
   group('GitCloneDialog Widget Tests', () {
@@ -265,9 +256,7 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
-              body: GitStatusSheet(repoPath: '/tmp/test_non_git'),
-            ),
+            home: Scaffold(body: GitStatusSheet(repoPath: '/tmp/test_non_git')),
           ),
         ),
       );
@@ -292,9 +281,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
-            home: Scaffold(
-              body: GitStatusSheet(repoPath: '/tmp/test_non_git'),
-            ),
+            home: Scaffold(body: GitStatusSheet(repoPath: '/tmp/test_non_git')),
           ),
         ),
       );
@@ -325,9 +312,7 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
-              body: GitStatusSheet(repoPath: '/tmp/test_non_git'),
-            ),
+            home: Scaffold(body: GitStatusSheet(repoPath: '/tmp/test_non_git')),
           ),
         ),
       );

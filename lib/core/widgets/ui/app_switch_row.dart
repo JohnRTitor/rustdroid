@@ -35,7 +35,11 @@ class AppSwitchRow extends StatelessWidget {
           child: Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: ui.iconSize, color: colorScheme.onSurfaceVariant),
+                Icon(
+                  icon,
+                  size: ui.iconSize,
+                  color: colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 12),
               ],
               Expanded(

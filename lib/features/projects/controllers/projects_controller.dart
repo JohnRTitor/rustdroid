@@ -74,7 +74,9 @@ abstract class ProjectsState with _$ProjectsState {
       if (searchQuery.trim().isNotEmpty) {
         final query = searchQuery.trim().toLowerCase();
         final nameMatch = p.metadata.name.toLowerCase().contains(query);
-        final editionMatch = p.metadata.edition.name.toLowerCase().contains(query);
+        final editionMatch = p.metadata.edition.name.toLowerCase().contains(
+          query,
+        );
         return nameMatch || editionMatch;
       }
 
@@ -298,13 +300,16 @@ class ProjectsController extends _$ProjectsController {
     if (bytes == null) return null;
     try {
       final projectsRoot = await PathService.getProjectsRoot();
-      final exportsDir = Directory('${Directory(projectsRoot).parent.path}/exports');
+      final exportsDir = Directory(
+        '${Directory(projectsRoot).parent.path}/exports',
+      );
       if (!await exportsDir.exists()) {
         await exportsDir.create(recursive: true);
       }
-      final safeName = project.metadata.name
-          .trim()
-          .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final safeName = project.metadata.name.trim().replaceAll(
+        RegExp(r'[^a-zA-Z0-9._-]'),
+        '_',
+      );
       final fileName = '${safeName.isEmpty ? 'project' : safeName}.zip';
       final outFile = File('${exportsDir.path}/$fileName');
       await outFile.writeAsBytes(bytes, flush: true);

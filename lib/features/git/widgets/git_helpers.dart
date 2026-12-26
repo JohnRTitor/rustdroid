@@ -261,10 +261,9 @@ class GitHelpers {
 
   static Future<({String message, bool includeUntracked, bool keepIndex})?>
   showSaveStashDialog(BuildContext context) {
-    return showDialog<({String message, bool includeUntracked, bool keepIndex})>(
-      context: context,
-      builder: (_) => const _SaveStashDialog(),
-    );
+    return showDialog<
+      ({String message, bool includeUntracked, bool keepIndex})
+    >(context: context, builder: (_) => const _SaveStashDialog());
   }
 
   static Future<({String name, String message})?> showNewTagDialog(
@@ -564,9 +563,7 @@ class _NewTagDialogState extends State<_NewTagDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(
-        widget.targetLabel == null
-            ? 'Create Tag'
-            : 'Tag ${widget.targetLabel}',
+        widget.targetLabel == null ? 'Create Tag' : 'Tag ${widget.targetLabel}',
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,

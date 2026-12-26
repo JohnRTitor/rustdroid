@@ -97,8 +97,9 @@ ToolchainArchiveDownloader toolchainArchiveDownloader(Ref ref) =>
     );
 
 /// Queries the availability and versions of the tools of the toolchain.
-typedef ToolchainInfoLoader =
-    Future<ToolchainInfo> Function({String? customPath});
+typedef ToolchainInfoLoader = Future<ToolchainInfo> Function({
+  String? customPath,
+});
 
 @Riverpod(keepAlive: true)
 ToolchainInfoLoader toolchainInfoLoader(Ref ref) =>
@@ -360,9 +361,8 @@ class ToolchainController extends _$ToolchainController {
       );
       final InstalledToolchainManifest manifest = await _installStore
           .loadManifest(installDir);
-      final Set<String> diskFound = _installStore.probeInstalledComponentsOnDisk(
-        installDir,
-      );
+      final Set<String> diskFound = _installStore
+          .probeInstalledComponentsOnDisk(installDir);
       final ToolchainRelease? cachedRelease =
           state.latestRelease ?? await _loadCachedRelease();
 
@@ -435,9 +435,8 @@ class ToolchainController extends _$ToolchainController {
         );
         _manifestReleaseTag = manifest.lastReleaseTag;
       }
-      final Set<String> diskFound = _installStore.probeInstalledComponentsOnDisk(
-        resolvedDir,
-      );
+      final Set<String> diskFound = _installStore
+          .probeInstalledComponentsOnDisk(resolvedDir);
       final reconciled = _reconcileInstalledState(
         manifestComponents: _manifestComponents,
         diskFound: diskFound,
@@ -701,7 +700,9 @@ class ToolchainController extends _$ToolchainController {
       while (changed) {
         changed = false;
         for (final id in pending) {
-          if (started.contains(id) || failed.contains(id) || succeeded.contains(id)) {
+          if (started.contains(id) ||
+              failed.contains(id) ||
+              succeeded.contains(id)) {
             continue;
           }
           if (depsFailed(id)) {
@@ -735,13 +736,15 @@ class ToolchainController extends _$ToolchainController {
         final asset = targetsById[readyId]!;
 
         final existingFlight = _inFlightInstalls[readyId];
-        final Future<bool> job = existingFlight ?? _downloadAndExtractOne(
-          asset,
-          releaseTag: release?.tag,
-          installDirectory: installDirectory,
-          isAborted: () => aborted,
-          markAborted: () => aborted = true,
-        );
+        final Future<bool> job =
+            existingFlight ??
+            _downloadAndExtractOne(
+              asset,
+              releaseTag: release?.tag,
+              installDirectory: installDirectory,
+              isAborted: () => aborted,
+              markAborted: () => aborted = true,
+            );
         if (existingFlight == null) {
           final c = Completer<bool>();
           completers[readyId] = c;
@@ -749,32 +752,34 @@ class ToolchainController extends _$ToolchainController {
         }
 
         unawaited(
-          job.then((ok) {
-            if (existingFlight == null) {
-              _inFlightInstalls.remove(readyId);
-              completers[readyId]?.complete(ok);
-            }
-            activeWorkers--;
-            if (ok) {
-              succeeded.add(readyId);
-            } else {
-              failed.add(readyId);
-              aborted = true;
-            }
-            _removeActive(readyId);
-            pump();
-          }).catchError((Object error) {
-            if (existingFlight == null) {
-              _inFlightInstalls.remove(readyId);
-              completers[readyId]?.complete(false);
-            }
-            activeWorkers--;
-            failed.add(readyId);
-            aborted = true;
-            _failReleaseAsset(asset, 'The installation failed: $error');
-            _removeActive(readyId);
-            pump();
-          }),
+          job
+              .then((ok) {
+                if (existingFlight == null) {
+                  _inFlightInstalls.remove(readyId);
+                  completers[readyId]?.complete(ok);
+                }
+                activeWorkers--;
+                if (ok) {
+                  succeeded.add(readyId);
+                } else {
+                  failed.add(readyId);
+                  aborted = true;
+                }
+                _removeActive(readyId);
+                pump();
+              })
+              .catchError((Object error) {
+                if (existingFlight == null) {
+                  _inFlightInstalls.remove(readyId);
+                  completers[readyId]?.complete(false);
+                }
+                activeWorkers--;
+                failed.add(readyId);
+                aborted = true;
+                _failReleaseAsset(asset, 'The installation failed: $error');
+                _removeActive(readyId);
+                pump();
+              }),
         );
       }
 
@@ -846,7 +851,9 @@ class ToolchainController extends _$ToolchainController {
         _ProgressThrottle.new,
       )..reset();
 
-      archive = File(p.join(downloadDirectory.path, safeArchiveFileName(asset)));
+      archive = File(
+        p.join(downloadDirectory.path, safeArchiveFileName(asset)),
+      );
 
       // Reuse an existing verified local archive if present on disk.
       if (archive.existsSync()) {
@@ -972,9 +979,10 @@ class ToolchainController extends _$ToolchainController {
           ..remove(asset.id);
         state = state.copyWith(
           toolchainInfo: info,
-          installedComponents: Map<String, InstalledComponentRecord>.unmodifiable(
-            _manifestComponents,
-          ),
+          installedComponents:
+              Map<String, InstalledComponentRecord>.unmodifiable(
+                _manifestComponents,
+              ),
           installedReleaseAssets: <String>{
             ...state.installedReleaseAssets,
             asset.id,
@@ -1061,7 +1069,8 @@ class ToolchainController extends _$ToolchainController {
 
     for (final id in knownIds) {
       final record = manifestComponents[id];
-      final hasBinary = diskFound.contains(id) ||
+      final hasBinary =
+          diskFound.contains(id) ||
           (id == 'rustc' && info?.rustc.available == true) ||
           (id == 'cargo' && info?.cargo.available == true) ||
           (id == 'rust_analyzer' && info?.rustAnalyzer.available == true);
@@ -1070,7 +1079,10 @@ class ToolchainController extends _$ToolchainController {
       // non-empty disk or explicit probe), drop stale records whose binary was
       // deleted.
       if (record == null && !hasBinary) continue;
-      if (record != null && _installStore.hasDiskMarker(id) && !hasBinary && diskFound.isNotEmpty) {
+      if (record != null &&
+          _installStore.hasDiskMarker(id) &&
+          !hasBinary &&
+          diskFound.isNotEmpty) {
         continue;
       }
 
@@ -1324,8 +1336,14 @@ class ToolchainController extends _$ToolchainController {
 
       state = state.copyWith(
         releaseError: null,
-        activeReleaseDownloads: <String>{...state.activeReleaseDownloads, componentId},
-        releaseProgress: <String, double>{...state.releaseProgress, componentId: 0.0},
+        activeReleaseDownloads: <String>{
+          ...state.activeReleaseDownloads,
+          componentId,
+        },
+        releaseProgress: <String, double>{
+          ...state.releaseProgress,
+          componentId: 0.0,
+        },
         releaseStatus: <String, String>{
           ...state.releaseStatus,
           componentId: 'Installing local archive...',
@@ -1333,17 +1351,29 @@ class ToolchainController extends _$ToolchainController {
       );
 
       final info = await _extractLock.synchronized(() async {
-        final resolvedDir = await _resolveInstallDirectory(installDirectory, target.installPath);
-        _reportProgress(target, progress: 0.4, status: 'Verifying and extracting...');
+        final resolvedDir = await _resolveInstallDirectory(
+          installDirectory,
+          target.installPath,
+        );
+        _reportProgress(
+          target,
+          progress: 0.4,
+          status: 'Verifying and extracting...',
+        );
         final info = await installToolchainArchive(
           archivePath: archivePath,
           targetDir: resolvedDir,
           expectedSha256: expectedSha256,
         );
 
-        final installDir = await _resolveInstallDirectory(installDirectory, null);
+        final installDir = await _resolveInstallDirectory(
+          installDirectory,
+          null,
+        );
         final manifest = await _installStore.loadManifest(installDir);
-        _manifestComponents = Map<String, InstalledComponentRecord>.from(manifest.components);
+        _manifestComponents = Map<String, InstalledComponentRecord>.from(
+          manifest.components,
+        );
         _manifestReleaseTag = manifest.lastReleaseTag;
         _manifestComponents[componentId] = InstalledComponentRecord(
           id: componentId,
@@ -1366,17 +1396,28 @@ class ToolchainController extends _$ToolchainController {
         if (!completer.isCompleted) completer.complete(false);
         return false;
       }
-      final nextActive = Set<String>.from(state.activeReleaseDownloads)..remove(componentId);
-      final nextInstalled = Set<String>.from(state.installedReleaseAssets)..add(componentId);
-      final nextUpdates = Set<String>.from(state.updateAvailableAssets)..remove(componentId);
+      final nextActive = Set<String>.from(state.activeReleaseDownloads)
+        ..remove(componentId);
+      final nextInstalled = Set<String>.from(state.installedReleaseAssets)
+        ..add(componentId);
+      final nextUpdates = Set<String>.from(state.updateAvailableAssets)
+        ..remove(componentId);
       state = state.copyWith(
         toolchainInfo: info,
         activeReleaseDownloads: nextActive,
         installedReleaseAssets: nextInstalled,
         updateAvailableAssets: nextUpdates,
-        installedComponents: Map<String, InstalledComponentRecord>.from(_manifestComponents),
-        releaseProgress: <String, double>{...state.releaseProgress, componentId: 1.0},
-        releaseStatus: <String, String>{...state.releaseStatus, componentId: 'Installed (local import)'},
+        installedComponents: Map<String, InstalledComponentRecord>.from(
+          _manifestComponents,
+        ),
+        releaseProgress: <String, double>{
+          ...state.releaseProgress,
+          componentId: 1.0,
+        },
+        releaseStatus: <String, String>{
+          ...state.releaseStatus,
+          componentId: 'Installed (local import)',
+        },
       );
       await loadToolchainInfo(customPath: installDirectory);
       if (!completer.isCompleted) completer.complete(true);
@@ -1386,14 +1427,19 @@ class ToolchainController extends _$ToolchainController {
         if (!completer.isCompleted) completer.complete(false);
         return false;
       }
-      final nextActive = Set<String>.from(state.activeReleaseDownloads)..remove(componentId);
+      final nextActive = Set<String>.from(state.activeReleaseDownloads)
+        ..remove(componentId);
       state = state.copyWith(
         activeReleaseDownloads: nextActive,
         releaseStatus: <String, String>{
           ...state.releaseStatus,
           componentId: 'Failed: $error',
         },
-        releaseError: _describeReleaseFailure(error, 'install', p.basename(archivePath)),
+        releaseError: _describeReleaseFailure(
+          error,
+          'install',
+          p.basename(archivePath),
+        ),
       );
       if (!completer.isCompleted) completer.complete(false);
       return false;
@@ -1404,12 +1450,17 @@ class ToolchainController extends _$ToolchainController {
 
   /// Marks a component as needing repair/reinstall without deleting unrelated
   /// user data or other toolchain components.
-  Future<void> repairComponent(String assetId, {String? installDirectory}) async {
+  Future<void> repairComponent(
+    String assetId, {
+    String? installDirectory,
+  }) async {
     if (_isDisposed) return;
     await _extractLock.synchronized(() async {
       final installDir = await _resolveInstallDirectory(installDirectory, null);
       final manifest = await _installStore.loadManifest(installDir);
-      _manifestComponents = Map<String, InstalledComponentRecord>.from(manifest.components)..remove(assetId);
+      _manifestComponents = Map<String, InstalledComponentRecord>.from(
+        manifest.components,
+      )..remove(assetId);
       _manifestReleaseTag = manifest.lastReleaseTag;
       await _installStore.saveManifest(
         installDir,
@@ -1421,12 +1472,16 @@ class ToolchainController extends _$ToolchainController {
     });
 
     if (_isDisposed) return;
-    final nextInstalled = Set<String>.from(state.installedReleaseAssets)..remove(assetId);
-    final nextUpdates = Set<String>.from(state.updateAvailableAssets)..remove(assetId);
+    final nextInstalled = Set<String>.from(state.installedReleaseAssets)
+      ..remove(assetId);
+    final nextUpdates = Set<String>.from(state.updateAvailableAssets)
+      ..remove(assetId);
     state = state.copyWith(
       installedReleaseAssets: nextInstalled,
       updateAvailableAssets: nextUpdates,
-      installedComponents: Map<String, InstalledComponentRecord>.from(_manifestComponents),
+      installedComponents: Map<String, InstalledComponentRecord>.from(
+        _manifestComponents,
+      ),
       releaseProgress: <String, double>{...state.releaseProgress, assetId: 0.0},
       releaseStatus: <String, String>{
         ...state.releaseStatus,

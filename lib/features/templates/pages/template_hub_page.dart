@@ -58,7 +58,8 @@ class _TemplateHubPageState extends ConsumerState<TemplateHubPage> {
         ? 'The template catalog is up to date.'
         : _controller.syncErrorMessage ??
               'The remote template index could not be read.';
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openContributionUrl() async {
@@ -346,10 +347,7 @@ class _TemplateHubPageState extends ConsumerState<TemplateHubPage> {
                   ],
                   if (template.isRemote) ...[
                     const SizedBox(width: 5),
-                    const AppStatusBadge(
-                      'REMOTE',
-                      tone: AppBadgeTone.success,
-                    ),
+                    const AppStatusBadge('REMOTE', tone: AppBadgeTone.success),
                   ],
                 ],
               ),

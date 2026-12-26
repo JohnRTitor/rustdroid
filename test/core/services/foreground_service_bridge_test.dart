@@ -54,34 +54,39 @@ void main() {
         .setMockMessageHandler(stopChannel, null);
   });
 
-  test('notification stop action stops background work and ignores old tokens', () async {
-    final int oldToken = await ForegroundServiceBridge.begin(label: 'Build');
-    expect(calls, <String>['start']);
+  test(
+    'notification stop action stops background work and ignores old tokens',
+    () async {
+      final int oldToken = await ForegroundServiceBridge.begin(label: 'Build');
+      expect(calls, <String>['start']);
 
-    // Deliver the Pigeon event as Android does when the user taps Stop.
-    ByteData? reply;
-    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          stopEventChannel,
-          codec.encodeMessage(<Object?>[]),
-          (ByteData? data) {
-            reply = data;
-          },
-        );
-    // Let the async handler finish.
-    await pumpEventQueue();
+      // Deliver the Pigeon event as Android does when the user taps Stop.
+      ByteData? reply;
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            stopEventChannel,
+            codec.encodeMessage(<Object?>[]),
+            (ByteData? data) {
+              reply = data;
+            },
+          );
+      // Let the async handler finish.
+      await pumpEventQueue();
 
-    expect(reply, isNotNull);
-    expect(fakeApi.stopAllCalls, 1);
-    expect(calls, <String>['start', 'stop']);
+      expect(reply, isNotNull);
+      expect(fakeApi.stopAllCalls, 1);
+      expect(calls, <String>['start', 'stop']);
 
-    // A new session starts after Stop; ending the old token must be a no-op.
-    final int newToken = await ForegroundServiceBridge.begin(label: 'Terminal');
-    await ForegroundServiceBridge.end(oldToken);
-    expect(calls, <String>['start', 'stop', 'start']);
+      // A new session starts after Stop; ending the old token must be a no-op.
+      final int newToken = await ForegroundServiceBridge.begin(
+        label: 'Terminal',
+      );
+      await ForegroundServiceBridge.end(oldToken);
+      expect(calls, <String>['start', 'stop', 'start']);
 
-    // Ending the current token stops the service normally.
-    await ForegroundServiceBridge.end(newToken);
-    expect(calls, <String>['start', 'stop', 'start', 'stop']);
-  });
+      // Ending the current token stops the service normally.
+      await ForegroundServiceBridge.end(newToken);
+      expect(calls, <String>['start', 'stop', 'start', 'stop']);
+    },
+  );
 }

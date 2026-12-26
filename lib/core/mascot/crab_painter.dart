@@ -48,12 +48,12 @@ class _CrabMascotState extends State<CrabMascot>
     CrabState.downloading ||
     CrabState.checking ||
     CrabState.resolvingDependencies => const Duration(milliseconds: 1100),
-    CrabState.succeeded || CrabState.testsPassed =>
-      const Duration(milliseconds: 900),
+    CrabState.succeeded ||
+    CrabState.testsPassed => const Duration(milliseconds: 900),
     CrabState.floatingSpace => const Duration(milliseconds: 2400),
     CrabState.coffeeBreak => const Duration(milliseconds: 2800),
-    CrabState.failed || CrabState.cancelled =>
-      const Duration(milliseconds: 1500),
+    CrabState.failed ||
+    CrabState.cancelled => const Duration(milliseconds: 1500),
     CrabState.idle => const Duration(milliseconds: 2200),
   };
 
@@ -66,7 +66,8 @@ class _CrabMascotState extends State<CrabMascot>
   @override
   void didUpdateWidget(covariant CrabMascot oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.state != widget.state || oldWidget.animate != widget.animate) {
+    if (oldWidget.state != widget.state ||
+        oldWidget.animate != widget.animate) {
       _syncTicker(resetDuration: oldWidget.state != widget.state);
     }
   }
@@ -223,8 +224,9 @@ class CrabPainter extends CustomPainter {
 
     // 1. Legs (3 pairs)
     final legWiggle = switch (state) {
-      CrabState.dancing || CrabState.running || CrabState.downloading =>
-        sinP * 0.06,
+      CrabState.dancing ||
+      CrabState.running ||
+      CrabState.downloading => sinP * 0.06,
       _ => sinP * 0.015,
     };
     for (final side in const [-1.0, 1.0]) {
@@ -251,8 +253,9 @@ class CrabPainter extends CustomPainter {
       CrabState.cancelled => -0.55 + sinP * 0.35,
       CrabState.idle => -0.22 + sinP * 0.14,
       CrabState.coffeeBreak => 0.15,
-      CrabState.downloading || CrabState.checking || CrabState.resolvingDependencies =>
-        -0.38,
+      CrabState.downloading ||
+      CrabState.checking ||
+      CrabState.resolvingDependencies => -0.38,
       CrabState.compiling => -0.18,
       CrabState.linking => -0.05 - sinP.abs() * 0.12,
       CrabState.failed => -0.15,
@@ -265,8 +268,9 @@ class CrabPainter extends CustomPainter {
       CrabState.compiling => -0.55 + (sinP > 0 ? sinP * 0.65 : sinP * 0.15),
       CrabState.idle => -0.22 - sinP * 0.12,
       CrabState.coffeeBreak => -0.1,
-      CrabState.downloading || CrabState.checking || CrabState.resolvingDependencies =>
-        -0.38,
+      CrabState.downloading ||
+      CrabState.checking ||
+      CrabState.resolvingDependencies => -0.38,
       CrabState.linking => -0.05 - sinP.abs() * 0.12,
       CrabState.failed => -0.28 + sinP * 0.06,
       _ => -0.2 - sinP * 0.08,
@@ -288,7 +292,12 @@ class CrabPainter extends CustomPainter {
       // Arm segment
       final armPath = Path()
         ..moveTo(0, 0)
-        ..quadraticBezierTo(side * 0.10 * s, -0.04 * s, side * 0.13 * s, -0.14 * s);
+        ..quadraticBezierTo(
+          side * 0.10 * s,
+          -0.04 * s,
+          side * 0.13 * s,
+          -0.14 * s,
+        );
       canvas.drawPath(armPath, legPaint);
 
       // Pincer bulb

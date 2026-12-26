@@ -337,9 +337,8 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
     required double stepWidth,
   }) {
     if (visualDepth <= 0) return const SizedBox.shrink();
-    final guideColor = Theme.of(context).colorScheme.outlineVariant.withValues(
-      alpha: 0.35,
-    );
+    final guideColor = Theme.of(context).colorScheme.outlineVariant
+        .withValues(alpha: 0.35);
     return IgnorePointer(
       child: Stack(
         children: [
@@ -380,7 +379,8 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
       );
     }
 
-    final prefix = '${row.segments.sublist(0, row.segments.length - 1).join('/')}/';
+    final prefix =
+        '${row.segments.sublist(0, row.segments.length - 1).join('/')}/';
     final leaf = row.segments.last;
     return Text.rich(
       TextSpan(
@@ -423,7 +423,9 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
             onTap: () => _toggleDir(entry.path),
             onLongPress: () => _showContextMenu(entry),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: context.ui.treeRowMinHeight),
+              constraints: BoxConstraints(
+                minHeight: context.ui.treeRowMinHeight,
+              ),
               child: Padding(
                 padding: EdgeInsets.only(left: rowIndent, right: 2.0),
                 child: Row(
@@ -455,11 +457,7 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _buildRowLabel(
-                        context,
-                        row: row,
-                        isActive: false,
-                      ),
+                      child: _buildRowLabel(context, row: row, isActive: false),
                     ),
                     if (row.isIndentClamped)
                       Container(
@@ -481,7 +479,10 @@ class _FileTreeDrawerState extends ConsumerState<FileTreeDrawer> {
                         ),
                       ),
                     IconButton(
-                      icon: Icon(Icons.more_vert, size: context.ui.iconSize - 1),
+                      icon: Icon(
+                        Icons.more_vert,
+                        size: context.ui.iconSize - 1,
+                      ),
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(
                         minWidth: 32,

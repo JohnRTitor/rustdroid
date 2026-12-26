@@ -187,10 +187,7 @@ class GitFileTile extends StatelessWidget {
           child: Text('Mark resolved'),
         ),
       if (onIgnore != null)
-        const PopupMenuItem(
-          value: 'ignore',
-          child: Text('Add to .gitignore'),
-        ),
+        const PopupMenuItem(value: 'ignore', child: Text('Add to .gitignore')),
       if (section == GitFileSection.unstaged && onDiscardUnstaged != null)
         const PopupMenuItem(
           value: 'discard_unstaged',

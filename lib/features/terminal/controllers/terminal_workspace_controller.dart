@@ -234,15 +234,9 @@ class TerminalWorkspaceController extends _$TerminalWorkspaceController {
     final int tabId = _nextTabId++;
     final args = TerminalArgs(
       tabId: tabId,
-      target: LocalTerminalTarget(
-        cwd: cwd,
-        command: command,
-        env: env,
-      ),
+      target: LocalTerminalTarget(cwd: cwd, command: command, env: env),
       initialFontSize: settings?.terminalFontSize ?? 13.0,
-      initialFontFamily: monoFamilyFor(
-        settings?.fontFamily ?? 'jetBrainsMono',
-      ),
+      initialFontFamily: monoFamilyFor(settings?.fontFamily ?? 'jetBrainsMono'),
       initialShowExtraKeys: settings?.showExtraKeys ?? true,
       initialCursorBlink: settings?.cursorBlink ?? true,
       initialThemeId:
@@ -288,9 +282,7 @@ class TerminalWorkspaceController extends _$TerminalWorkspaceController {
       tabId: tabId,
       target: target,
       initialFontSize: settings?.terminalFontSize ?? 13.0,
-      initialFontFamily: monoFamilyFor(
-        settings?.fontFamily ?? 'jetBrainsMono',
-      ),
+      initialFontFamily: monoFamilyFor(settings?.fontFamily ?? 'jetBrainsMono'),
       initialShowExtraKeys: settings?.showExtraKeys ?? true,
       initialCursorBlink: settings?.cursorBlink ?? true,
       initialThemeId:
@@ -367,7 +359,9 @@ class TerminalWorkspaceController extends _$TerminalWorkspaceController {
     int? nextActiveId;
     if (nextTabs.isNotEmpty) {
       if (state.activeTabId == tabId) {
-        final nextIndex = index >= nextTabs.length ? nextTabs.length - 1 : index;
+        final nextIndex = index >= nextTabs.length
+            ? nextTabs.length - 1
+            : index;
         nextActiveId = nextTabs[nextIndex].tabId;
       } else {
         nextActiveId = state.activeTabId;

@@ -548,8 +548,7 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                   const Divider(height: 16),
                   AppSwitchRow(
                     title: 'Keep downloaded archives',
-                    subtitle:
-                        'Retain .tar.xz/.zip files for offline repair & restore',
+                    subtitle: 'Retain .tar.xz/.zip files for offline repair & restore',
                     value: keepArchives,
                     onChanged: notifier.setKeepDownloadedArchives,
                   ),
@@ -689,9 +688,7 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                             : Icons.build_circle_outlined,
                         size: 22,
                         color: isInstalled
-                            ? (hasUpdates
-                                  ? semantics.info
-                                  : semantics.success)
+                            ? (hasUpdates ? semantics.info : semantics.success)
                             : semantics.warning,
                       ),
                       const SizedBox(width: 10),
@@ -1285,7 +1282,11 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                         size: 20,
                         color: semantics.success,
                       ),
-                      _buildAssetMenu(asset, isInstalled: true, isCached: isCached),
+                      _buildAssetMenu(
+                        asset,
+                        isInstalled: true,
+                        isCached: isCached,
+                      ),
                     ],
                   )
                 else

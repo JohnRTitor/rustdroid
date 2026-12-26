@@ -249,7 +249,13 @@ class ToolchainInstallStore {
     if (exists('bin/rustc')) found.add('rustc');
     if (exists('bin/cargo')) found.add('cargo');
     if (exists('bin/rust-analyzer')) found.add('rust_analyzer');
-    if (anyExists(const ['bin/clang', 'bin/clang-20', 'bin/clang-21', 'bin/clang-22', 'bin/clang-23'])) {
+    if (anyExists(const [
+      'bin/clang',
+      'bin/clang-20',
+      'bin/clang-21',
+      'bin/clang-22',
+      'bin/clang-23',
+    ])) {
       found.add('clang_toolchain');
     }
     if (anyExists(const ['bin/ld.lld', 'bin/lld'])) {
@@ -263,7 +269,10 @@ class ToolchainInstallStore {
     if (anyExists(const ['bin/clippy-driver', 'bin/rustfmt'])) {
       found.add('clippy_fmt');
     }
-    if (anyExists(const ['lib/rustlib/aarch64-linux-android/lib', 'lib/rustlib'])) {
+    if (anyExists(const [
+      'lib/rustlib/aarch64-linux-android/lib',
+      'lib/rustlib',
+    ])) {
       found.add('rust_std');
     }
     if (exists('lib/rustlib/src/rust/library')) {
@@ -312,9 +321,7 @@ class ToolchainInstallStore {
         final lower = fileName.toLowerCase();
         final isPartial = lower.endsWith('.part');
         final isArchive =
-            lower.endsWith('.tar.xz') ||
-            lower.endsWith('.zip') ||
-            isPartial;
+            lower.endsWith('.tar.xz') || lower.endsWith('.zip') || isPartial;
         if (!isArchive) continue;
 
         final stat = entity.statSync();
@@ -364,7 +371,10 @@ class ToolchainInstallStore {
     try {
       final file = File(normalizedPath);
       if (!file.existsSync()) return false;
-      final type = FileSystemEntity.typeSync(normalizedPath, followLinks: false);
+      final type = FileSystemEntity.typeSync(
+        normalizedPath,
+        followLinks: false,
+      );
       if (type != FileSystemEntityType.file) return false;
       file.deleteSync();
       return true;

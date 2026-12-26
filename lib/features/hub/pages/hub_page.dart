@@ -66,10 +66,7 @@ class _HubPageState extends State<HubPage> {
             embedded: true,
             onProjectCreated: widget.onProjectCreated,
           ),
-          GithubPage(
-            embedded: true,
-            onProjectCloned: widget.onProjectCloned,
-          ),
+          GithubPage(embedded: true, onProjectCloned: widget.onProjectCloned),
         ],
       ),
     );

@@ -48,11 +48,7 @@ class CrabCompanionController extends _$CrabCompanionController {
   }
 
   /// Applies a real [BuildPhase] transition streamed from `rustdroid-build`.
-  void onBuildPhase(
-    BuildPhase phase, {
-    String? detail,
-    int? passedCount,
-  }) {
+  void onBuildPhase(BuildPhase phase, {String? detail, int? passedCount}) {
     _settleTimer?.cancel();
     if (phase == BuildPhase.testsPassed) {
       _sawTestsPassed = true;

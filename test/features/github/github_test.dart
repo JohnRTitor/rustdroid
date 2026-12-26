@@ -104,7 +104,10 @@ void main() {
       );
 
       controller.setFilter('private');
-      expect(container.read(githubControllerProvider).filter, equals('private'));
+      expect(
+        container.read(githubControllerProvider).filter,
+        equals('private'),
+      );
 
       controller.setFilter('forks');
       expect(container.read(githubControllerProvider).filter, equals('forks'));
@@ -190,9 +193,7 @@ void main() {
               (ref) => _githubClient(<http.Request>[]),
             ),
           ],
-          child: MaterialApp(
-            home: GithubPage(),
-          ),
+          child: MaterialApp(home: GithubPage()),
         ),
       );
 
@@ -232,9 +233,7 @@ void main() {
               (ref) => _githubClient(<http.Request>[]),
             ),
           ],
-          child: MaterialApp(
-            home: GithubPage(),
-          ),
+          child: MaterialApp(home: GithubPage()),
         ),
       );
       await tester.pumpAndSettle();

@@ -67,7 +67,10 @@ class AppSearchFilterBar<T> extends StatelessWidget {
                   ),
                   suffixIcon: value.text.isNotEmpty
                       ? IconButton(
-                          icon: Icon(Icons.close_rounded, size: context.ui.iconSize),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: context.ui.iconSize,
+                          ),
                           tooltip: 'Clear search',
                           onPressed: () {
                             controller.clear();

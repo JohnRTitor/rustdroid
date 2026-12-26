@@ -51,33 +51,32 @@ void main() {
       expect(expanded[1].depth, 1);
     });
 
-    test('clamps visualDepth for deeply nested trees while preserving depth', () {
-      FileEntry node = _file('/proj/d12/leaf.rs');
-      final expanded = <String>{};
-      for (var i = 12; i >= 1; i--) {
-        final dirPath = '/proj/${List.generate(i, (j) => 'd${j + 1}').join('/')}';
-        expanded.add(dirPath);
-        node = _dir(dirPath, [
-          node,
-          _file('$dirPath/sibling_$i.rs'),
-        ]);
-      }
+    test(
+      'clamps visualDepth for deeply nested trees while preserving depth',
+      () {
+        FileEntry node = _file('/proj/d12/leaf.rs');
+        final expanded = <String>{};
+        for (var i = 12; i >= 1; i--) {
+          final dirPath =
+              '/proj/${List.generate(i, (j) => 'd${j + 1}').join('/')}';
+          expanded.add(dirPath);
+          node = _dir(dirPath, [node, _file('$dirPath/sibling_$i.rs')]);
+        }
 
-      final rows = flattenFileTree(
-        [node],
-        projectRoot: root,
-        expandedDirs: expanded,
-      );
-      final leaf = rows.firstWhere((r) => r.entry.name == 'leaf.rs');
-      expect(leaf.depth, 12);
-      expect(leaf.visualDepth, FileTreeRow.maxVisualDepth);
-      expect(leaf.isIndentClamped, isTrue);
-    });
+        final rows = flattenFileTree(
+          [node],
+          projectRoot: root,
+          expandedDirs: expanded,
+        );
+        final leaf = rows.firstWhere((r) => r.entry.name == 'leaf.rs');
+        expect(leaf.depth, 12);
+        expect(leaf.visualDepth, FileTreeRow.maxVisualDepth);
+        expect(leaf.isIndentClamped, isTrue);
+      },
+    );
 
     test('marks directories currently loading children', () {
-      final tree = [
-        _dir('/proj/deep', const <FileEntry>[]),
-      ];
+      final tree = [_dir('/proj/deep', const <FileEntry>[])];
       final rows = flattenFileTree(
         tree,
         projectRoot: root,

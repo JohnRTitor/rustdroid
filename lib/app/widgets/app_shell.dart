@@ -24,13 +24,9 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final defaultCwd =
-        AppPathsService.currentOrNull?.projectsRoot.path ?? '.';
+    final defaultCwd = AppPathsService.currentOrNull?.projectsRoot.path ?? '.';
     return Scaffold(
-      body: TerminalDrawerHost(
-        defaultCwd: defaultCwd,
-        child: navigationShell,
-      ),
+      body: TerminalDrawerHost(defaultCwd: defaultCwd, child: navigationShell),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           border: Border(

@@ -179,7 +179,9 @@ class _GitCommitDetailSheetState extends ConsumerState<GitCommitDetailSheet> {
                             confirmLabel: 'Create',
                             icon: Icons.call_split_rounded,
                           );
-                          if (name == null || name.isEmpty || !context.mounted) {
+                          if (name == null ||
+                              name.isEmpty ||
+                              !context.mounted) {
                             return;
                           }
                           final ok = await _controller.createBranch(
@@ -244,10 +246,8 @@ class _GitCommitDetailSheetState extends ConsumerState<GitCommitDetailSheet> {
                           GitHelpers.showMessage(
                             context,
                             out?.summary ??
-                                (ref
-                                          .read(gitControllerProvider)
-                                          .errorMessage ??
-                                      'Cherry-pick failed'),
+                                (ref.read(gitControllerProvider).errorMessage ??
+                                    'Cherry-pick failed'),
                             success: out != null && out.succeeded,
                           );
                         },
@@ -272,10 +272,8 @@ class _GitCommitDetailSheetState extends ConsumerState<GitCommitDetailSheet> {
                           GitHelpers.showMessage(
                             context,
                             out?.summary ??
-                                (ref
-                                          .read(gitControllerProvider)
-                                          .errorMessage ??
-                                      'Revert failed'),
+                                (ref.read(gitControllerProvider).errorMessage ??
+                                    'Revert failed'),
                             success: out != null && out.succeeded,
                           );
                         },
@@ -293,8 +291,7 @@ class _GitCommitDetailSheetState extends ConsumerState<GitCommitDetailSheet> {
                             final confirm = await GitHelpers.showConfirmDialog(
                               context,
                               title: 'Hard reset to ${info.id}?',
-                              message:
-                                  'All uncommitted and staged changes will be permanently discarded.',
+                              message: 'All uncommitted and staged changes will be permanently discarded.',
                               confirmLabel: 'Hard Reset',
                               destructive: true,
                             );

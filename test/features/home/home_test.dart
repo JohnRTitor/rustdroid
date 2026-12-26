@@ -12,6 +12,7 @@ import 'package:rustdroid/features/projects/controllers/projects_controller.dart
 import 'package:rustdroid/features/toolchain/controllers/toolchain_controller.dart';
 import 'package:rustdroid/src/rust/api/toolchain.dart';
 import 'package:rustdroid/src/rust/api/project.dart';
+
 import '../projects/projects_test.dart';
 
 /// A probed toolchain with the given tools available.
@@ -116,7 +117,8 @@ void main() {
             () => MockProjectsController([]),
           ),
           toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) async => _toolchain(analyzer: false),
+            (ref) =>
+                ({String? customPath}) async => _toolchain(analyzer: false),
           ),
         ],
         child: MediaQuery(
@@ -150,7 +152,8 @@ void main() {
             () => MockProjectsController([]),
           ),
           toolchainInfoLoaderProvider.overrideWith(
-            (ref) => ({String? customPath}) => completer.future,
+            (ref) =>
+                ({String? customPath}) => completer.future,
           ),
         ],
         child: MediaQuery(

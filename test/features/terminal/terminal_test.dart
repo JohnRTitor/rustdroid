@@ -243,30 +243,33 @@ void main() {
       expect(api.resizeCalls, isEmpty);
     });
 
-    test('absorbs errors from write and resize racing with session exit', () async {
-      final api = FakeTerminalApi();
-      RustLib.initMock(api: api);
-      addTearDown(api.closeStreams);
-      addTearDown(RustLib.dispose);
+    test(
+      'absorbs errors from write and resize racing with session exit',
+      () async {
+        final api = FakeTerminalApi();
+        RustLib.initMock(api: api);
+        addTearDown(api.closeStreams);
+        addTearDown(RustLib.dispose);
 
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-      final args = TerminalArgs(
-        tabId: 13,
-        target: LocalTerminalTarget(cwd: '/test/race'),
-      );
-      final provider = terminalControllerProvider(args);
-      final controller = container.read(provider.notifier);
-      await controller.startSession();
+        final args = TerminalArgs(
+          tabId: 13,
+          target: LocalTerminalTarget(cwd: '/test/race'),
+        );
+        final provider = terminalControllerProvider(args);
+        final controller = container.read(provider.notifier);
+        await controller.startSession();
 
-      api.ioError = StateError('Session not found');
-      controller.resize(90, 30);
-      controller.sendExtraKey('TAB');
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      // No unhandled zone error occurred.
-      expect(container.read(provider).isRunning, isTrue);
-    });
+        api.ioError = StateError('Session not found');
+        controller.resize(90, 30);
+        controller.sendExtraKey('TAB');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        // No unhandled zone error occurred.
+        expect(container.read(provider).isRunning, isTrue);
+      },
+    );
   });
 
   group('Terminal Widgets Tests', () {
@@ -452,37 +455,40 @@ void main() {
       expect(api.writes.last['data'], [0x1B, 0x5B, 0x43]);
     });
 
-    test('rerunLastCommand restarts command tab and no-ops shell tab', () async {
-      final api = FakeTerminalApi();
-      RustLib.initMock(api: api);
-      addTearDown(api.closeStreams);
-      addTearDown(RustLib.dispose);
+    test(
+      'rerunLastCommand restarts command tab and no-ops shell tab',
+      () async {
+        final api = FakeTerminalApi();
+        RustLib.initMock(api: api);
+        addTearDown(api.closeStreams);
+        addTearDown(RustLib.dispose);
 
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-      final cmdProvider = terminalControllerProvider(
-        TerminalArgs(
-          tabId: 92,
-          target: LocalTerminalTarget(cwd: '/tmp', command: 'echo hi'),
-        ),
-      );
-      final cmdController = container.read(cmdProvider.notifier);
-      await cmdController.startSession();
-      expect(api.spawnCalls.length, 1);
-      await cmdController.rerunLastCommand();
-      expect(api.spawnCalls.length, 2);
-      expect(api.spawnCalls.last['command'], 'echo hi');
-      expect(api.spawnCalls.last['cwd'], '/tmp');
+        final cmdProvider = terminalControllerProvider(
+          TerminalArgs(
+            tabId: 92,
+            target: LocalTerminalTarget(cwd: '/tmp', command: 'echo hi'),
+          ),
+        );
+        final cmdController = container.read(cmdProvider.notifier);
+        await cmdController.startSession();
+        expect(api.spawnCalls.length, 1);
+        await cmdController.rerunLastCommand();
+        expect(api.spawnCalls.length, 2);
+        expect(api.spawnCalls.last['command'], 'echo hi');
+        expect(api.spawnCalls.last['cwd'], '/tmp');
 
-      final shellProvider = terminalControllerProvider(
-        TerminalArgs(tabId: 93, target: LocalTerminalTarget(cwd: '/tmp')),
-      );
-      final shellController = container.read(shellProvider.notifier);
-      await shellController.startSession();
-      final before = api.spawnCalls.length;
-      await shellController.rerunLastCommand();
-      expect(api.spawnCalls.length, before); // no restart without command
-    });
+        final shellProvider = terminalControllerProvider(
+          TerminalArgs(tabId: 93, target: LocalTerminalTarget(cwd: '/tmp')),
+        );
+        final shellController = container.read(shellProvider.notifier);
+        await shellController.startSession();
+        final before = api.spawnCalls.length;
+        await shellController.rerunLastCommand();
+        expect(api.spawnCalls.length, before); // no restart without command
+      },
+    );
   });
 }

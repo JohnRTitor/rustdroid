@@ -26,14 +26,13 @@ index 1111111..2222222 100644
  }
 ''';
 
-  testWidgets('patch diff collapses unchanged context and expands gap', (tester) async {
+  testWidgets('patch diff collapses unchanged context and expands gap', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: DiffViewerModal(
-            filename: 'main.rs',
-            patchContent: patch,
-          ),
+          body: DiffViewerModal(filename: 'main.rs', patchContent: patch),
         ),
       ),
     );
@@ -48,14 +47,13 @@ index 1111111..2222222 100644
     expect(find.textContaining('let e = 5;'), findsWidgets);
   });
 
-  testWidgets('next change expands collapsed unified view before scrolling', (tester) async {
+  testWidgets('next change expands collapsed unified view before scrolling', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: DiffViewerModal(
-            filename: 'main.rs',
-            patchContent: patch,
-          ),
+          body: DiffViewerModal(filename: 'main.rs', patchContent: patch),
         ),
       ),
     );
@@ -70,7 +68,9 @@ index 1111111..2222222 100644
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

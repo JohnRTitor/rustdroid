@@ -131,8 +131,7 @@ class _DocumentOutlineSheetState extends State<DocumentOutlineSheet> {
                             color: colorScheme.primary,
                           ),
                           title: Text(sym.name, style: monoStyle(fontSize: 13)),
-                          subtitle:
-                              sym.detail != null && sym.detail!.isNotEmpty
+                          subtitle: sym.detail != null && sym.detail!.isNotEmpty
                               ? Text(
                                   sym.detail!,
                                   maxLines: 1,

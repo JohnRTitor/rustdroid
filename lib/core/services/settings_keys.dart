@@ -87,13 +87,16 @@ abstract final class SettingsKeys {
   static const String showExtraKeys = 'rustdroid.settings.show_extra_keys';
 
   /// The key of the "show path strip" toggle (Option A vs Option B terminal header).
-  static const String showPathStrip = 'rustdroid.settings.terminal.show_path_strip';
+  static const String showPathStrip =
+      'rustdroid.settings.terminal.show_path_strip';
 
   /// The key of the default starting working directory for generic terminal opens.
-  static const String terminalDefaultCwd = 'rustdroid.settings.terminal.default_cwd';
+  static const String terminalDefaultCwd =
+      'rustdroid.settings.terminal.default_cwd';
 
   /// The key of the saved terminal working-directory presets.
-  static const String terminalCwdPresets = 'rustdroid.settings.terminal.cwd_presets';
+  static const String terminalCwdPresets =
+      'rustdroid.settings.terminal.cwd_presets';
 
   /// The key of the Git author name.
   static const String gitAuthorName = 'rustdroid.settings.git_author_name';

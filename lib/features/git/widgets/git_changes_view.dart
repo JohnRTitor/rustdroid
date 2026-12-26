@@ -75,11 +75,9 @@ class _GitChangesViewState extends ConsumerState<GitChangesView> {
           return ok;
         },
         onDiscard: () async {
-          await _controller.discardPaths(
-            widget.repoPath,
-            [entry.path],
-            scope: staged ? GitDiscardScope.all : GitDiscardScope.unstaged,
-          );
+          await _controller.discardPaths(widget.repoPath, [
+            entry.path,
+          ], scope: staged ? GitDiscardScope.all : GitDiscardScope.unstaged);
         },
         discardDeletesFile: entry.kind == GitChangeKind.untracked,
       );
@@ -94,11 +92,9 @@ class _GitChangesViewState extends ConsumerState<GitChangesView> {
       patchContent: (raw == null || raw.isEmpty) ? 'No textual diff.' : raw,
       title: entry.path,
       onDiscard: () async {
-        await _controller.discardPaths(
-          widget.repoPath,
-          [entry.path],
-          scope: GitDiscardScope.all,
-        );
+        await _controller.discardPaths(widget.repoPath, [
+          entry.path,
+        ], scope: GitDiscardScope.all);
       },
       discardDeletesFile: entry.kind == GitChangeKind.untracked,
     );

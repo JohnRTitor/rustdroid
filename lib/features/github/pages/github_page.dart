@@ -19,11 +19,7 @@ class GithubPage extends ConsumerStatefulWidget {
   final ValueChanged<String>? onProjectCloned;
   final bool embedded;
 
-  const GithubPage({
-    super.key,
-    this.onProjectCloned,
-    this.embedded = false,
-  });
+  const GithubPage({super.key, this.onProjectCloned, this.embedded = false});
 
   @override
   ConsumerState<GithubPage> createState() => _GithubPageState();
@@ -74,9 +70,7 @@ class _GithubPageState extends ConsumerState<GithubPage> {
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(ctx).bottom,
-          ),
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -230,7 +224,8 @@ class _GithubPageState extends ConsumerState<GithubPage> {
                 if (profile != null) ...[
                   Builder(
                     builder: (_) {
-                      final avatarUrl = (profile['avatar_url'] as String?) ?? '';
+                      final avatarUrl =
+                          (profile['avatar_url'] as String?) ?? '';
                       return CircleAvatar(
                         radius: 17,
                         backgroundColor: colorScheme.surfaceContainerHigh,
@@ -271,10 +266,7 @@ class _GithubPageState extends ConsumerState<GithubPage> {
                       ],
                     ),
                   ),
-                  const AppStatusBadge(
-                    'CONNECTED',
-                    tone: AppBadgeTone.success,
-                  ),
+                  const AppStatusBadge('CONNECTED', tone: AppBadgeTone.success),
                 ] else ...[
                   CircleAvatar(
                     radius: 17,
@@ -316,7 +308,10 @@ class _GithubPageState extends ConsumerState<GithubPage> {
                       ),
                     ),
                     onPressed: _showAuthSheet,
-                    child: const Text('Sign in', style: TextStyle(fontSize: 12)),
+                    child: const Text(
+                      'Sign in',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                 ],
               ],

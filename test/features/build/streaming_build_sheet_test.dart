@@ -82,54 +82,56 @@ void main() {
       expect(find.text('FAILED'), findsOneWidget);
     });
 
-    testWidgets('a cargo spawn failure explains itself and offers the installer', (
-      tester,
-    ) async {
-      var installed = false;
-      final controller = StreamController<BuildEvent>();
-      addTearDown(controller.close);
+    testWidgets(
+      'a cargo spawn failure explains itself and offers the installer',
+      (tester) async {
+        var installed = false;
+        final controller = StreamController<BuildEvent>();
+        addTearDown(controller.close);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: TextButton(onPressed: () {}, child: const Text('open')),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TextButton(onPressed: () {}, child: const Text('open')),
+            ),
           ),
-        ),
-      );
+        );
 
-      unawaited(
-        StreamingBuildSheet.show(
-          tester.element(find.text('open')),
-          events: controller.stream,
-          commandName: 'cargo build',
-          stopBuild: () {},
-          onInstallToolchain: () => installed = true,
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+        unawaited(
+          StreamingBuildSheet.show(
+            tester.element(find.text('open')),
+            events: controller.stream,
+            commandName: 'cargo build',
+            stopBuild: () {},
+            onInstallToolchain: () => installed = true,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      controller.add(
-        BuildEvent.toolMissing(
-          tool: 'cargo',
-          message: 'Failed to invoke cargo (cargo): No such file or directory',
-        ),
-      );
-      await tester.pump();
+        controller.add(
+          BuildEvent.toolMissing(
+            tool: 'cargo',
+            message:
+                'Failed to invoke cargo (cargo): No such file or directory',
+          ),
+        );
+        await tester.pump();
 
-      // The typed event names the missing tool: the sheet says so and leads
-      // to the installer.
-      expect(
-        find.textContaining('hint: cargo could not be started'),
-        findsOneWidget,
-      );
+        // The typed event names the missing tool: the sheet says so and leads
+        // to the installer.
+        expect(
+          find.textContaining('hint: cargo could not be started'),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.text('Install toolchain'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Install toolchain'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(installed, isTrue);
-    });
+        expect(installed, isTrue);
+      },
+    );
 
     testWidgets('a closed sheet resolves without a result', (tester) async {
       final controller = StreamController<BuildEvent>();

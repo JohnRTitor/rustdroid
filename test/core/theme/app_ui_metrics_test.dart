@@ -108,10 +108,7 @@ void main() {
       for (final value in StatusFooterMode.values) {
         expect(StatusFooterMode.fromStorage(value.storageKey), value);
       }
-      expect(
-        StatusFooterMode.fromStorage('unknown'),
-        StatusFooterMode.normal,
-      );
+      expect(StatusFooterMode.fromStorage('unknown'), StatusFooterMode.normal);
     });
 
     test('buildTheme attaches AppUiMetrics extension', () {

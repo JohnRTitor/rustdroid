@@ -54,21 +54,6 @@ subprojects {
             }
         }
     }
-
-    // Automatically sync NixOS / no-rustup cargokit patches from rust_builder to any external plugins (e.g. code_forge)
-    val destDir = projectDir.parentFile?.resolve("cargokit/build_tool/lib/src")
-    if (destDir != null && destDir.exists()) {
-        val srcDir = rootProject.projectDir.parentFile.resolve("rust_builder/cargokit/build_tool/lib/src")
-        if (srcDir.exists() && srcDir.canonicalPath != destDir.canonicalPath) {
-            listOf("rustup.dart", "builder.dart", "environment.dart", "target.dart").forEach { fileName ->
-                val srcFile = srcDir.resolve(fileName)
-                val destFile = destDir.resolve(fileName)
-                if (srcFile.exists() && (!destFile.exists() || srcFile.readText() != destFile.readText())) {
-                    srcFile.copyTo(destFile, overwrite = true)
-                }
-            }
-        }
-    }
 }
 
 tasks.register<Delete>("clean") {
