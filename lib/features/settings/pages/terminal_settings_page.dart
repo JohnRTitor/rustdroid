@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/settings_store.dart';
 import '../../../core/widgets/ui/ui.dart';
+import '../../terminal/dialogs/terminal_cwd_sheet.dart';
 import '../controllers/settings_providers.dart';
 import 'layout_settings_page.dart';
 
@@ -75,9 +76,23 @@ class _TerminalSettingsPageState extends ConsumerState<TerminalSettingsPage> {
               ),
               AppSwitchRow(
                 title: 'Show Extra Keys',
-                subtitle: 'ESC, TAB, CTRL, ALT, arrows',
+                subtitle: 'ESC, TAB, CTRL, ALT, arrows (swipe left for input bar)',
                 value: settings.showExtraKeys,
                 onChanged: notifier.setShowExtraKeys,
+              ),
+              AppSwitchRow(
+                title: 'Show Path Strip',
+                subtitle: 'Option A header with PWD, shell & input bar toggle',
+                value: settings.showPathStrip,
+                onChanged: notifier.setShowPathStrip,
+              ),
+              AppNavRow(
+                icon: Icons.folder_open_rounded,
+                title: 'Default Directory & Presets',
+                subtitle: settings.defaultCwd.trim().isEmpty
+                    ? 'Projects root · ${settings.cwdPresets.length} presets'
+                    : '${formatShortPath(settings.defaultCwd, segments: 2)} · ${settings.cwdPresets.length} presets',
+                onTap: () => TerminalCwdSheet.show(context),
               ),
               AppNavRow(
                 icon: Icons.view_quilt_outlined,

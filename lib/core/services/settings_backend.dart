@@ -192,6 +192,9 @@ Map<String, Object?> _flatten(model.IdeSettings settings) {
     SettingsKeys.terminalFontSize: settings.terminal.fontSize,
     SettingsKeys.showExtraKeys: settings.terminal.showExtraKeys,
     SettingsKeys.cursorBlink: settings.terminal.cursorBlink,
+    SettingsKeys.showPathStrip: settings.terminal.showPathStrip,
+    SettingsKeys.terminalDefaultCwd: settings.terminal.defaultCwd,
+    SettingsKeys.terminalCwdPresets: settings.terminal.cwdPresets,
     SettingsKeys.gitAuthorName: settings.git.authorName,
     SettingsKeys.gitAuthorEmail: settings.git.authorEmail,
     SettingsKeys.useExternalProjectsRoot:
@@ -204,6 +207,8 @@ Map<String, Object?> _flatten(model.IdeSettings settings) {
         settings.advanced.useGithubTokenForReleases,
     SettingsKeys.maxConcurrentDownloads:
         settings.advanced.maxConcurrentDownloads,
+    SettingsKeys.keepDownloadedArchives:
+        settings.advanced.keepDownloadedArchives,
     SettingsKeys.rustflags: settings.rustCargo.rustflags,
     SettingsKeys.cargoJobs: settings.rustCargo.cargoJobs,
     SettingsKeys.cargoOffline: settings.rustCargo.offline,
@@ -320,6 +325,14 @@ model.SettingsPatch? _patchFor(String key, Object? value) {
       return model.SettingsPatch(showExtraKeys: value as bool);
     case SettingsKeys.cursorBlink:
       return model.SettingsPatch(cursorBlink: value as bool);
+    case SettingsKeys.showPathStrip:
+      return model.SettingsPatch(showPathStrip: value as bool);
+    case SettingsKeys.terminalDefaultCwd:
+      return model.SettingsPatch(terminalDefaultCwd: value as String);
+    case SettingsKeys.terminalCwdPresets:
+      return model.SettingsPatch(
+        terminalCwdPresets: value as List<model.TerminalCwdPreset>,
+      );
     case SettingsKeys.gitAuthorName:
       return model.SettingsPatch(gitAuthorName: value as String);
     case SettingsKeys.gitAuthorEmail:
@@ -338,6 +351,8 @@ model.SettingsPatch? _patchFor(String key, Object? value) {
       return model.SettingsPatch(useGithubTokenForReleases: value as bool);
     case SettingsKeys.maxConcurrentDownloads:
       return model.SettingsPatch(maxConcurrentDownloads: value as int);
+    case SettingsKeys.keepDownloadedArchives:
+      return model.SettingsPatch(keepDownloadedArchives: value as bool);
     case SettingsKeys.rustflags:
       return model.SettingsPatch(rustflags: value as String);
     case SettingsKeys.cargoJobs:

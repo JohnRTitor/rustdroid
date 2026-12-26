@@ -5451,14 +5451,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AdvancedSettings dco_decode_advanced_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return AdvancedSettings(
       toolchainRepo: dco_decode_String(arr[0]),
       toolchainReleaseTag: dco_decode_String(arr[1]),
       toolchainInstallDir: dco_decode_String(arr[2]),
       useGithubTokenForReleases: dco_decode_bool(arr[3]),
       maxConcurrentDownloads: dco_decode_u_32(arr[4]),
+      keepDownloadedArchives: dco_decode_bool(arr[5]),
     );
   }
 
@@ -6573,6 +6574,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TerminalCwdPreset> dco_decode_list_terminal_cwd_preset(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_terminal_cwd_preset).toList();
+  }
+
+  @protected
   List<TerminalSessionInfo> dco_decode_list_terminal_session_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
@@ -6903,6 +6910,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TerminalCwdPreset>? dco_decode_opt_list_terminal_cwd_preset(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_terminal_cwd_preset(raw);
+  }
+
+  @protected
   ProjectInfo dco_decode_project_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -7088,8 +7103,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SettingsPatch dco_decode_settings_patch(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 83)
-      throw Exception('unexpected arr length: expect 83 but see ${arr.length}');
+    if (arr.length != 87)
+      throw Exception('unexpected arr length: expect 87 but see ${arr.length}');
     return SettingsPatch(
       themeId: dco_decode_opt_String(arr[0]),
       fontFamily: dco_decode_opt_String(arr[1]),
@@ -7121,59 +7136,63 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       terminalFontSize: dco_decode_opt_box_autoadd_f_64(arr[27]),
       showExtraKeys: dco_decode_opt_box_autoadd_bool(arr[28]),
       cursorBlink: dco_decode_opt_box_autoadd_bool(arr[29]),
-      gitAuthorName: dco_decode_opt_String(arr[30]),
-      gitAuthorEmail: dco_decode_opt_String(arr[31]),
-      useExternalProjectsRoot: dco_decode_opt_box_autoadd_bool(arr[32]),
-      sshProfiles: dco_decode_opt_list_ssh_profile(arr[33]),
-      toolchainRepo: dco_decode_opt_String(arr[34]),
-      toolchainReleaseTag: dco_decode_opt_String(arr[35]),
-      toolchainInstallDir: dco_decode_opt_String(arr[36]),
-      useGithubTokenForReleases: dco_decode_opt_box_autoadd_bool(arr[37]),
-      maxConcurrentDownloads: dco_decode_opt_box_autoadd_u_32(arr[38]),
-      rustflags: dco_decode_opt_String(arr[39]),
-      cargoJobs: dco_decode_opt_box_autoadd_u_32(arr[40]),
-      cargoOffline: dco_decode_opt_box_autoadd_bool(arr[41]),
-      cargoLocked: dco_decode_opt_box_autoadd_bool(arr[42]),
-      cargoIncremental: dco_decode_opt_box_autoadd_bool(arr[43]),
-      cargoCheckCommand: dco_decode_opt_String(arr[44]),
-      cargoTermColor: dco_decode_opt_String(arr[45]),
-      cargoTermVerbose: dco_decode_opt_box_autoadd_bool(arr[46]),
-      cargoHttpTimeoutSecs: dco_decode_opt_box_autoadd_u_32(arr[47]),
-      rustcWrapper: dco_decode_opt_String(arr[48]),
-      rustBacktrace: dco_decode_opt_String(arr[49]),
-      extraCargoArgs: dco_decode_opt_String(arr[50]),
-      extraEnv: dco_decode_opt_String(arr[51]),
-      raMemoryPreset: dco_decode_opt_String(arr[52]),
-      raLruCapacity: dco_decode_opt_box_autoadd_u_32(arr[53]),
-      raNumThreads: dco_decode_opt_box_autoadd_u_32(arr[54]),
-      raCachePriming: dco_decode_opt_box_autoadd_bool(arr[55]),
-      raDiagnosticsEnable: dco_decode_opt_box_autoadd_bool(arr[56]),
-      raDiagnosticsExperimental: dco_decode_opt_box_autoadd_bool(arr[57]),
-      raDiagnosticsDisabled: dco_decode_opt_String(arr[58]),
-      raLiveDiagnosticsPull: dco_decode_opt_box_autoadd_bool(arr[59]),
-      raCheckOnSave: dco_decode_opt_box_autoadd_bool(arr[60]),
-      raCheckCommand: dco_decode_opt_String(arr[61]),
-      raCheckAllTargets: dco_decode_opt_box_autoadd_bool(arr[62]),
-      raCheckExtraArgs: dco_decode_opt_String(arr[63]),
-      raBuildScriptsEnable: dco_decode_opt_box_autoadd_bool(arr[64]),
-      raProcMacroEnable: dco_decode_opt_box_autoadd_bool(arr[65]),
-      raCargoAllFeatures: dco_decode_opt_box_autoadd_bool(arr[66]),
-      raCargoNoDefaultFeatures: dco_decode_opt_box_autoadd_bool(arr[67]),
-      raCargoFeatures: dco_decode_opt_String(arr[68]),
-      raCargoTargetOverride: dco_decode_opt_String(arr[69]),
-      raCompletionAutoimport: dco_decode_opt_box_autoadd_bool(arr[70]),
-      raCompletionPostfix: dco_decode_opt_box_autoadd_bool(arr[71]),
-      raCompletionCallableSnippets: dco_decode_opt_String(arr[72]),
-      raInlayHintsEnable: dco_decode_opt_box_autoadd_bool(arr[73]),
-      raInlayTypeHints: dco_decode_opt_box_autoadd_bool(arr[74]),
-      raInlayParameterHints: dco_decode_opt_box_autoadd_bool(arr[75]),
-      raInlayChainingHints: dco_decode_opt_box_autoadd_bool(arr[76]),
-      raInlayBindingModeHints: dco_decode_opt_box_autoadd_bool(arr[77]),
-      raSemanticTokensEnable: dco_decode_opt_box_autoadd_bool(arr[78]),
-      raRustfmtExtraArgs: dco_decode_opt_String(arr[79]),
-      raLensEnable: dco_decode_opt_box_autoadd_bool(arr[80]),
-      raLogLevel: dco_decode_opt_String(arr[81]),
-      customThemes: dco_decode_opt_list_custom_theme(arr[82]),
+      showPathStrip: dco_decode_opt_box_autoadd_bool(arr[30]),
+      terminalDefaultCwd: dco_decode_opt_String(arr[31]),
+      terminalCwdPresets: dco_decode_opt_list_terminal_cwd_preset(arr[32]),
+      gitAuthorName: dco_decode_opt_String(arr[33]),
+      gitAuthorEmail: dco_decode_opt_String(arr[34]),
+      useExternalProjectsRoot: dco_decode_opt_box_autoadd_bool(arr[35]),
+      sshProfiles: dco_decode_opt_list_ssh_profile(arr[36]),
+      toolchainRepo: dco_decode_opt_String(arr[37]),
+      toolchainReleaseTag: dco_decode_opt_String(arr[38]),
+      toolchainInstallDir: dco_decode_opt_String(arr[39]),
+      useGithubTokenForReleases: dco_decode_opt_box_autoadd_bool(arr[40]),
+      maxConcurrentDownloads: dco_decode_opt_box_autoadd_u_32(arr[41]),
+      keepDownloadedArchives: dco_decode_opt_box_autoadd_bool(arr[42]),
+      rustflags: dco_decode_opt_String(arr[43]),
+      cargoJobs: dco_decode_opt_box_autoadd_u_32(arr[44]),
+      cargoOffline: dco_decode_opt_box_autoadd_bool(arr[45]),
+      cargoLocked: dco_decode_opt_box_autoadd_bool(arr[46]),
+      cargoIncremental: dco_decode_opt_box_autoadd_bool(arr[47]),
+      cargoCheckCommand: dco_decode_opt_String(arr[48]),
+      cargoTermColor: dco_decode_opt_String(arr[49]),
+      cargoTermVerbose: dco_decode_opt_box_autoadd_bool(arr[50]),
+      cargoHttpTimeoutSecs: dco_decode_opt_box_autoadd_u_32(arr[51]),
+      rustcWrapper: dco_decode_opt_String(arr[52]),
+      rustBacktrace: dco_decode_opt_String(arr[53]),
+      extraCargoArgs: dco_decode_opt_String(arr[54]),
+      extraEnv: dco_decode_opt_String(arr[55]),
+      raMemoryPreset: dco_decode_opt_String(arr[56]),
+      raLruCapacity: dco_decode_opt_box_autoadd_u_32(arr[57]),
+      raNumThreads: dco_decode_opt_box_autoadd_u_32(arr[58]),
+      raCachePriming: dco_decode_opt_box_autoadd_bool(arr[59]),
+      raDiagnosticsEnable: dco_decode_opt_box_autoadd_bool(arr[60]),
+      raDiagnosticsExperimental: dco_decode_opt_box_autoadd_bool(arr[61]),
+      raDiagnosticsDisabled: dco_decode_opt_String(arr[62]),
+      raLiveDiagnosticsPull: dco_decode_opt_box_autoadd_bool(arr[63]),
+      raCheckOnSave: dco_decode_opt_box_autoadd_bool(arr[64]),
+      raCheckCommand: dco_decode_opt_String(arr[65]),
+      raCheckAllTargets: dco_decode_opt_box_autoadd_bool(arr[66]),
+      raCheckExtraArgs: dco_decode_opt_String(arr[67]),
+      raBuildScriptsEnable: dco_decode_opt_box_autoadd_bool(arr[68]),
+      raProcMacroEnable: dco_decode_opt_box_autoadd_bool(arr[69]),
+      raCargoAllFeatures: dco_decode_opt_box_autoadd_bool(arr[70]),
+      raCargoNoDefaultFeatures: dco_decode_opt_box_autoadd_bool(arr[71]),
+      raCargoFeatures: dco_decode_opt_String(arr[72]),
+      raCargoTargetOverride: dco_decode_opt_String(arr[73]),
+      raCompletionAutoimport: dco_decode_opt_box_autoadd_bool(arr[74]),
+      raCompletionPostfix: dco_decode_opt_box_autoadd_bool(arr[75]),
+      raCompletionCallableSnippets: dco_decode_opt_String(arr[76]),
+      raInlayHintsEnable: dco_decode_opt_box_autoadd_bool(arr[77]),
+      raInlayTypeHints: dco_decode_opt_box_autoadd_bool(arr[78]),
+      raInlayParameterHints: dco_decode_opt_box_autoadd_bool(arr[79]),
+      raInlayChainingHints: dco_decode_opt_box_autoadd_bool(arr[80]),
+      raInlayBindingModeHints: dco_decode_opt_box_autoadd_bool(arr[81]),
+      raSemanticTokensEnable: dco_decode_opt_box_autoadd_bool(arr[82]),
+      raRustfmtExtraArgs: dco_decode_opt_String(arr[83]),
+      raLensEnable: dco_decode_opt_box_autoadd_bool(arr[84]),
+      raLogLevel: dco_decode_opt_String(arr[85]),
+      customThemes: dco_decode_opt_list_custom_theme(arr[86]),
     );
   }
 
@@ -7213,6 +7232,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TerminalCwdPreset dco_decode_terminal_cwd_preset(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return TerminalCwdPreset(
+      id: dco_decode_String(arr[0]),
+      label: dco_decode_String(arr[1]),
+      path: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
   TerminalEvent dco_decode_terminal_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -7246,13 +7278,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TerminalSettings dco_decode_terminal_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return TerminalSettings(
       themeId: dco_decode_String(arr[0]),
       fontSize: dco_decode_f_64(arr[1]),
       showExtraKeys: dco_decode_bool(arr[2]),
       cursorBlink: dco_decode_bool(arr[3]),
+      showPathStrip: dco_decode_bool(arr[4]),
+      defaultCwd: dco_decode_String(arr[5]),
+      cwdPresets: dco_decode_list_terminal_cwd_preset(arr[6]),
     );
   }
 
@@ -7441,12 +7476,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_toolchainInstallDir = sse_decode_String(deserializer);
     var var_useGithubTokenForReleases = sse_decode_bool(deserializer);
     var var_maxConcurrentDownloads = sse_decode_u_32(deserializer);
+    var var_keepDownloadedArchives = sse_decode_bool(deserializer);
     return AdvancedSettings(
       toolchainRepo: var_toolchainRepo,
       toolchainReleaseTag: var_toolchainReleaseTag,
       toolchainInstallDir: var_toolchainInstallDir,
       useGithubTokenForReleases: var_useGithubTokenForReleases,
       maxConcurrentDownloads: var_maxConcurrentDownloads,
+      keepDownloadedArchives: var_keepDownloadedArchives,
     );
   }
 
@@ -8924,6 +8961,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TerminalCwdPreset> sse_decode_list_terminal_cwd_preset(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TerminalCwdPreset>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_terminal_cwd_preset(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<TerminalSessionInfo> sse_decode_list_terminal_session_info(
     SseDeserializer deserializer,
   ) {
@@ -9357,6 +9408,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TerminalCwdPreset>? sse_decode_opt_list_terminal_cwd_preset(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_terminal_cwd_preset(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   ProjectInfo sse_decode_project_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
@@ -9628,6 +9692,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_terminalFontSize = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_showExtraKeys = sse_decode_opt_box_autoadd_bool(deserializer);
     var var_cursorBlink = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_showPathStrip = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_terminalDefaultCwd = sse_decode_opt_String(deserializer);
+    var var_terminalCwdPresets = sse_decode_opt_list_terminal_cwd_preset(
+      deserializer,
+    );
     var var_gitAuthorName = sse_decode_opt_String(deserializer);
     var var_gitAuthorEmail = sse_decode_opt_String(deserializer);
     var var_useExternalProjectsRoot = sse_decode_opt_box_autoadd_bool(
@@ -9641,6 +9710,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       deserializer,
     );
     var var_maxConcurrentDownloads = sse_decode_opt_box_autoadd_u_32(
+      deserializer,
+    );
+    var var_keepDownloadedArchives = sse_decode_opt_box_autoadd_bool(
       deserializer,
     );
     var var_rustflags = sse_decode_opt_String(deserializer);
@@ -9738,6 +9810,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       terminalFontSize: var_terminalFontSize,
       showExtraKeys: var_showExtraKeys,
       cursorBlink: var_cursorBlink,
+      showPathStrip: var_showPathStrip,
+      terminalDefaultCwd: var_terminalDefaultCwd,
+      terminalCwdPresets: var_terminalCwdPresets,
       gitAuthorName: var_gitAuthorName,
       gitAuthorEmail: var_gitAuthorEmail,
       useExternalProjectsRoot: var_useExternalProjectsRoot,
@@ -9747,6 +9822,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       toolchainInstallDir: var_toolchainInstallDir,
       useGithubTokenForReleases: var_useGithubTokenForReleases,
       maxConcurrentDownloads: var_maxConcurrentDownloads,
+      keepDownloadedArchives: var_keepDownloadedArchives,
       rustflags: var_rustflags,
       cargoJobs: var_cargoJobs,
       cargoOffline: var_cargoOffline,
@@ -9832,6 +9908,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TerminalCwdPreset sse_decode_terminal_cwd_preset(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_label = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    return TerminalCwdPreset(id: var_id, label: var_label, path: var_path);
+  }
+
+  @protected
   TerminalEvent sse_decode_terminal_event(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -9877,11 +9964,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_fontSize = sse_decode_f_64(deserializer);
     var var_showExtraKeys = sse_decode_bool(deserializer);
     var var_cursorBlink = sse_decode_bool(deserializer);
+    var var_showPathStrip = sse_decode_bool(deserializer);
+    var var_defaultCwd = sse_decode_String(deserializer);
+    var var_cwdPresets = sse_decode_list_terminal_cwd_preset(deserializer);
     return TerminalSettings(
       themeId: var_themeId,
       fontSize: var_fontSize,
       showExtraKeys: var_showExtraKeys,
       cursorBlink: var_cursorBlink,
+      showPathStrip: var_showPathStrip,
+      defaultCwd: var_defaultCwd,
+      cwdPresets: var_cwdPresets,
     );
   }
 
@@ -10115,6 +10208,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.toolchainInstallDir, serializer);
     sse_encode_bool(self.useGithubTokenForReleases, serializer);
     sse_encode_u_32(self.maxConcurrentDownloads, serializer);
+    sse_encode_bool(self.keepDownloadedArchives, serializer);
   }
 
   @protected
@@ -11352,6 +11446,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_terminal_cwd_preset(
+    List<TerminalCwdPreset> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_terminal_cwd_preset(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_terminal_session_info(
     List<TerminalSessionInfo> self,
     SseSerializer serializer,
@@ -11728,6 +11834,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_list_terminal_cwd_preset(
+    List<TerminalCwdPreset>? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_terminal_cwd_preset(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_project_info(ProjectInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
@@ -11909,6 +12028,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.terminalFontSize, serializer);
     sse_encode_opt_box_autoadd_bool(self.showExtraKeys, serializer);
     sse_encode_opt_box_autoadd_bool(self.cursorBlink, serializer);
+    sse_encode_opt_box_autoadd_bool(self.showPathStrip, serializer);
+    sse_encode_opt_String(self.terminalDefaultCwd, serializer);
+    sse_encode_opt_list_terminal_cwd_preset(
+      self.terminalCwdPresets,
+      serializer,
+    );
     sse_encode_opt_String(self.gitAuthorName, serializer);
     sse_encode_opt_String(self.gitAuthorEmail, serializer);
     sse_encode_opt_box_autoadd_bool(self.useExternalProjectsRoot, serializer);
@@ -11918,6 +12043,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.toolchainInstallDir, serializer);
     sse_encode_opt_box_autoadd_bool(self.useGithubTokenForReleases, serializer);
     sse_encode_opt_box_autoadd_u_32(self.maxConcurrentDownloads, serializer);
+    sse_encode_opt_box_autoadd_bool(self.keepDownloadedArchives, serializer);
     sse_encode_opt_String(self.rustflags, serializer);
     sse_encode_opt_box_autoadd_u_32(self.cargoJobs, serializer);
     sse_encode_opt_box_autoadd_bool(self.cargoOffline, serializer);
@@ -11992,6 +12118,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_terminal_cwd_preset(
+    TerminalCwdPreset self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.label, serializer);
+    sse_encode_String(self.path, serializer);
+  }
+
+  @protected
   void sse_encode_terminal_event(TerminalEvent self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
@@ -12030,6 +12167,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.fontSize, serializer);
     sse_encode_bool(self.showExtraKeys, serializer);
     sse_encode_bool(self.cursorBlink, serializer);
+    sse_encode_bool(self.showPathStrip, serializer);
+    sse_encode_String(self.defaultCwd, serializer);
+    sse_encode_list_terminal_cwd_preset(self.cwdPresets, serializer);
   }
 
   @protected

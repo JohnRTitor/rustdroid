@@ -312,7 +312,7 @@ final class TerminalSettingsProvider
   }
 }
 
-String _$terminalSettingsHash() => r'16415a8a88897a7b8fdf9cb0d94cf203b67a9618';
+String _$terminalSettingsHash() => r'6d4a281774a4f623d21f84c9942bccfd2b97f8a6';
 
 abstract class _$TerminalSettings extends $Notifier<TerminalSettingsState> {
   TerminalSettingsState build();
@@ -461,7 +461,7 @@ final class ToolchainOverridesProvider
 }
 
 String _$toolchainOverridesHash() =>
-    r'4e6a9efd8044325fd44b52576f5cbeaa126c108a';
+    r'0fedfcdc2420303be2ca9fe34fb96352f2b896e2';
 
 abstract class _$ToolchainOverrides extends $Notifier<ToolchainOverridesState> {
   ToolchainOverridesState build();

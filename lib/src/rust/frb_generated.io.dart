@@ -424,6 +424,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SshProfile> dco_decode_list_ssh_profile(dynamic raw);
 
   @protected
+  List<TerminalCwdPreset> dco_decode_list_terminal_cwd_preset(dynamic raw);
+
+  @protected
   List<TerminalSessionInfo> dco_decode_list_terminal_session_info(dynamic raw);
 
   @protected
@@ -527,6 +530,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SshProfile>? dco_decode_opt_list_ssh_profile(dynamic raw);
 
   @protected
+  List<TerminalCwdPreset>? dco_decode_opt_list_terminal_cwd_preset(dynamic raw);
+
+  @protected
   ProjectInfo dco_decode_project_info(dynamic raw);
 
   @protected
@@ -570,6 +576,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StorageSettings dco_decode_storage_settings(dynamic raw);
+
+  @protected
+  TerminalCwdPreset dco_decode_terminal_cwd_preset(dynamic raw);
 
   @protected
   TerminalEvent dco_decode_terminal_event(dynamic raw);
@@ -1063,6 +1072,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SshProfile> sse_decode_list_ssh_profile(SseDeserializer deserializer);
 
   @protected
+  List<TerminalCwdPreset> sse_decode_list_terminal_cwd_preset(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<TerminalSessionInfo> sse_decode_list_terminal_session_info(
     SseDeserializer deserializer,
   );
@@ -1202,6 +1216,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<TerminalCwdPreset>? sse_decode_opt_list_terminal_cwd_preset(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ProjectInfo sse_decode_project_info(SseDeserializer deserializer);
 
   @protected
@@ -1251,6 +1270,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StorageSettings sse_decode_storage_settings(SseDeserializer deserializer);
+
+  @protected
+  TerminalCwdPreset sse_decode_terminal_cwd_preset(
+    SseDeserializer deserializer,
+  );
 
   @protected
   TerminalEvent sse_decode_terminal_event(SseDeserializer deserializer);
@@ -1903,6 +1927,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_terminal_cwd_preset(
+    List<TerminalCwdPreset> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_terminal_session_info(
     List<TerminalSessionInfo> self,
     SseSerializer serializer,
@@ -2068,6 +2098,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_list_terminal_cwd_preset(
+    List<TerminalCwdPreset>? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_project_info(ProjectInfo self, SseSerializer serializer);
 
   @protected
@@ -2124,6 +2160,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_storage_settings(
     StorageSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_terminal_cwd_preset(
+    TerminalCwdPreset self,
     SseSerializer serializer,
   );
 

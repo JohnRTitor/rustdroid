@@ -82,6 +82,12 @@ Future<void> _pumpPage(
   ToolchainState state, {
   bool forceNoMissing = false,
 }) async {
+  tester.view.physicalSize = const Size(500, 1400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -152,12 +158,13 @@ void main() {
 
         expect(find.text('READY'), findsOneWidget);
         expect(find.text('Check for Updates'), findsOneWidget);
+        expect(find.text('Downloaded Archives'), findsOneWidget);
 
-        // Component row expands to show archive fileName
-        expect(find.text('clang_toolchain_aarch64.zip'), findsNothing);
-        await tester.tap(find.text('Clang Toolchain (aarch64)'));
-        await tester.pumpAndSettle();
-        expect(find.text('clang_toolchain_aarch64.zip'), findsOneWidget);
+        // Filename is now visible directly on the uncluttered card row
+        expect(
+          find.textContaining('clang_toolchain_aarch64.zip'),
+          findsOneWidget,
+        );
 
         // Prerequisites shown in subtitle
         expect(
@@ -167,6 +174,11 @@ void main() {
 
         // Metadata disclosure expands to show checksum/manifest asset
         expect(find.text('SHA256SUMS.txt'), findsNothing);
+        await tester.scrollUntilVisible(
+          find.text('Manifests & checksums (1)'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.tap(find.text('Manifests & checksums (1)'));
         await tester.pumpAndSettle();
         expect(find.text('SHA256SUMS.txt'), findsOneWidget);
@@ -262,7 +274,9 @@ void main() {
         );
 
         final installButtons = find.widgetWithText(FilledButton, 'Install');
-        // Row order: clang_toolchain, linker_tools, rustc
+        // Row order: clang_toolchain (0), linker_tools (1), rustc (2)
+        await tester.ensureVisible(installButtons.at(2));
+        await tester.pumpAndSettle();
         await tester.tap(installButtons.at(2));
         await tester.pumpAndSettle();
 

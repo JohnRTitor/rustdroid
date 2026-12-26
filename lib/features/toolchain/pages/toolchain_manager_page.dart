@@ -8,12 +8,44 @@ import '../../../core/services/settings_store.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ui/ui.dart';
-import '../../settings/controllers/settings_providers.dart';
 import '../../../src/rust/api/toolchain.dart' as toolchain_api;
+import '../../settings/controllers/settings_providers.dart';
 import '../controllers/toolchain_controller.dart';
 import '../models/toolchain_release.dart';
+import '../services/toolchain_install_store.dart';
 
-/// Clean manager for inspecting, installing, and updating on-device Rust toolchains.
+enum _ComponentFilter { all, installed, pending, cached }
+
+enum _ComponentGroup {
+  core('Core Compiler & Runtime'),
+  ide('IDE & Dev Tools'),
+  shell('Shell & Utilities'),
+  other('Other Components');
+
+  const _ComponentGroup(this.title);
+  final String title;
+}
+
+_ComponentGroup _groupForAssetId(String id) => switch (id) {
+  'clang_toolchain' ||
+  'linker_tools' ||
+  'rust_std' ||
+  'rustc' ||
+  'cargo' ||
+  'rust_aarch64' => _ComponentGroup.core,
+  'rust_analyzer' || 'rust_src' || 'clippy_fmt' => _ComponentGroup.ide,
+  'git_aarch64' || 'shell_utils' || 'curl_aarch64' => _ComponentGroup.shell,
+  _ => _ComponentGroup.other,
+};
+
+String _formatVersionLabel(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return trimmed;
+  return trimmed.startsWith('v') ? trimmed : 'v$trimmed';
+}
+
+/// Modern manager for inspecting, installing, repairing, and cleaning up
+/// on-device Rust toolchain components and cached archives.
 class ToolchainManagerPage extends ConsumerStatefulWidget {
   final String? installDirectory;
   final SettingsStore? settingsStore;
@@ -32,6 +64,8 @@ class ToolchainManagerPage extends ConsumerStatefulWidget {
 class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
   final Set<String> _expandedAssets = <String>{};
   bool _showMetadata = false;
+  bool _showCachedFiles = false;
+  _ComponentFilter _filter = _ComponentFilter.all;
 
   ToolchainController get _controller =>
       ref.read(toolchainControllerProvider.notifier);
@@ -54,7 +88,6 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
     }
     final missing = _controller.missingReleaseAssets(release);
     if (!isReady || missing.isNotEmpty) {
-      // Install Recommended Bundle stays a one-click install (no dialog).
       final ok = await _controller.downloadAndInstallAllReleaseAssets(
         installDirectory: _installDirectory,
         onlyMissing: true,
@@ -102,6 +135,82 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                           '${missingDeps.length == 1 ? 'dependency' : 'dependencies'}.'
                     : 'Successfully installed ${asset.name}!')
               : 'Failed to install ${asset.name}.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _repairAndRestore(ToolchainReleaseAsset asset) async {
+    final hasCache = _state.hasCachedArchiveFor(asset);
+    final ok = await _controller.repairAndRestoreComponent(
+      asset,
+      installDirectory: _installDirectory,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? (hasCache
+                    ? 'Restored ${asset.name} from cached archive.'
+                    : 'Reinstalled ${asset.name}.')
+              : 'Failed to restore ${asset.name}.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmCleanUpArchives() async {
+    final archives = _state.cachedArchives;
+    if (archives.isEmpty) return;
+    final totalMb = _state.cachedArchivesTotalMb.toStringAsFixed(1);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clean Up Downloaded Archives?'),
+        content: Text(
+          'Remove ${archives.length} downloaded '
+          '${archives.length == 1 ? 'file' : 'files'} ($totalMb MB)? '
+          'Installed toolchain components will not be affected.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Delete ($totalMb MB)'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final report = await _controller.cleanUpDownloadedArchives();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          report.isSuccess
+              ? 'Removed ${report.deletedCount} '
+                    '${report.deletedCount == 1 ? 'file' : 'files'} '
+                    '(${report.freedMb.toStringAsFixed(1)} MB freed).'
+              : 'Cleaned up with errors: ${report.errors.join(', ')}',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteSingleArchive(CachedToolchainArchive archive) async {
+    final ok = await _controller.deleteCachedArchive(archive);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Deleted ${archive.fileName} (${archive.sizeMb.toStringAsFixed(1)} MB).'
+              : 'Could not delete ${archive.fileName}.',
         ),
       ),
     );
@@ -243,7 +352,10 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                 children: [
                   Text(
                     'Install a component from a local .zip/.tar.xz archive (offline side-load). If a .sha256 sidecar exists it will be used; otherwise the checksum is computed locally.',
-                    style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -282,7 +394,10 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
                 child: const Text('Install'),
@@ -302,9 +417,10 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
       return;
     }
 
-    String? sha = shaController.text.trim().isEmpty ? null : shaController.text.trim();
+    String? sha = shaController.text.trim().isEmpty
+        ? null
+        : shaController.text.trim();
     if (sha == null) {
-      // Try sidecar checksum/manifest files next to the archive.
       for (final candidate in <String>[
         '$archivePath.sha256',
         '$archivePath.sha256sum',
@@ -312,7 +428,9 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
         final f = File(candidate);
         if (await f.exists()) {
           final raw = (await f.readAsString()).trim();
-          final token = raw.split(RegExp(r'\s+')).firstWhere((e) => e.isNotEmpty, orElse: () => '');
+          final token = raw
+              .split(RegExp(r'\s+'))
+              .firstWhere((e) => e.isNotEmpty, orElse: () => '');
           if (token.isNotEmpty) {
             sha = token;
             break;
@@ -322,7 +440,6 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
     }
 
     if (sha == null || sha.isEmpty) {
-      // No sidecar/manifest checksum provided: compute locally for verification.
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Computing archive checksum...')),
@@ -347,15 +464,26 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(ok ? 'Local archive installed.' : (_state.releaseError ?? 'Failed to install local archive.'))),
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Local archive installed.'
+              : (_state.releaseError ?? 'Failed to install local archive.'),
+        ),
+      ),
     );
   }
 
   Future<void> _repairReleaseAsset(String assetId) async {
-    await _controller.repairComponent(assetId, installDirectory: _installDirectory);
+    await _controller.repairComponent(
+      assetId,
+      installDirectory: _installDirectory,
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Component marked for repair. Reinstall it to restore.')),
+      const SnackBar(
+        content: Text('Component marked for repair. Reinstall it to restore.'),
+      ),
     );
   }
 
@@ -368,6 +496,9 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
           final colorScheme = Theme.of(context).colorScheme;
           final current = ref.watch(
             toolchainOverridesProvider.select((s) => s.maxConcurrentDownloads),
+          );
+          final keepArchives = ref.watch(
+            toolchainOverridesProvider.select((s) => s.keepDownloadedArchives),
           );
           final notifier = ref.read(toolchainOverridesProvider.notifier);
           return SafeArea(
@@ -414,6 +545,14 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                     onChanged: (value) =>
                         notifier.setMaxConcurrentDownloads(value.round()),
                   ),
+                  const Divider(height: 16),
+                  AppSwitchRow(
+                    title: 'Keep downloaded archives',
+                    subtitle:
+                        'Retain .tar.xz/.zip files for offline repair & restore',
+                    value: keepArchives,
+                    onChanged: notifier.setKeepDownloadedArchives,
+                  ),
                 ],
               ),
             ),
@@ -430,6 +569,7 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
     final isInstalled = state.isFullyUsable;
     final release = state.latestRelease;
     final colorScheme = Theme.of(context).colorScheme;
+    final semantics = context.semantics;
     final isInstallingAny =
         release != null &&
         release.essentialAssets.any(
@@ -452,6 +592,24 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
         ? const <ToolchainReleaseAsset>[]
         : _controller.missingReleaseAssets(release);
     final hasUpdates = state.updateAvailableAssets.isNotEmpty;
+    final installedCount = installableAssets
+        .where(
+          (a) =>
+              state.isReleaseAssetInstalled(a.id) &&
+              !state.hasReleaseAssetUpdate(a.id),
+        )
+        .length;
+    final cachedComponentCount = installableAssets
+        .where(state.hasCachedArchiveFor)
+        .length;
+    final pendingCount = installableAssets
+        .where(
+          (a) =>
+              !state.isReleaseAssetInstalled(a.id) ||
+              state.hasReleaseAssetUpdate(a.id),
+        )
+        .length;
+
     final ctaLabel = release == null
         ? 'Check for Updates'
         : isInstalled && missing.isEmpty && !hasUpdates
@@ -459,6 +617,28 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
         : (isInstalled
               ? (hasUpdates ? 'Install Updates' : 'Install Missing Components')
               : 'Install Recommended Bundle');
+
+    final filteredAssets = installableAssets.where((asset) {
+      final isAssetInstalled =
+          state.isReleaseAssetInstalled(asset.id) &&
+          !state.hasReleaseAssetUpdate(asset.id);
+      return switch (_filter) {
+        _ComponentFilter.all => true,
+        _ComponentFilter.installed => isAssetInstalled,
+        _ComponentFilter.pending => !isAssetInstalled,
+        _ComponentFilter.cached => state.hasCachedArchiveFor(asset),
+      };
+    }).toList();
+
+    final grouped = <_ComponentGroup, List<ToolchainReleaseAsset>>{};
+    for (final asset in filteredAssets) {
+      grouped
+          .putIfAbsent(
+            _groupForAssetId(asset.id),
+            () => <ToolchainReleaseAsset>[],
+          )
+          .add(asset);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -490,23 +670,42 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
+          // Hero status card
           AppGroupedCard(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Icon(
+                        isInstalled
+                            ? (hasUpdates
+                                  ? Icons.system_update_alt_rounded
+                                  : Icons.check_circle_rounded)
+                            : Icons.build_circle_outlined,
+                        size: 22,
+                        color: isInstalled
+                            ? (hasUpdates
+                                  ? semantics.info
+                                  : semantics.success)
+                            : semantics.warning,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
                         child: Text(
-                          'Installed Versions',
+                          isInstalled
+                              ? (hasUpdates
+                                    ? 'Updates Available'
+                                    : 'Toolchain Ready')
+                              : 'Setup Required',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
+                          style: const TextStyle(
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -519,6 +718,19 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                             : AppBadgeTone.warning,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _buildSummarySubtitle(
+                      release: release,
+                      installedCount: installedCount,
+                      totalCount: installableAssets.length,
+                      diskUsageMb: info?.diskUsageMb.toInt(),
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -548,7 +760,7 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   FilledButton.icon(
                     onPressed: (state.isCheckingRelease || isInstallingAny)
                         ? null
@@ -572,6 +784,9 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
             ],
           ),
 
+          const SizedBox(height: 12),
+          _buildDownloadedArchivesCard(state),
+
           if (state.releaseError != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -594,35 +809,78 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
           ],
 
           if (release != null) ...[
-            AppSectionHeader(
-              'Components',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 14),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
                 children: [
-                  AppStatusBadge(release.tag, tone: AppBadgeTone.info),
-                  if (release.publishedAt != null) ...[
-                    const SizedBox(width: 8),
-                    Text(
-                      DateFormat(
-                        'MMM d, y',
-                        'en_US',
-                      ).format(release.publishedAt!.toLocal()),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                  _buildFilterChip(
+                    label: 'All (${installableAssets.length})',
+                    filter: _ComponentFilter.all,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildFilterChip(
+                    label: 'Installed ($installedCount)',
+                    filter: _ComponentFilter.installed,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildFilterChip(
+                    label: 'Updates / Missing ($pendingCount)',
+                    filter: _ComponentFilter.pending,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildFilterChip(
+                    label: 'Cached ($cachedComponentCount)',
+                    filter: _ComponentFilter.cached,
+                  ),
                 ],
               ),
             ),
-            AppGroupedCard(
-              children: installableAssets
-                  .map((a) => _buildAssetRow(a, release, state))
-                  .toList(),
-            ),
+            if (filteredAssets.isEmpty) ...[
+              const SizedBox(height: 16),
+              const AppEmptyState(
+                icon: Icons.filter_list_off_rounded,
+                title: 'No matching components',
+                subtitle: 'Choose another filter to view toolchain components.',
+              ),
+            ] else
+              for (final group in _ComponentGroup.values)
+                if (grouped[group] case final assets?) ...[
+                  AppSectionHeader(
+                    group.title,
+                    trailing: group == _ComponentGroup.core
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AppStatusBadge(
+                                release.tag,
+                                tone: AppBadgeTone.info,
+                              ),
+                              if (release.publishedAt != null) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  DateFormat(
+                                    'MMM d, y',
+                                    'en_US',
+                                  ).format(release.publishedAt!.toLocal()),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          )
+                        : null,
+                  ),
+                  AppGroupedCard(
+                    children: assets
+                        .map((a) => _buildAssetRow(a, release, state))
+                        .toList(),
+                  ),
+                ],
             if (metadataAssets.isNotEmpty) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               AppGroupedCard(
                 children: [
                   InkWell(
@@ -630,7 +888,7 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
-                        vertical: 10,
+                        vertical: 11,
                       ),
                       child: Row(
                         children: [
@@ -699,6 +957,187 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
     );
   }
 
+  String _buildSummarySubtitle({
+    required ToolchainRelease? release,
+    required int installedCount,
+    required int totalCount,
+    required int? diskUsageMb,
+  }) {
+    final parts = <String>[];
+    if (release != null) {
+      final relVersion = release.version?.trim();
+      parts.add(
+        relVersion != null && relVersion.isNotEmpty
+            ? 'Release ${_formatVersionLabel(relVersion)}'
+            : 'Release ${release.tag}',
+      );
+      if (totalCount > 0) {
+        parts.add('$installedCount/$totalCount installed');
+      }
+    }
+    if (diskUsageMb != null && diskUsageMb > 0) {
+      parts.add('$diskUsageMb MB on disk');
+    }
+    return parts.isEmpty
+        ? 'Check for updates to inspect available toolchain components.'
+        : parts.join(' · ');
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required _ComponentFilter filter,
+  }) {
+    final selected = _filter == filter;
+    return ChoiceChip(
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      selected: selected,
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      onSelected: (_) => setState(() => _filter = filter),
+    );
+  }
+
+  Widget _buildDownloadedArchivesCard(ToolchainState state) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final archives = state.cachedArchives;
+    final hasArchives = archives.isNotEmpty;
+    final totalMb = state.cachedArchivesTotalMb.toStringAsFixed(1);
+
+    return AppGroupedCard(
+      children: [
+        InkWell(
+          onTap: hasArchives
+              ? () => setState(() => _showCachedFiles = !_showCachedFiles)
+              : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.inventory_2_outlined,
+                  size: 19,
+                  color: hasArchives
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Downloaded Archives',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        hasArchives
+                            ? '${archives.length} '
+                                  '${archives.length == 1 ? 'file' : 'files'} · '
+                                  '$totalMb MB · reused automatically for repair'
+                            : 'No cached archives on disk',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (hasArchives) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: _confirmCleanUpArchives,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colorScheme.error,
+                      side: BorderSide(
+                        color: colorScheme.error.withValues(alpha: 0.45),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text(
+                      'Clean Up',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Icon(
+                    _showCachedFiles
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 18,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (hasArchives && _showCachedFiles)
+          for (final archive in archives)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                archive.matchedAssetName ?? archive.fileName,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (archive.isPartial) ...[
+                              const SizedBox(width: 6),
+                              const AppStatusBadge(
+                                'Partial',
+                                tone: AppBadgeTone.warning,
+                              ),
+                            ],
+                          ],
+                        ),
+                        Text(
+                          '${archive.fileName} · ${archive.sizeMb.toStringAsFixed(1)} MB',
+                          style: monoStyle(
+                            fontSize: 10.5,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: colorScheme.error,
+                    ),
+                    tooltip: 'Delete ${archive.fileName}',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _deleteSingleArchive(archive),
+                  ),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+
   String _assetDisplayName(ToolchainRelease release, String id) {
     return release.assetById(id)?.name ?? id;
   }
@@ -713,6 +1152,7 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
     final isDownloading = state.isDownloadingReleaseAsset(asset.id);
     final hasUpdate = state.hasReleaseAssetUpdate(asset.id);
     final isInstalled = state.isReleaseAssetInstalled(asset.id) && !hasUpdate;
+    final isCached = state.hasCachedArchiveFor(asset);
     final progress = state.getReleaseProgress(asset.id);
     final status = state.getReleaseStatus(asset.id);
     final expanded = _expandedAssets.contains(asset.id);
@@ -721,6 +1161,13 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
         .map((id) => _assetDisplayName(release, id))
         .toList(growable: false);
     final dependents = release.directDependents(asset.id);
+    final installedVersion = state.installedComponents[asset.id]?.version;
+    final remoteVersion = asset.version;
+    final showVersionDiff =
+        hasUpdate &&
+        installedVersion != null &&
+        remoteVersion != null &&
+        installedVersion != remoteVersion;
 
     return InkWell(
       onTap: () => setState(() {
@@ -731,83 +1178,114 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
         }
       }),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      // Line 1: Full-width title + verified shield + version pill
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Flexible(
-                            child: Text(
-                              asset.name,
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                          Text(
+                            asset.name,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (asset.sha256 != null) ...[
-                            const SizedBox(width: 5),
+                          if (asset.sha256 != null)
                             Icon(
                               Icons.verified_user_outlined,
-                              size: 13,
+                              size: 13.5,
                               color: semantics.success,
                             ),
-                          ],
+                          if (showVersionDiff)
+                            AppStatusBadge(
+                              '${_formatVersionLabel(installedVersion)} → ${_formatVersionLabel(remoteVersion)}',
+                              tone: AppBadgeTone.info,
+                            )
+                          else if (remoteVersion != null &&
+                              remoteVersion.isNotEmpty)
+                            AppStatusBadge(
+                              _formatVersionLabel(remoteVersion),
+                              tone: AppBadgeTone.neutral,
+                            )
+                          else if (installedVersion != null &&
+                              installedVersion.isNotEmpty)
+                            AppStatusBadge(
+                              _formatVersionLabel(installedVersion),
+                              tone: AppBadgeTone.neutral,
+                            ),
                         ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${asset.sizeMb.toStringAsFixed(1)} MB'
-                        '${requiredNames.isEmpty ? '' : ' · requires ${requiredNames.join(', ')}'}',
-                        style: monoStyle(
-                          fontSize: 11,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      const SizedBox(height: 4),
+                      // Line 2: Size · filename · Cached pill
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '${asset.sizeMb.toStringAsFixed(1)} MB · ${asset.fileName}',
+                            style: monoStyle(
+                              fontSize: 11,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          if (isCached)
+                            const AppStatusBadge(
+                              'Cached',
+                              tone: AppBadgeTone.info,
+                              icon: Icons.inventory_2_outlined,
+                            ),
+                        ],
                       ),
+                      if (requiredNames.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'requires ${requiredNames.join(', ')}',
+                          style: monoStyle(
+                            fontSize: 10.5,
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.85,
+                            ),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 if (isDownloading)
-                  FilledButton.tonal(
-                    onPressed: null,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
+                  const Padding(
+                    padding: EdgeInsets.only(right: 6, top: 4),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-                    child: const Text('Installing...'),
                   )
                 else if (isInstalled)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const AppStatusBadge(
-                        'Installed',
-                        tone: AppBadgeTone.success,
-                        icon: Icons.check_rounded,
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 20,
+                        color: semantics.success,
                       ),
-                      const SizedBox(width: 6),
-                      IconButton(
-                        tooltip: 'Repair / reinstall',
-                        icon: const Icon(Icons.build_circle_outlined, size: 20),
-                        onPressed: () async {
-                          await _repairReleaseAsset(asset.id);
-                          if (!mounted) return;
-                          await _installReleaseAsset(asset);
-                        },
-                      ),
+                      _buildAssetMenu(asset, isInstalled: true, isCached: isCached),
                     ],
                   )
                 else
@@ -818,33 +1296,35 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                         onPressed: () => _installReleaseAsset(asset),
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
+                            horizontal: 12,
+                            vertical: 6,
                           ),
+                          visualDensity: VisualDensity.compact,
                         ),
-                        child: Text(hasUpdate ? 'Update' : 'Install'),
+                        child: Text(
+                          hasUpdate
+                              ? 'Update'
+                              : (isCached ? 'Restore' : 'Install'),
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
                       ),
-                      IconButton(
-                        tooltip: 'Repair (mark for reinstall)',
-                        icon: const Icon(Icons.build_outlined, size: 18),
-                        onPressed: () => _repairReleaseAsset(asset.id),
+                      _buildAssetMenu(
+                        asset,
+                        isInstalled: false,
+                        isCached: isCached,
                       ),
                     ],
                   ),
               ],
             ),
             if (expanded) ...[
-              const SizedBox(height: 8),
-              Text(
-                asset.fileName,
-                style: monoStyle(fontSize: 11, color: colorScheme.primary),
-              ),
-              if (asset.description != null && asset.description!.isNotEmpty) ...[
-                const SizedBox(height: 4),
+              if (asset.description != null &&
+                  asset.description!.isNotEmpty) ...[
+                const SizedBox(height: 8),
                 Text(
                   asset.description!,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -867,11 +1347,13 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
                     for (final id in requiredIds)
                       AppStatusBadge(
                         _assetDisplayName(release, id),
-                        tone: state.isReleaseAssetInstalled(id) &&
+                        tone:
+                            state.isReleaseAssetInstalled(id) &&
                                 !state.hasReleaseAssetUpdate(id)
                             ? AppBadgeTone.success
                             : AppBadgeTone.warning,
-                        icon: state.isReleaseAssetInstalled(id) &&
+                        icon:
+                            state.isReleaseAssetInstalled(id) &&
                                 !state.hasReleaseAssetUpdate(id)
                             ? Icons.check_rounded
                             : Icons.download_rounded,
@@ -934,6 +1416,72 @@ class _ToolchainManagerPageState extends ConsumerState<ToolchainManagerPage> {
       ),
     );
   }
+
+  Widget _buildAssetMenu(
+    ToolchainReleaseAsset asset, {
+    required bool isInstalled,
+    required bool isCached,
+  }) {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert_rounded, size: 18),
+      tooltip: 'Component actions',
+      padding: EdgeInsets.zero,
+      onSelected: (value) async {
+        switch (value) {
+          case 'repair_restore':
+            await _repairAndRestore(asset);
+          case 'mark_repair':
+            await _repairReleaseAsset(asset.id);
+          case 'details':
+            setState(() {
+              if (_expandedAssets.contains(asset.id)) {
+                _expandedAssets.remove(asset.id);
+              } else {
+                _expandedAssets.add(asset.id);
+              }
+            });
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 'repair_restore',
+          child: Row(
+            children: [
+              Icon(
+                isCached
+                    ? Icons.restore_page_outlined
+                    : Icons.build_circle_outlined,
+                size: 17,
+              ),
+              const SizedBox(width: 10),
+              Text(isCached ? 'Restore from cache' : 'Repair & reinstall'),
+            ],
+          ),
+        ),
+        if (!isInstalled)
+          const PopupMenuItem(
+            value: 'mark_repair',
+            child: Row(
+              children: [
+                Icon(Icons.build_outlined, size: 17),
+                SizedBox(width: 10),
+                Text('Mark for repair'),
+              ],
+            ),
+          ),
+        const PopupMenuItem(
+          value: 'details',
+          child: Row(
+            children: [
+              Icon(Icons.info_outline_rounded, size: 17),
+              SizedBox(width: 10),
+              Text('Toggle details'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _VersionTile extends StatelessWidget {
@@ -973,6 +1521,9 @@ class _VersionTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
         ),
         child: Column(
           children: [

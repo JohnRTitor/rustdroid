@@ -166,6 +166,30 @@ abstract class TerminalState with _$TerminalState {
 
     /// Whether the virtual SHIFT modifier is armed.
     @Default(false) bool isShiftActive,
+
+    /// Timestamp when the active session started, if known.
+    DateTime? startedAt,
+
+    /// Exit code of the most recently finished session, if any.
+    int? lastExitCode,
+
+    /// Error message from the most recently failed session, if any.
+    String? lastError,
+
+    /// Last reported PTY column count.
+    @Default(80) int cols,
+
+    /// Last reported PTY row count.
+    @Default(24) int rows,
+
+    /// Resolved shell binary or command reported by the native session manager.
+    String? resolvedCommand,
+
+    /// Last known working directory requested for this tab.
+    String? currentCwd,
+
+    /// History of commands sent via the Termux-style command input bar.
+    @Default(<String>[]) List<String> commandHistory,
   }) = _TerminalState;
 
   /// The xterm color scheme of the active terminal theme.
@@ -352,14 +376,33 @@ class TerminalController extends _$TerminalController {
       }
       _sessionId = sessionId;
       _resetUtf8Decoder();
-      final String kind = switch (target) {
-        LocalTerminalTarget() => 'Terminal',
-        SshTerminalTarget() => 'SSH',
+      String? resolvedCommand;
+      String? initialCwd = switch (target) {
+        LocalTerminalTarget(:final String cwd) => cwd,
+        SshTerminalTarget() => null,
       };
-      _terminal.write(
-        '\x1b[32m[RustDroid] $kind session started (session #$sessionId)\x1b[0m\r\n',
+      try {
+        for (final info in terminal_api.listTerminalSessions()) {
+          if (info.id == sessionId) {
+            resolvedCommand = info.command;
+            if (info.cwd.isNotEmpty) initialCwd = info.cwd;
+            break;
+          }
+        }
+      } catch (_) {
+        // Session listing is best-effort for diagnostics metadata.
+      }
+      state = state.copyWith(
+        sessionId: sessionId,
+        isRunning: true,
+        startedAt: DateTime.now(),
+        lastExitCode: null,
+        lastError: null,
+        cols: _cols,
+        rows: _rows,
+        resolvedCommand: resolvedCommand,
+        currentCwd: initialCwd,
       );
-      state = state.copyWith(sessionId: sessionId, isRunning: true);
       _startEventStream(sessionId);
 
       // The token is registered inside the call: a disposal or early exit
@@ -373,10 +416,13 @@ class TerminalController extends _$TerminalController {
       }
       _foregroundToken = token;
     } catch (e) {
+      final errorText = '$e';
       _terminal.write(
-        '\x1b[31m[RustDroid] Failed to start the session: $e\x1b[0m\r\n',
+        '\x1b[31m[RustDroid] Failed to start the session: $errorText\x1b[0m\r\n',
       );
-      if (!_isDisposed) state = state.copyWith(isRunning: false);
+      if (!_isDisposed) {
+        state = state.copyWith(isRunning: false, lastError: errorText);
+      }
     }
   }
 
@@ -423,12 +469,16 @@ class TerminalController extends _$TerminalController {
       case TerminalEvent_Error(:final field0):
         _log.warning('Terminal session failed: $field0');
         _terminal.write('\r\n\x1b[31m[RustDroid] $field0\x1b[0m\r\n');
-        _finishSession(suppressBanner: true);
+        _finishSession(suppressBanner: true, errorMessage: field0);
     }
   }
 
   /// Marks the session as finished and reports the exit code once.
-  void _finishSession({int? exitCode, bool suppressBanner = false}) {
+  void _finishSession({
+    int? exitCode,
+    bool suppressBanner = false,
+    String? errorMessage,
+  }) {
     if (_isDisposed) return;
     _eventSubscription = null;
     _sessionId = null;
@@ -441,8 +491,18 @@ class TerminalController extends _$TerminalController {
     final int? token = _foregroundToken;
     _foregroundToken = null;
     if (token != null) unawaited(ForegroundServiceBridge.end(token));
-    if (!state.isRunning) return;
-    state = state.copyWith(sessionId: null, isRunning: false);
+    if (!state.isRunning) {
+      if (errorMessage != null) {
+        state = state.copyWith(lastError: errorMessage);
+      }
+      return;
+    }
+    state = state.copyWith(
+      sessionId: null,
+      isRunning: false,
+      lastExitCode: exitCode,
+      lastError: errorMessage ?? state.lastError,
+    );
     if (suppressBanner) return;
     _terminal.write(
       exitCode == null
@@ -685,6 +745,49 @@ class TerminalController extends _$TerminalController {
       _write(sessionId, bytes);
     }
   }
+
+  /// Sends a full command line from the Termux-style input bar followed by CR.
+  void sendCommandLine(String command) {
+    if (_isDisposed) return;
+    final sessionId = _sessionId;
+    if (sessionId == null || !state.isRunning) return;
+
+    _write(sessionId, utf8.encode('$command\r'));
+    final trimmed = command.trim();
+    if (trimmed.isEmpty) return;
+
+    final nextHistory = List<String>.of(state.commandHistory);
+    if (nextHistory.isEmpty || nextHistory.last != trimmed) {
+      nextHistory.add(trimmed);
+      if (nextHistory.length > 50) {
+        nextHistory.removeAt(0);
+      }
+      state = state.copyWith(
+        commandHistory: List<String>.unmodifiable(nextHistory),
+      );
+    }
+  }
+
+  /// Jumps the running shell to [path] via a safely quoted `cd` command.
+  void jumpToDirectory(String path) {
+    if (_isDisposed) return;
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) return;
+    final sessionId = _sessionId;
+    if (sessionId == null || !state.isRunning) return;
+
+    final quoted = "'${trimmed.replaceAll("'", "'\\''")}'";
+    _write(sessionId, utf8.encode('cd $quoted\r'));
+    state = state.copyWith(currentCwd: trimmed);
+  }
+
+  /// Current PTY column count (updated synchronously during layout without
+  /// triggering provider rebuilds).
+  int get cols => _cols;
+
+  /// Current PTY row count (updated synchronously during layout without
+  /// triggering provider rebuilds).
+  int get rows => _rows;
 
   /// Resize PTY terminal dimensions.
   void resize(int cols, int rows) {

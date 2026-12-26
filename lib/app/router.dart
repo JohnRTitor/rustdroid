@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -177,15 +179,35 @@ GoRouter router(Ref ref) {
           final defaultCwd =
               AppPathsService.currentOrNull?.projectsRoot.path ?? '.';
           final requestedCwd = q['cwd'];
-          final cwd = (requestedCwd == null ||
-                  requestedCwd.isEmpty ||
-                  requestedCwd == '.')
-              ? defaultCwd
-              : requestedCwd;
-          return TerminalPage(
-            cwd: cwd,
-            title: q['title'] ?? 'Terminal',
-            initialCommand: q['command'],
+          final isGenericOpen =
+              requestedCwd == null ||
+              requestedCwd.isEmpty ||
+              requestedCwd == '.';
+          if (!isGenericOpen) {
+            return TerminalPage(
+              cwd: requestedCwd,
+              title: q['title'] ?? 'Terminal',
+              initialCommand: q['command'],
+            );
+          }
+          return Consumer(
+            builder: (context, ref, _) {
+              String cwd = defaultCwd;
+              try {
+                final override = ref
+                    .read(settingsStoreProvider)
+                    .terminalDefaultCwd
+                    .trim();
+                if (override.isNotEmpty && Directory(override).existsSync()) {
+                  cwd = override;
+                }
+              } catch (_) {}
+              return TerminalPage(
+                cwd: cwd,
+                title: q['title'] ?? 'Terminal',
+                initialCommand: q['command'],
+              );
+            },
           );
         },
       ),

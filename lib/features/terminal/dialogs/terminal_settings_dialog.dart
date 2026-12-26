@@ -7,6 +7,7 @@ import '../../settings/controllers/settings_providers.dart';
 import '../../settings/pages/layout_settings_page.dart';
 import '../controllers/terminal_controller.dart';
 import '../models/terminal_themes.dart';
+import 'terminal_cwd_sheet.dart';
 
 /// Modal dialog for customizing terminal font size, color scheme, extra keys
 /// and behavior.
@@ -178,6 +179,26 @@ class TerminalSettingsDialog extends ConsumerWidget {
               title: 'Blinking Cursor',
               value: state.cursorBlink,
               onChanged: (value) => _setCursorBlink(ref, value),
+            ),
+            const Divider(),
+            AppSwitchRow(
+              title: 'Show Path Strip',
+              subtitle: 'Option A header (turn off for single-bar Option B)',
+              value: ref.watch(
+                terminalSettingsProvider.select((s) => s.showPathStrip),
+              ),
+              onChanged: (value) => ref
+                  .read(terminalSettingsProvider.notifier)
+                  .setShowPathStrip(value),
+            ),
+            AppNavRow(
+              icon: Icons.folder_open_rounded,
+              title: 'Directory & Presets',
+              subtitle: 'Starting PWD override and quick-jump presets',
+              onTap: () {
+                Navigator.pop(context);
+                TerminalCwdSheet.show(context);
+              },
             ),
             const Divider(),
             AppNavRow(

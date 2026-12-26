@@ -1605,7 +1605,8 @@ void main() {
       await tester.pump();
 
       expect(find.text('Toolchain'), findsOneWidget);
-      expect(find.text('Installed Versions'), findsOneWidget);
+      expect(find.text('Setup Required'), findsOneWidget);
+      expect(find.text('Downloaded Archives'), findsOneWidget);
       expect(find.text('Check for Updates'), findsOneWidget);
     });
 

@@ -10,8 +10,9 @@ import '../../../core/theme/app_ui_metrics.dart';
 import '../controllers/terminal_controller.dart';
 import '../controllers/terminal_workspace_controller.dart';
 import '../dialogs/ssh_connect_dialog.dart';
+import '../dialogs/terminal_session_diagnostics_sheet.dart';
 import '../pages/terminal_page.dart';
-import 'terminal_extra_keys_bar.dart';
+import 'terminal_bottom_bar.dart';
 
 /// Wraps a screen body with a VS Code-style persistent bottom terminal drawer.
 ///
@@ -259,6 +260,14 @@ class _TerminalDrawerPanel extends ConsumerWidget {
                         ),
                         child: InkWell(
                           onTap: () => notifier.selectTab(tab.tabId),
+                          onLongPress: () {
+                            HapticFeedback.mediumImpact();
+                            TerminalSessionDiagnosticsSheet.show(
+                              context,
+                              tab: tab,
+                              onKill: () => notifier.closeAndKillTab(tab.tabId),
+                            );
+                          },
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
                             padding: const EdgeInsets.only(left: 10, right: 2),
@@ -326,8 +335,10 @@ class _TerminalDrawerPanel extends ConsumerWidget {
                   icon: Icon(Icons.add_rounded, size: ui.iconSize),
                   tooltip: 'New Terminal',
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                  onPressed: () =>
-                      notifier.createLocalTab(cwd: defaultCwd, openDrawer: true),
+                  onPressed: () => notifier.createLocalTab(
+                    cwd: notifier.resolveDefaultCwd(defaultCwd),
+                    openDrawer: true,
+                  ),
                 ),
                 if (isNarrow)
                   PopupMenuButton<String>(
@@ -436,7 +447,7 @@ class _TerminalDrawerPanel extends ConsumerWidget {
               ),
             ),
           ),
-          if (state.showExtraKeys) TerminalExtraKeysBar(args: activeTab.args),
+          if (state.showExtraKeys) TerminalBottomBar(args: activeTab.args),
         ],
       ),
     );

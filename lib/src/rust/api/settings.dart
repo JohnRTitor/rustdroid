@@ -77,6 +77,7 @@ class AdvancedSettings {
   final String toolchainInstallDir;
   final bool useGithubTokenForReleases;
   final int maxConcurrentDownloads;
+  final bool keepDownloadedArchives;
 
   const AdvancedSettings({
     required this.toolchainRepo,
@@ -84,6 +85,7 @@ class AdvancedSettings {
     required this.toolchainInstallDir,
     required this.useGithubTokenForReleases,
     required this.maxConcurrentDownloads,
+    required this.keepDownloadedArchives,
   });
 
   @override
@@ -92,7 +94,8 @@ class AdvancedSettings {
       toolchainReleaseTag.hashCode ^
       toolchainInstallDir.hashCode ^
       useGithubTokenForReleases.hashCode ^
-      maxConcurrentDownloads.hashCode;
+      maxConcurrentDownloads.hashCode ^
+      keepDownloadedArchives.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -103,7 +106,8 @@ class AdvancedSettings {
           toolchainReleaseTag == other.toolchainReleaseTag &&
           toolchainInstallDir == other.toolchainInstallDir &&
           useGithubTokenForReleases == other.useGithubTokenForReleases &&
-          maxConcurrentDownloads == other.maxConcurrentDownloads;
+          maxConcurrentDownloads == other.maxConcurrentDownloads &&
+          keepDownloadedArchives == other.keepDownloadedArchives;
 }
 
 /// The Dart views of the settings types.
@@ -642,6 +646,9 @@ class SettingsPatch {
   final double? terminalFontSize;
   final bool? showExtraKeys;
   final bool? cursorBlink;
+  final bool? showPathStrip;
+  final String? terminalDefaultCwd;
+  final List<TerminalCwdPreset>? terminalCwdPresets;
   final String? gitAuthorName;
   final String? gitAuthorEmail;
   final bool? useExternalProjectsRoot;
@@ -651,6 +658,7 @@ class SettingsPatch {
   final String? toolchainInstallDir;
   final bool? useGithubTokenForReleases;
   final int? maxConcurrentDownloads;
+  final bool? keepDownloadedArchives;
   final String? rustflags;
   final int? cargoJobs;
   final bool? cargoOffline;
@@ -727,6 +735,9 @@ class SettingsPatch {
     this.terminalFontSize,
     this.showExtraKeys,
     this.cursorBlink,
+    this.showPathStrip,
+    this.terminalDefaultCwd,
+    this.terminalCwdPresets,
     this.gitAuthorName,
     this.gitAuthorEmail,
     this.useExternalProjectsRoot,
@@ -736,6 +747,7 @@ class SettingsPatch {
     this.toolchainInstallDir,
     this.useGithubTokenForReleases,
     this.maxConcurrentDownloads,
+    this.keepDownloadedArchives,
     this.rustflags,
     this.cargoJobs,
     this.cargoOffline,
@@ -814,6 +826,9 @@ class SettingsPatch {
       terminalFontSize.hashCode ^
       showExtraKeys.hashCode ^
       cursorBlink.hashCode ^
+      showPathStrip.hashCode ^
+      terminalDefaultCwd.hashCode ^
+      terminalCwdPresets.hashCode ^
       gitAuthorName.hashCode ^
       gitAuthorEmail.hashCode ^
       useExternalProjectsRoot.hashCode ^
@@ -823,6 +838,7 @@ class SettingsPatch {
       toolchainInstallDir.hashCode ^
       useGithubTokenForReleases.hashCode ^
       maxConcurrentDownloads.hashCode ^
+      keepDownloadedArchives.hashCode ^
       rustflags.hashCode ^
       cargoJobs.hashCode ^
       cargoOffline.hashCode ^
@@ -903,6 +919,9 @@ class SettingsPatch {
           terminalFontSize == other.terminalFontSize &&
           showExtraKeys == other.showExtraKeys &&
           cursorBlink == other.cursorBlink &&
+          showPathStrip == other.showPathStrip &&
+          terminalDefaultCwd == other.terminalDefaultCwd &&
+          terminalCwdPresets == other.terminalCwdPresets &&
           gitAuthorName == other.gitAuthorName &&
           gitAuthorEmail == other.gitAuthorEmail &&
           useExternalProjectsRoot == other.useExternalProjectsRoot &&
@@ -912,6 +931,7 @@ class SettingsPatch {
           toolchainInstallDir == other.toolchainInstallDir &&
           useGithubTokenForReleases == other.useGithubTokenForReleases &&
           maxConcurrentDownloads == other.maxConcurrentDownloads &&
+          keepDownloadedArchives == other.keepDownloadedArchives &&
           rustflags == other.rustflags &&
           cargoJobs == other.cargoJobs &&
           cargoOffline == other.cargoOffline &&
@@ -1033,17 +1053,47 @@ class StorageSettings {
           useExternalProjectsRoot == other.useExternalProjectsRoot;
 }
 
+class TerminalCwdPreset {
+  final String id;
+  final String label;
+  final String path;
+
+  const TerminalCwdPreset({
+    required this.id,
+    required this.label,
+    required this.path,
+  });
+
+  @override
+  int get hashCode => id.hashCode ^ label.hashCode ^ path.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TerminalCwdPreset &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          label == other.label &&
+          path == other.path;
+}
+
 class TerminalSettings {
   final String themeId;
   final double fontSize;
   final bool showExtraKeys;
   final bool cursorBlink;
+  final bool showPathStrip;
+  final String defaultCwd;
+  final List<TerminalCwdPreset> cwdPresets;
 
   const TerminalSettings({
     required this.themeId,
     required this.fontSize,
     required this.showExtraKeys,
     required this.cursorBlink,
+    required this.showPathStrip,
+    required this.defaultCwd,
+    required this.cwdPresets,
   });
 
   @override
@@ -1051,7 +1101,10 @@ class TerminalSettings {
       themeId.hashCode ^
       fontSize.hashCode ^
       showExtraKeys.hashCode ^
-      cursorBlink.hashCode;
+      cursorBlink.hashCode ^
+      showPathStrip.hashCode ^
+      defaultCwd.hashCode ^
+      cwdPresets.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1061,5 +1114,8 @@ class TerminalSettings {
           themeId == other.themeId &&
           fontSize == other.fontSize &&
           showExtraKeys == other.showExtraKeys &&
-          cursorBlink == other.cursorBlink;
+          cursorBlink == other.cursorBlink &&
+          showPathStrip == other.showPathStrip &&
+          defaultCwd == other.defaultCwd &&
+          cwdPresets == other.cwdPresets;
 }

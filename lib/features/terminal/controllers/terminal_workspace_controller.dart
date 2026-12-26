@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
@@ -126,6 +127,45 @@ class TerminalWorkspaceController extends _$TerminalWorkspaceController {
     } catch (_) {
       _homeDir = null;
     }
+  }
+
+  /// Resolves the starting PWD for generic terminal opens, honoring
+  /// `terminal.default_cwd` from settings when it points to an existing dir.
+  String resolveDefaultCwd(String fallbackCwd) {
+    SettingsStore? settings = _settings;
+    if (settings == null) {
+      try {
+        settings = ref.read(settingsStoreProvider);
+        _settings = settings;
+      } catch (_) {}
+    }
+    final override = settings?.terminalDefaultCwd.trim() ?? '';
+    if (override.isNotEmpty) {
+      try {
+        if (Directory(override).existsSync()) {
+          return override;
+        }
+      } catch (_) {}
+    }
+    return fallbackCwd;
+  }
+
+  /// Updates the displayed working directory metadata for [tabId].
+  void updateTabCwd(int tabId, String cwd) {
+    final trimmed = cwd.trim();
+    if (trimmed.isEmpty) return;
+    final idx = state.tabs.indexWhere((t) => t.tabId == tabId);
+    if (idx < 0 || state.tabs[idx].cwd == trimmed) return;
+    final nextTabs = List<TerminalTabEntry>.of(state.tabs);
+    final old = nextTabs[idx];
+    nextTabs[idx] = TerminalTabEntry(
+      tabId: old.tabId,
+      title: old.title,
+      args: old.args,
+      cwd: trimmed,
+      isSsh: old.isSsh,
+    );
+    state = state.copyWith(tabs: List<TerminalTabEntry>.unmodifiable(nextTabs));
   }
 
   /// Returns (creating if needed) the persistent xterm selection/scroll

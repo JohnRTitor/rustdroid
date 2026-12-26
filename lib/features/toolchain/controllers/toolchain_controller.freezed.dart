@@ -28,7 +28,9 @@ mixin _$ToolchainState implements DiagnosticableTreeMixin {
  Set<String> get installedReleaseAssets;/// Persisted metadata for installed components keyed by asset id.
  Map<String, InstalledComponentRecord> get installedComponents;/// The ids of installed components for which the fetched release publishes
 /// a newer SHA-256 digest.
- Set<String> get updateAvailableAssets;
+ Set<String> get updateAvailableAssets;/// Downloaded archive files and `.part` transfers currently in the
+/// download cache directory.
+ List<CachedToolchainArchive> get cachedArchives;
 /// Create a copy of ToolchainState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -41,26 +43,26 @@ void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   final _this = this as ToolchainState;
   properties
     ..add(DiagnosticsProperty('type', 'ToolchainState'))
-    ..add(DiagnosticsProperty('toolchainInfo', _this.toolchainInfo))..add(DiagnosticsProperty('isLoading', _this.isLoading))..add(DiagnosticsProperty('latestRelease', _this.latestRelease))..add(DiagnosticsProperty('isCheckingRelease', _this.isCheckingRelease))..add(DiagnosticsProperty('releaseError', _this.releaseError))..add(DiagnosticsProperty('releaseProgress', _this.releaseProgress))..add(DiagnosticsProperty('releaseStatus', _this.releaseStatus))..add(DiagnosticsProperty('activeReleaseDownloads', _this.activeReleaseDownloads))..add(DiagnosticsProperty('installedReleaseAssets', _this.installedReleaseAssets))..add(DiagnosticsProperty('installedComponents', _this.installedComponents))..add(DiagnosticsProperty('updateAvailableAssets', _this.updateAvailableAssets));
+    ..add(DiagnosticsProperty('toolchainInfo', _this.toolchainInfo))..add(DiagnosticsProperty('isLoading', _this.isLoading))..add(DiagnosticsProperty('latestRelease', _this.latestRelease))..add(DiagnosticsProperty('isCheckingRelease', _this.isCheckingRelease))..add(DiagnosticsProperty('releaseError', _this.releaseError))..add(DiagnosticsProperty('releaseProgress', _this.releaseProgress))..add(DiagnosticsProperty('releaseStatus', _this.releaseStatus))..add(DiagnosticsProperty('activeReleaseDownloads', _this.activeReleaseDownloads))..add(DiagnosticsProperty('installedReleaseAssets', _this.installedReleaseAssets))..add(DiagnosticsProperty('installedComponents', _this.installedComponents))..add(DiagnosticsProperty('updateAvailableAssets', _this.updateAvailableAssets))..add(DiagnosticsProperty('cachedArchives', _this.cachedArchives));
 }
 
 @override
 bool operator ==(Object other) {
   final _this = this as ToolchainState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ToolchainState&&(identical(other.toolchainInfo, _this.toolchainInfo) || other.toolchainInfo == _this.toolchainInfo)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.latestRelease, _this.latestRelease) || other.latestRelease == _this.latestRelease)&&(identical(other.isCheckingRelease, _this.isCheckingRelease) || other.isCheckingRelease == _this.isCheckingRelease)&&(identical(other.releaseError, _this.releaseError) || other.releaseError == _this.releaseError)&&const DeepCollectionEquality().equals(other.releaseProgress, _this.releaseProgress)&&const DeepCollectionEquality().equals(other.releaseStatus, _this.releaseStatus)&&const DeepCollectionEquality().equals(other.activeReleaseDownloads, _this.activeReleaseDownloads)&&const DeepCollectionEquality().equals(other.installedReleaseAssets, _this.installedReleaseAssets)&&const DeepCollectionEquality().equals(other.installedComponents, _this.installedComponents)&&const DeepCollectionEquality().equals(other.updateAvailableAssets, _this.updateAvailableAssets));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ToolchainState&&(identical(other.toolchainInfo, _this.toolchainInfo) || other.toolchainInfo == _this.toolchainInfo)&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.latestRelease, _this.latestRelease) || other.latestRelease == _this.latestRelease)&&(identical(other.isCheckingRelease, _this.isCheckingRelease) || other.isCheckingRelease == _this.isCheckingRelease)&&(identical(other.releaseError, _this.releaseError) || other.releaseError == _this.releaseError)&&const DeepCollectionEquality().equals(other.releaseProgress, _this.releaseProgress)&&const DeepCollectionEquality().equals(other.releaseStatus, _this.releaseStatus)&&const DeepCollectionEquality().equals(other.activeReleaseDownloads, _this.activeReleaseDownloads)&&const DeepCollectionEquality().equals(other.installedReleaseAssets, _this.installedReleaseAssets)&&const DeepCollectionEquality().equals(other.installedComponents, _this.installedComponents)&&const DeepCollectionEquality().equals(other.updateAvailableAssets, _this.updateAvailableAssets)&&const DeepCollectionEquality().equals(other.cachedArchives, _this.cachedArchives));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ToolchainState;
-  return Object.hash(runtimeType,_this.toolchainInfo,_this.isLoading,_this.latestRelease,_this.isCheckingRelease,_this.releaseError,const DeepCollectionEquality().hash(_this.releaseProgress),const DeepCollectionEquality().hash(_this.releaseStatus),const DeepCollectionEquality().hash(_this.activeReleaseDownloads),const DeepCollectionEquality().hash(_this.installedReleaseAssets),const DeepCollectionEquality().hash(_this.installedComponents),const DeepCollectionEquality().hash(_this.updateAvailableAssets));
+  return Object.hash(runtimeType,_this.toolchainInfo,_this.isLoading,_this.latestRelease,_this.isCheckingRelease,_this.releaseError,const DeepCollectionEquality().hash(_this.releaseProgress),const DeepCollectionEquality().hash(_this.releaseStatus),const DeepCollectionEquality().hash(_this.activeReleaseDownloads),const DeepCollectionEquality().hash(_this.installedReleaseAssets),const DeepCollectionEquality().hash(_this.installedComponents),const DeepCollectionEquality().hash(_this.updateAvailableAssets),const DeepCollectionEquality().hash(_this.cachedArchives));
 }
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as ToolchainState;
-  return 'ToolchainState(toolchainInfo: ${_this.toolchainInfo}, isLoading: ${_this.isLoading}, latestRelease: ${_this.latestRelease}, isCheckingRelease: ${_this.isCheckingRelease}, releaseError: ${_this.releaseError}, releaseProgress: ${_this.releaseProgress}, releaseStatus: ${_this.releaseStatus}, activeReleaseDownloads: ${_this.activeReleaseDownloads}, installedReleaseAssets: ${_this.installedReleaseAssets}, installedComponents: ${_this.installedComponents}, updateAvailableAssets: ${_this.updateAvailableAssets})';
+  return 'ToolchainState(toolchainInfo: ${_this.toolchainInfo}, isLoading: ${_this.isLoading}, latestRelease: ${_this.latestRelease}, isCheckingRelease: ${_this.isCheckingRelease}, releaseError: ${_this.releaseError}, releaseProgress: ${_this.releaseProgress}, releaseStatus: ${_this.releaseStatus}, activeReleaseDownloads: ${_this.activeReleaseDownloads}, installedReleaseAssets: ${_this.installedReleaseAssets}, installedComponents: ${_this.installedComponents}, updateAvailableAssets: ${_this.updateAvailableAssets}, cachedArchives: ${_this.cachedArchives})';
 }
 
 
@@ -71,7 +73,7 @@ abstract mixin class $ToolchainStateCopyWith<$Res>  {
   factory $ToolchainStateCopyWith(ToolchainState value, $Res Function(ToolchainState) _then) = _$ToolchainStateCopyWithImpl;
 @useResult
 $Res call({
- ToolchainInfo? toolchainInfo, bool isLoading, ToolchainRelease? latestRelease, bool isCheckingRelease, String? releaseError, Map<String, double> releaseProgress, Map<String, String> releaseStatus, Set<String> activeReleaseDownloads, Set<String> installedReleaseAssets, Map<String, InstalledComponentRecord> installedComponents, Set<String> updateAvailableAssets
+ ToolchainInfo? toolchainInfo, bool isLoading, ToolchainRelease? latestRelease, bool isCheckingRelease, String? releaseError, Map<String, double> releaseProgress, Map<String, String> releaseStatus, Set<String> activeReleaseDownloads, Set<String> installedReleaseAssets, Map<String, InstalledComponentRecord> installedComponents, Set<String> updateAvailableAssets, List<CachedToolchainArchive> cachedArchives
 });
 
 
@@ -88,7 +90,7 @@ class _$ToolchainStateCopyWithImpl<$Res>
 
 /// Create a copy of ToolchainState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? toolchainInfo = freezed,Object? isLoading = null,Object? latestRelease = freezed,Object? isCheckingRelease = null,Object? releaseError = freezed,Object? releaseProgress = null,Object? releaseStatus = null,Object? activeReleaseDownloads = null,Object? installedReleaseAssets = null,Object? installedComponents = null,Object? updateAvailableAssets = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? toolchainInfo = freezed,Object? isLoading = null,Object? latestRelease = freezed,Object? isCheckingRelease = null,Object? releaseError = freezed,Object? releaseProgress = null,Object? releaseStatus = null,Object? activeReleaseDownloads = null,Object? installedReleaseAssets = null,Object? installedComponents = null,Object? updateAvailableAssets = null,Object? cachedArchives = null,}) {
   return _then(ToolchainState(
 toolchainInfo: freezed == toolchainInfo ? _self.toolchainInfo : toolchainInfo // ignore: cast_nullable_to_non_nullable
 as ToolchainInfo?,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
@@ -101,7 +103,8 @@ as Map<String, String>,activeReleaseDownloads: null == activeReleaseDownloads ? 
 as Set<String>,installedReleaseAssets: null == installedReleaseAssets ? _self.installedReleaseAssets : installedReleaseAssets // ignore: cast_nullable_to_non_nullable
 as Set<String>,installedComponents: null == installedComponents ? _self.installedComponents : installedComponents // ignore: cast_nullable_to_non_nullable
 as Map<String, InstalledComponentRecord>,updateAvailableAssets: null == updateAvailableAssets ? _self.updateAvailableAssets : updateAvailableAssets // ignore: cast_nullable_to_non_nullable
-as Set<String>,
+as Set<String>,cachedArchives: null == cachedArchives ? _self.cachedArchives : cachedArchives // ignore: cast_nullable_to_non_nullable
+as List<CachedToolchainArchive>,
   ));
 }
 
@@ -186,10 +189,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ToolchainInfo? toolchainInfo,  bool isLoading,  ToolchainRelease? latestRelease,  bool isCheckingRelease,  String? releaseError,  Map<String, double> releaseProgress,  Map<String, String> releaseStatus,  Set<String> activeReleaseDownloads,  Set<String> installedReleaseAssets,  Map<String, InstalledComponentRecord> installedComponents,  Set<String> updateAvailableAssets)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ToolchainInfo? toolchainInfo,  bool isLoading,  ToolchainRelease? latestRelease,  bool isCheckingRelease,  String? releaseError,  Map<String, double> releaseProgress,  Map<String, String> releaseStatus,  Set<String> activeReleaseDownloads,  Set<String> installedReleaseAssets,  Map<String, InstalledComponentRecord> installedComponents,  Set<String> updateAvailableAssets,  List<CachedToolchainArchive> cachedArchives)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ToolchainState() when $default != null:
-return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.isCheckingRelease,_that.releaseError,_that.releaseProgress,_that.releaseStatus,_that.activeReleaseDownloads,_that.installedReleaseAssets,_that.installedComponents,_that.updateAvailableAssets);case _:
+return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.isCheckingRelease,_that.releaseError,_that.releaseProgress,_that.releaseStatus,_that.activeReleaseDownloads,_that.installedReleaseAssets,_that.installedComponents,_that.updateAvailableAssets,_that.cachedArchives);case _:
   return orElse();
 
 }
@@ -207,10 +210,10 @@ return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.is
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ToolchainInfo? toolchainInfo,  bool isLoading,  ToolchainRelease? latestRelease,  bool isCheckingRelease,  String? releaseError,  Map<String, double> releaseProgress,  Map<String, String> releaseStatus,  Set<String> activeReleaseDownloads,  Set<String> installedReleaseAssets,  Map<String, InstalledComponentRecord> installedComponents,  Set<String> updateAvailableAssets)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ToolchainInfo? toolchainInfo,  bool isLoading,  ToolchainRelease? latestRelease,  bool isCheckingRelease,  String? releaseError,  Map<String, double> releaseProgress,  Map<String, String> releaseStatus,  Set<String> activeReleaseDownloads,  Set<String> installedReleaseAssets,  Map<String, InstalledComponentRecord> installedComponents,  Set<String> updateAvailableAssets,  List<CachedToolchainArchive> cachedArchives)  $default,) {final _that = this;
 switch (_that) {
 case _ToolchainState():
-return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.isCheckingRelease,_that.releaseError,_that.releaseProgress,_that.releaseStatus,_that.activeReleaseDownloads,_that.installedReleaseAssets,_that.installedComponents,_that.updateAvailableAssets);case _:
+return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.isCheckingRelease,_that.releaseError,_that.releaseProgress,_that.releaseStatus,_that.activeReleaseDownloads,_that.installedReleaseAssets,_that.installedComponents,_that.updateAvailableAssets,_that.cachedArchives);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -227,10 +230,10 @@ return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.is
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ToolchainInfo? toolchainInfo,  bool isLoading,  ToolchainRelease? latestRelease,  bool isCheckingRelease,  String? releaseError,  Map<String, double> releaseProgress,  Map<String, String> releaseStatus,  Set<String> activeReleaseDownloads,  Set<String> installedReleaseAssets,  Map<String, InstalledComponentRecord> installedComponents,  Set<String> updateAvailableAssets)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ToolchainInfo? toolchainInfo,  bool isLoading,  ToolchainRelease? latestRelease,  bool isCheckingRelease,  String? releaseError,  Map<String, double> releaseProgress,  Map<String, String> releaseStatus,  Set<String> activeReleaseDownloads,  Set<String> installedReleaseAssets,  Map<String, InstalledComponentRecord> installedComponents,  Set<String> updateAvailableAssets,  List<CachedToolchainArchive> cachedArchives)?  $default,) {final _that = this;
 switch (_that) {
 case _ToolchainState() when $default != null:
-return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.isCheckingRelease,_that.releaseError,_that.releaseProgress,_that.releaseStatus,_that.activeReleaseDownloads,_that.installedReleaseAssets,_that.installedComponents,_that.updateAvailableAssets);case _:
+return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.isCheckingRelease,_that.releaseError,_that.releaseProgress,_that.releaseStatus,_that.activeReleaseDownloads,_that.installedReleaseAssets,_that.installedComponents,_that.updateAvailableAssets,_that.cachedArchives);case _:
   return null;
 
 }
@@ -242,7 +245,7 @@ return $default(_that.toolchainInfo,_that.isLoading,_that.latestRelease,_that.is
 
 
 class _ToolchainState extends ToolchainState with DiagnosticableTreeMixin {
-  const _ToolchainState({this.toolchainInfo, this.isLoading = false, this.latestRelease, this.isCheckingRelease = false, this.releaseError,  Map<String, double> releaseProgress = const <String, double>{},  Map<String, String> releaseStatus = const <String, String>{},  Set<String> activeReleaseDownloads = const <String>{},  Set<String> installedReleaseAssets = const <String>{},  Map<String, InstalledComponentRecord> installedComponents = const <String, InstalledComponentRecord>{},  Set<String> updateAvailableAssets = const <String>{}}): _releaseProgress = releaseProgress,_releaseStatus = releaseStatus,_activeReleaseDownloads = activeReleaseDownloads,_installedReleaseAssets = installedReleaseAssets,_installedComponents = installedComponents,_updateAvailableAssets = updateAvailableAssets,super._();
+  const _ToolchainState({this.toolchainInfo, this.isLoading = false, this.latestRelease, this.isCheckingRelease = false, this.releaseError,  Map<String, double> releaseProgress = const <String, double>{},  Map<String, String> releaseStatus = const <String, String>{},  Set<String> activeReleaseDownloads = const <String>{},  Set<String> installedReleaseAssets = const <String>{},  Map<String, InstalledComponentRecord> installedComponents = const <String, InstalledComponentRecord>{},  Set<String> updateAvailableAssets = const <String>{},  List<CachedToolchainArchive> cachedArchives = const <CachedToolchainArchive>[]}): _releaseProgress = releaseProgress,_releaseStatus = releaseStatus,_activeReleaseDownloads = activeReleaseDownloads,_installedReleaseAssets = installedReleaseAssets,_installedComponents = installedComponents,_updateAvailableAssets = updateAvailableAssets,_cachedArchives = cachedArchives,super._();
   
 
 /// The status and versions of the local Rust toolchain.
@@ -313,6 +316,17 @@ class _ToolchainState extends ToolchainState with DiagnosticableTreeMixin {
   return EqualUnmodifiableSetView(_updateAvailableAssets);
 }
 
+/// Downloaded archive files and `.part` transfers currently in the
+/// download cache directory.
+ final  List<CachedToolchainArchive> _cachedArchives;
+/// Downloaded archive files and `.part` transfers currently in the
+/// download cache directory.
+@override@JsonKey() List<CachedToolchainArchive> get cachedArchives {
+  if (_cachedArchives is EqualUnmodifiableListView) return _cachedArchives;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_cachedArchives);
+}
+
 
 /// Create a copy of ToolchainState
 /// with the given fields replaced by the non-null parameter values.
@@ -325,23 +339,23 @@ _$ToolchainStateCopyWith<_ToolchainState> get copyWith => __$ToolchainStateCopyW
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     properties
     ..add(DiagnosticsProperty('type', 'ToolchainState'))
-    ..add(DiagnosticsProperty('toolchainInfo', toolchainInfo))..add(DiagnosticsProperty('isLoading', isLoading))..add(DiagnosticsProperty('latestRelease', latestRelease))..add(DiagnosticsProperty('isCheckingRelease', isCheckingRelease))..add(DiagnosticsProperty('releaseError', releaseError))..add(DiagnosticsProperty('releaseProgress', releaseProgress))..add(DiagnosticsProperty('releaseStatus', releaseStatus))..add(DiagnosticsProperty('activeReleaseDownloads', activeReleaseDownloads))..add(DiagnosticsProperty('installedReleaseAssets', installedReleaseAssets))..add(DiagnosticsProperty('installedComponents', installedComponents))..add(DiagnosticsProperty('updateAvailableAssets', updateAvailableAssets));
+    ..add(DiagnosticsProperty('toolchainInfo', toolchainInfo))..add(DiagnosticsProperty('isLoading', isLoading))..add(DiagnosticsProperty('latestRelease', latestRelease))..add(DiagnosticsProperty('isCheckingRelease', isCheckingRelease))..add(DiagnosticsProperty('releaseError', releaseError))..add(DiagnosticsProperty('releaseProgress', releaseProgress))..add(DiagnosticsProperty('releaseStatus', releaseStatus))..add(DiagnosticsProperty('activeReleaseDownloads', activeReleaseDownloads))..add(DiagnosticsProperty('installedReleaseAssets', installedReleaseAssets))..add(DiagnosticsProperty('installedComponents', installedComponents))..add(DiagnosticsProperty('updateAvailableAssets', updateAvailableAssets))..add(DiagnosticsProperty('cachedArchives', cachedArchives));
 }
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ToolchainState&&(identical(other.toolchainInfo, toolchainInfo) || other.toolchainInfo == toolchainInfo)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.latestRelease, latestRelease) || other.latestRelease == latestRelease)&&(identical(other.isCheckingRelease, isCheckingRelease) || other.isCheckingRelease == isCheckingRelease)&&(identical(other.releaseError, releaseError) || other.releaseError == releaseError)&&const DeepCollectionEquality().equals(other.releaseProgress, _releaseProgress)&&const DeepCollectionEquality().equals(other.releaseStatus, _releaseStatus)&&const DeepCollectionEquality().equals(other.activeReleaseDownloads, _activeReleaseDownloads)&&const DeepCollectionEquality().equals(other.installedReleaseAssets, _installedReleaseAssets)&&const DeepCollectionEquality().equals(other.installedComponents, _installedComponents)&&const DeepCollectionEquality().equals(other.updateAvailableAssets, _updateAvailableAssets));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ToolchainState&&(identical(other.toolchainInfo, toolchainInfo) || other.toolchainInfo == toolchainInfo)&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.latestRelease, latestRelease) || other.latestRelease == latestRelease)&&(identical(other.isCheckingRelease, isCheckingRelease) || other.isCheckingRelease == isCheckingRelease)&&(identical(other.releaseError, releaseError) || other.releaseError == releaseError)&&const DeepCollectionEquality().equals(other.releaseProgress, _releaseProgress)&&const DeepCollectionEquality().equals(other.releaseStatus, _releaseStatus)&&const DeepCollectionEquality().equals(other.activeReleaseDownloads, _activeReleaseDownloads)&&const DeepCollectionEquality().equals(other.installedReleaseAssets, _installedReleaseAssets)&&const DeepCollectionEquality().equals(other.installedComponents, _installedComponents)&&const DeepCollectionEquality().equals(other.updateAvailableAssets, _updateAvailableAssets)&&const DeepCollectionEquality().equals(other.cachedArchives, _cachedArchives));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,toolchainInfo,isLoading,latestRelease,isCheckingRelease,releaseError,const DeepCollectionEquality().hash(_releaseProgress),const DeepCollectionEquality().hash(_releaseStatus),const DeepCollectionEquality().hash(_activeReleaseDownloads),const DeepCollectionEquality().hash(_installedReleaseAssets),const DeepCollectionEquality().hash(_installedComponents),const DeepCollectionEquality().hash(_updateAvailableAssets));
+    return Object.hash(runtimeType,toolchainInfo,isLoading,latestRelease,isCheckingRelease,releaseError,const DeepCollectionEquality().hash(_releaseProgress),const DeepCollectionEquality().hash(_releaseStatus),const DeepCollectionEquality().hash(_activeReleaseDownloads),const DeepCollectionEquality().hash(_installedReleaseAssets),const DeepCollectionEquality().hash(_installedComponents),const DeepCollectionEquality().hash(_updateAvailableAssets),const DeepCollectionEquality().hash(_cachedArchives));
 }
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-    return 'ToolchainState(toolchainInfo: $toolchainInfo, isLoading: $isLoading, latestRelease: $latestRelease, isCheckingRelease: $isCheckingRelease, releaseError: $releaseError, releaseProgress: $releaseProgress, releaseStatus: $releaseStatus, activeReleaseDownloads: $activeReleaseDownloads, installedReleaseAssets: $installedReleaseAssets, installedComponents: $installedComponents, updateAvailableAssets: $updateAvailableAssets)';
+    return 'ToolchainState(toolchainInfo: $toolchainInfo, isLoading: $isLoading, latestRelease: $latestRelease, isCheckingRelease: $isCheckingRelease, releaseError: $releaseError, releaseProgress: $releaseProgress, releaseStatus: $releaseStatus, activeReleaseDownloads: $activeReleaseDownloads, installedReleaseAssets: $installedReleaseAssets, installedComponents: $installedComponents, updateAvailableAssets: $updateAvailableAssets, cachedArchives: $cachedArchives)';
 }
 
 
@@ -352,7 +366,7 @@ abstract mixin class _$ToolchainStateCopyWith<$Res> implements $ToolchainStateCo
   factory _$ToolchainStateCopyWith(_ToolchainState value, $Res Function(_ToolchainState) _then) = __$ToolchainStateCopyWithImpl;
 @override @useResult
 $Res call({
- ToolchainInfo? toolchainInfo, bool isLoading, ToolchainRelease? latestRelease, bool isCheckingRelease, String? releaseError, Map<String, double> releaseProgress, Map<String, String> releaseStatus, Set<String> activeReleaseDownloads, Set<String> installedReleaseAssets, Map<String, InstalledComponentRecord> installedComponents, Set<String> updateAvailableAssets
+ ToolchainInfo? toolchainInfo, bool isLoading, ToolchainRelease? latestRelease, bool isCheckingRelease, String? releaseError, Map<String, double> releaseProgress, Map<String, String> releaseStatus, Set<String> activeReleaseDownloads, Set<String> installedReleaseAssets, Map<String, InstalledComponentRecord> installedComponents, Set<String> updateAvailableAssets, List<CachedToolchainArchive> cachedArchives
 });
 
 
@@ -369,7 +383,7 @@ class __$ToolchainStateCopyWithImpl<$Res>
 
 /// Create a copy of ToolchainState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? toolchainInfo = freezed,Object? isLoading = null,Object? latestRelease = freezed,Object? isCheckingRelease = null,Object? releaseError = freezed,Object? releaseProgress = null,Object? releaseStatus = null,Object? activeReleaseDownloads = null,Object? installedReleaseAssets = null,Object? installedComponents = null,Object? updateAvailableAssets = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? toolchainInfo = freezed,Object? isLoading = null,Object? latestRelease = freezed,Object? isCheckingRelease = null,Object? releaseError = freezed,Object? releaseProgress = null,Object? releaseStatus = null,Object? activeReleaseDownloads = null,Object? installedReleaseAssets = null,Object? installedComponents = null,Object? updateAvailableAssets = null,Object? cachedArchives = null,}) {
   return _then(_ToolchainState(
 toolchainInfo: freezed == toolchainInfo ? _self.toolchainInfo : toolchainInfo // ignore: cast_nullable_to_non_nullable
 as ToolchainInfo?,isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
@@ -382,7 +396,8 @@ as Map<String, String>,activeReleaseDownloads: null == activeReleaseDownloads ? 
 as Set<String>,installedReleaseAssets: null == installedReleaseAssets ? _self._installedReleaseAssets : installedReleaseAssets // ignore: cast_nullable_to_non_nullable
 as Set<String>,installedComponents: null == installedComponents ? _self._installedComponents : installedComponents // ignore: cast_nullable_to_non_nullable
 as Map<String, InstalledComponentRecord>,updateAvailableAssets: null == updateAvailableAssets ? _self._updateAvailableAssets : updateAvailableAssets // ignore: cast_nullable_to_non_nullable
-as Set<String>,
+as Set<String>,cachedArchives: null == cachedArchives ? _self._cachedArchives : cachedArchives // ignore: cast_nullable_to_non_nullable
+as List<CachedToolchainArchive>,
   ));
 }
 

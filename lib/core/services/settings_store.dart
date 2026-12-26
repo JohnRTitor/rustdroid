@@ -166,6 +166,15 @@ class SettingsStore {
   /// The preference key of the "show extra keys" toggle.
   static const String showExtraKeysKey = SettingsKeys.showExtraKeys;
 
+  /// The preference key of the "show path strip" toggle.
+  static const String showPathStripKey = SettingsKeys.showPathStrip;
+
+  /// The preference key of the default starting working directory.
+  static const String terminalDefaultCwdKey = SettingsKeys.terminalDefaultCwd;
+
+  /// The preference key of the saved terminal working-directory presets.
+  static const String terminalCwdPresetsKey = SettingsKeys.terminalCwdPresets;
+
   /// The preference key of the Git author name.
   static const String gitAuthorNameKey = SettingsKeys.gitAuthorName;
 
@@ -198,6 +207,10 @@ class SettingsStore {
   static const String maxConcurrentDownloadsKey =
       SettingsKeys.maxConcurrentDownloads;
 
+  /// The preference key of the "keep downloaded toolchain archives" toggle.
+  static const String keepDownloadedArchivesKey =
+      SettingsKeys.keepDownloadedArchives;
+
   /// Every non-secret preference key the store owns.
   static const List<String> allKeys = <String>[
     themeIdKey,
@@ -229,6 +242,9 @@ class SettingsStore {
     wordWrapKey,
     cursorBlinkKey,
     showExtraKeysKey,
+    showPathStripKey,
+    terminalDefaultCwdKey,
+    terminalCwdPresetsKey,
     gitAuthorNameKey,
     gitAuthorEmailKey,
     useExternalProjectsRootKey,
@@ -238,6 +254,7 @@ class SettingsStore {
     toolchainInstallDirKey,
     useGithubTokenForReleasesKey,
     maxConcurrentDownloadsKey,
+    keepDownloadedArchivesKey,
     SettingsKeys.rustflags,
     SettingsKeys.cargoJobs,
     SettingsKeys.cargoOffline,
@@ -365,6 +382,12 @@ class SettingsStore {
   /// Whether the virtual extra keys are shown on a fresh installation.
   static const bool defaultShowExtraKeys = true;
 
+  /// Whether the slim path strip is shown below the terminal tab bar (Option A).
+  static const bool defaultShowPathStrip = true;
+
+  /// Whether downloaded toolchain archives are retained after install.
+  static const bool defaultKeepDownloadedArchives = false;
+
   /// The Git author name of a fresh installation.
   static const String defaultGitAuthorName = 'RustDroid User';
 
@@ -464,6 +487,25 @@ class SettingsStore {
 
   /// Whether the terminal shows the virtual extra keys bar.
   bool get showExtraKeys => _readBool(showExtraKeysKey, defaultShowExtraKeys);
+
+  /// Whether the terminal shows the slim path/shell strip (Option A vs Option B).
+  bool get showPathStrip => _readBool(showPathStripKey, defaultShowPathStrip);
+
+  /// The optional default starting working directory for generic terminal opens.
+  String get terminalDefaultCwd => _readString(terminalDefaultCwdKey, '');
+
+  /// The saved terminal working-directory presets.
+  List<model.TerminalCwdPreset> get terminalCwdPresets {
+    try {
+      final Object? value = _backend.get(terminalCwdPresetsKey);
+      return value is List<model.TerminalCwdPreset>
+          ? List<model.TerminalCwdPreset>.unmodifiable(value)
+          : const <model.TerminalCwdPreset>[];
+    } catch (error) {
+      _recordError('Could not read the terminal PWD presets: $error');
+      return const <model.TerminalCwdPreset>[];
+    }
+  }
 
   /// Whether the compact welcome banner is shown on the home dashboard.
   bool get showWelcomeBanner =>
@@ -566,6 +608,10 @@ class SettingsStore {
     min: minMaxConcurrentDownloads,
     max: maxMaxConcurrentDownloads,
   );
+
+  /// Whether downloaded toolchain archives are retained for offline repair/restore.
+  bool get keepDownloadedArchives =>
+      _readBool(keepDownloadedArchivesKey, defaultKeepDownloadedArchives);
 
   // --- Rust & Cargo global settings ---
   String get rustflags => _readString(SettingsKeys.rustflags, '');
@@ -711,6 +757,28 @@ class SettingsStore {
   Future<void> setShowExtraKeys(bool value) =>
       _writeBool(showExtraKeysKey, value);
 
+  /// Stores whether the terminal shows the slim path/shell strip.
+  Future<void> setShowPathStrip(bool value) =>
+      _writeBool(showPathStripKey, value);
+
+  /// Stores the default starting working directory for generic terminal opens.
+  Future<void> setTerminalDefaultCwd(String value) =>
+      _writeString(terminalDefaultCwdKey, value.trim());
+
+  /// Replaces the saved terminal working-directory presets.
+  Future<void> setTerminalCwdPresets(
+    List<model.TerminalCwdPreset> presets,
+  ) async {
+    try {
+      await _backend.set(
+        terminalCwdPresetsKey,
+        List<model.TerminalCwdPreset>.unmodifiable(presets),
+      );
+    } catch (error) {
+      _recordError('Could not persist the terminal PWD presets: $error');
+    }
+  }
+
   /// Stores whether the compact welcome banner is shown on the home dashboard.
   Future<void> setShowWelcomeBanner(bool value) =>
       _writeBool(showWelcomeBannerKey, value);
@@ -802,6 +870,10 @@ class SettingsStore {
     min: minMaxConcurrentDownloads,
     max: maxMaxConcurrentDownloads,
   );
+
+  /// Stores whether downloaded toolchain archives are retained for offline repair/restore.
+  Future<void> setKeepDownloadedArchives(bool value) =>
+      _writeBool(keepDownloadedArchivesKey, value);
 
   // --- Rust & Cargo global setters ---
   Future<void> setRustflags(String v) =>

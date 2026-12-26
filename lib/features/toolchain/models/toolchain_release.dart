@@ -93,6 +93,10 @@ class ToolchainReleaseAsset {
   @JsonKey(name: 'label')
   final String? description;
 
+  /// Optional component version declared by the release manifest, e.g. `1.38.0`.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final String? version;
+
   /// Optional sub-directory the archive unpacks into.
   @JsonKey(includeFromJson: false, includeToJson: false)
   final String? installPath;
@@ -132,6 +136,7 @@ class ToolchainReleaseAsset {
     required this.downloadUrl,
     this.sha256,
     this.description,
+    this.version,
     this.installPath,
     this.requires = const <String>[],
     this.isManifestComponent = false,
@@ -149,6 +154,7 @@ class ToolchainReleaseAsset {
     String? downloadUrl,
     String? sha256,
     String? description,
+    String? version,
     String? installPath,
     List<String>? requires,
     bool? isManifestComponent,
@@ -161,6 +167,7 @@ class ToolchainReleaseAsset {
       downloadUrl: downloadUrl ?? this.downloadUrl,
       sha256: sha256 ?? this.sha256,
       description: description ?? this.description,
+      version: version ?? this.version,
       installPath: installPath ?? this.installPath,
       requires: requires == null
           ? this.requires
@@ -178,6 +185,7 @@ class ToolchainReleaseAsset {
     'downloadUrl': downloadUrl,
     'sha256': sha256,
     'description': description,
+    'version': version,
     'installPath': installPath,
     'requires': requires,
     'isManifestComponent': isManifestComponent,
@@ -197,6 +205,7 @@ class ToolchainReleaseAsset {
       downloadUrl: json['downloadUrl'] as String? ?? '',
       sha256: json['sha256'] as String?,
       description: json['description'] as String?,
+      version: json['version'] as String?,
       installPath: json['installPath'] as String?,
       requires: List<String>.unmodifiable(requires),
       isManifestComponent: json['isManifestComponent'] == true,
@@ -238,6 +247,7 @@ class ToolchainReleaseAsset {
           : math.max(manifestSize, asset.sizeBytes),
       sha256: manifest.sha256 ?? asset.sha256,
       description: manifest.description ?? asset.description,
+      version: manifest.version ?? asset.version,
       installPath: manifest.installPath ?? asset.installPath,
       requires: manifest.requires,
       isManifestComponent: true,
@@ -612,6 +622,10 @@ class _ToolchainReleaseManifestEntry {
   final String? description;
 
   @TolerantStringConverter()
+  @JsonKey(readValue: _readManifestVersion)
+  final String? version;
+
+  @TolerantStringConverter()
   @JsonKey(readValue: _readManifestInstallPath)
   final String? installPath;
 
@@ -624,6 +638,7 @@ class _ToolchainReleaseManifestEntry {
     required this.sizeBytes,
     required this.sha256,
     required this.description,
+    required this.version,
     required this.installPath,
     required this.requires,
   });
@@ -736,6 +751,13 @@ Object? _readManifestDigest(Map<dynamic, dynamic> json, String key) {
 Object? _readManifestInstallPath(Map<dynamic, dynamic> json, String key) {
   return TolerantStringConverter.read(json['installPath']) ??
       json['install_path'];
+}
+
+/// Reads the component version of a manifest entry, tolerating common keys.
+Object? _readManifestVersion(Map<dynamic, dynamic> json, String key) {
+  return TolerantStringConverter.read(json['version']) ??
+      json['componentVersion'] ??
+      json['component_version'];
 }
 
 /// Reads a JSON flag that is only `true` when the value is the boolean `true`.

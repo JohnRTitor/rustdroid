@@ -192,17 +192,28 @@ impl PtySession {
         // A command is run by the shell, so its arguments, quoting and pipes
         // behave like in a real terminal; without one the shell is started
         // interactively with `-i`. Prefer toolchain `bash` or `busybox` when
-        // installed, wrapping app-data binaries in Android's `linker64`.
+        // installed, wrapping app-data ELF64 binaries in Android's `linker64`.
         let shell = detect_shell_command();
         let mut cmd = pty_process::Command::new(&shell.program);
         for arg in &shell.args {
             cmd = cmd.arg(arg);
         }
         let interactive = command_override.is_none();
+        let is_bash = is_bash_shell(&shell.display_path);
+        let bash_rcfile = if interactive && is_bash {
+            env_vars
+                .get("HOME")
+                .and_then(|home| ensure_rustdroid_bashrc(Path::new(home)))
+        } else {
+            None
+        };
         let command = if let Some(command) = command_override {
             cmd = cmd.arg("-c").arg(&command);
             command
         } else {
+            if let Some(rcfile) = &bash_rcfile {
+                cmd = cmd.arg("--rcfile").arg(rcfile);
+            }
             cmd = cmd.arg("-i");
             shell.display_path.clone()
         };
@@ -238,6 +249,11 @@ impl PtySession {
             // The toolchain shared libraries (libLLVM.so, libc++_shared.so,
             // librustc_driver-*.so) live in the toolchain `lib` directory.
             .env("LD_LIBRARY_PATH", default_ld_library_path_env());
+        if interactive && !env_vars.contains_key("PS1") {
+            // Clean default prompt for ash/sh (bash overrides this with a
+            // colored prompt inside `.rustdroid_bashrc`).
+            cmd = cmd.env("PS1", r"\W $ ");
+        }
 
         // A shell home and a writable temporary directory: Git and Cargo
         // need both. The home comes from the caller (the app storage).
@@ -832,19 +848,102 @@ impl ShellCommand {
 
     fn maybe_wrapped(path: String, extra_args: &[&str], is_android: bool) -> Self {
         if is_android && needs_android_linker(&path) {
-            let mut args = Vec::with_capacity(1 + extra_args.len());
-            args.push(path.clone());
-            args.extend(extra_args.iter().map(|s| (*s).to_string()));
-            Self {
-                display_path: path.clone(),
-                program: ANDROID_LINKER.to_string(),
-                args,
-                proc_self_exe: Some(path),
+            if is_elf64_file(Path::new(&path)) {
+                let mut args = Vec::with_capacity(1 + extra_args.len());
+                args.push(path.clone());
+                args.extend(extra_args.iter().map(|s| (*s).to_string()));
+                Self {
+                    display_path: path.clone(),
+                    program: ANDROID_LINKER.to_string(),
+                    args,
+                    proc_self_exe: Some(path),
+                }
+            } else {
+                // Non-ELF wrapper scripts under app-data storage cannot be
+                // executed via `linker64`; invoke them through `/system/bin/sh`.
+                let mut args = Vec::with_capacity(1 + extra_args.len());
+                args.push(path.clone());
+                args.extend(extra_args.iter().map(|s| (*s).to_string()));
+                Self {
+                    display_path: path,
+                    program: "/system/bin/sh".to_string(),
+                    args,
+                    proc_self_exe: None,
+                }
             }
         } else {
             Self::direct(path, extra_args)
         }
     }
+}
+
+/// Returns `true` when `path` begins with an ELF64 magic header.
+fn is_elf64_file(path: &Path) -> bool {
+    use std::io::Read;
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut header = [0u8; 5];
+    file.read_exact(&mut header).is_ok()
+        && &header[..4] == b"\x7fELF"
+        && header[4] == 2
+}
+
+/// Returns `true` when the resolved shell display path invokes `bash`.
+fn is_bash_shell(display_path: &str) -> bool {
+    Path::new(display_path)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case("bash"))
+}
+
+/// RustDroid-managed bash startup script contents.
+///
+/// Sources the user's `~/.bashrc` first (if present), neutralizes BusyBox
+/// `ls`/`grep` `--color=auto` aliases that fail with `invalid option -- -`,
+/// and sets a clean prompt without `username@hostname`.
+const RUSTDROID_BASHRC_CONTENTS: &str = r#"# Managed by RustDroid — safe interactive defaults
+shopt -s checkwinsize 2>/dev/null || true
+export HISTFILE="${HOME}/.bash_history"
+export HISTCONTROL=ignoreboth
+export CLICOLOR=1
+
+if [ -f "${HOME}/.bashrc" ] && [ -z "${RUSTDROID_BASHRC_SOURCED:-}" ]; then
+  RUSTDROID_BASHRC_SOURCED=1
+  . "${HOME}/.bashrc"
+fi
+
+if command ls -d --color=auto . >/dev/null 2>&1; then
+  alias ls='ls --color=auto'
+else
+  unalias ls 2>/dev/null || true
+fi
+
+if command grep --color=auto "" </dev/null >/dev/null 2>&1; then
+  alias grep='grep --color=auto'
+else
+  unalias grep 2>/dev/null || true
+fi
+
+if [ -z "${RUSTDROID_KEEP_PS1:-}" ]; then
+  PS1='\[\e[36m\]\W\[\e[0m\] \[\e[32m\]\$\[\e[0m\] '
+fi
+"#;
+
+/// Ensures `<home>/.rustdroid_bashrc` exists with up-to-date safe defaults.
+fn ensure_rustdroid_bashrc(home_dir: &Path) -> Option<std::path::PathBuf> {
+    if std::fs::create_dir_all(home_dir).is_err() {
+        return None;
+    }
+    let rc_path = home_dir.join(".rustdroid_bashrc");
+    let current = std::fs::read_to_string(&rc_path).ok();
+    if current.as_deref() != Some(RUSTDROID_BASHRC_CONTENTS)
+        && let Err(error) = std::fs::write(&rc_path, RUSTDROID_BASHRC_CONTENTS)
+    {
+        tracing::warn!(path = %rc_path.display(), "failed to write managed bashrc: {error}");
+        return None;
+    }
+    Some(rc_path)
 }
 
 fn is_executable_file(path: &Path) -> bool {
@@ -867,25 +966,76 @@ fn is_executable_file(path: &Path) -> bool {
 
 /// Resolves the shell command to launch for a terminal session.
 ///
-/// Prefers `bash`, then `busybox` (invoked with `sh`), from the installed
-/// toolchain `bin` directory. Falls back to system shells otherwise.
+/// Prefers `bash` (checking toolchain `bin/`, toolchain `usr/bin/`, then
+/// `PATH`), then `busybox` (invoked with `sh`), falling back to system shells.
 #[must_use]
 pub fn detect_shell_command() -> ShellCommand {
     let toolchain_bin = paths::toolchain_bin_dir();
-    detect_shell_command_in(
+    let search_path = default_path_env(None);
+    detect_shell_command_with_path(
         toolchain_bin.as_deref().map(Path::new),
+        &search_path,
         cfg!(target_os = "android"),
     )
 }
 
+#[cfg(test)]
 fn detect_shell_command_in(toolchain_bin: Option<&Path>, is_android: bool) -> ShellCommand {
+    detect_shell_command_with_path(toolchain_bin, "", is_android)
+}
+
+fn detect_shell_command_with_path(
+    toolchain_bin: Option<&Path>,
+    search_path: &str,
+    is_android: bool,
+) -> ShellCommand {
     if let Some(bin_dir) = toolchain_bin {
         let bash = bin_dir.join("bash");
         if is_executable_file(&bash) {
             return ShellCommand::maybe_wrapped(bash.to_string_lossy().into_owned(), &[], is_android);
         }
+        if bash.exists() {
+            tracing::warn!(
+                path = %bash.display(),
+                "toolchain bash exists but is not executable; checking alternate locations"
+            );
+        }
+        // Check `<toolchain>/usr/bin/bash` in case an archive retained `usr/`.
+        if let Some(toolchain_root) = bin_dir.parent() {
+            let usr_bash = toolchain_root.join("usr").join("bin").join("bash");
+            if is_executable_file(&usr_bash) {
+                return ShellCommand::maybe_wrapped(
+                    usr_bash.to_string_lossy().into_owned(),
+                    &[],
+                    is_android,
+                );
+            }
+        }
+    }
+
+    // Check every directory on PATH for an executable `bash` before falling
+    // back to BusyBox `ash`.
+    for dir in std::env::split_paths(search_path) {
+        if dir.as_os_str().is_empty() {
+            continue;
+        }
+        let candidate = dir.join("bash");
+        if is_executable_file(&candidate) {
+            return ShellCommand::maybe_wrapped(
+                candidate.to_string_lossy().into_owned(),
+                &[],
+                is_android,
+            );
+        }
+    }
+
+    if let Some(bin_dir) = toolchain_bin {
         let busybox = bin_dir.join("busybox");
         if is_executable_file(&busybox) {
+            tracing::info!(
+                path = %busybox.display(),
+                "bash not found; falling back to busybox sh"
+            );
             return ShellCommand::maybe_wrapped(
                 busybox.to_string_lossy().into_owned(),
                 &["sh"],
@@ -1340,14 +1490,22 @@ mod tests {
             .expect("stub executable");
     }
 
+    #[cfg(unix)]
+    fn write_elf64_stub(path: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::write(path, b"\x7fELF\x02\x01\x01\x00").expect("elf stub written");
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))
+            .expect("elf stub executable");
+    }
+
     #[test]
     #[cfg(unix)]
     fn test_detect_shell_prefers_toolchain_bash_over_busybox_and_system() {
         let dir = tempfile::tempdir().expect("tempdir");
         let bin = dir.path().join("bin");
         std::fs::create_dir_all(&bin).expect("bin dir");
-        write_exec_stub(&bin.join("busybox"));
-        write_exec_stub(&bin.join("bash"));
+        write_elf64_stub(&bin.join("busybox"));
+        write_elf64_stub(&bin.join("bash"));
 
         let cmd = detect_shell_command_in(Some(&bin), false);
         assert_eq!(cmd.display_path, bin.join("bash").to_string_lossy());
@@ -1369,13 +1527,79 @@ mod tests {
 
     #[test]
     #[cfg(unix)]
+    fn test_detect_shell_wraps_script_bash_with_system_sh_on_android() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let bin = dir.path().join("bin");
+        std::fs::create_dir_all(&bin).expect("bin dir");
+        write_exec_stub(&bin.join("bash"));
+
+        let android_cmd = detect_shell_command_in(Some(&bin), true);
+        assert_eq!(android_cmd.program, "/system/bin/sh");
+        assert_eq!(
+            android_cmd.args,
+            vec![bin.join("bash").to_string_lossy().into_owned()]
+        );
+        assert!(android_cmd.proc_self_exe.is_none());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn test_detect_shell_finds_bash_in_usr_bin_and_path() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let bin = dir.path().join("bin");
+        let usr_bin = dir.path().join("usr").join("bin");
+        std::fs::create_dir_all(&bin).expect("bin dir");
+        std::fs::create_dir_all(&usr_bin).expect("usr/bin dir");
+        write_elf64_stub(&bin.join("busybox"));
+        write_elf64_stub(&usr_bin.join("bash"));
+
+        let cmd = detect_shell_command_with_path(Some(&bin), "", false);
+        assert_eq!(cmd.display_path, usr_bin.join("bash").to_string_lossy());
+
+        // Also finds bash on PATH when toolchain doesn't have it at all.
+        let path_dir = tempfile::tempdir().expect("path tempdir");
+        let empty_root = tempfile::tempdir().expect("empty root");
+        write_elf64_stub(&path_dir.path().join("bash"));
+        let empty_bin = empty_root.path().join("bin");
+        std::fs::create_dir_all(&empty_bin).expect("empty bin");
+        let cmd_from_path = detect_shell_command_with_path(
+            Some(&empty_bin),
+            &path_dir.path().to_string_lossy(),
+            false,
+        );
+        assert_eq!(
+            cmd_from_path.display_path,
+            path_dir.path().join("bash").to_string_lossy()
+        );
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn test_rustdroid_bashrc_generation_and_ls_fix() {
+        let dir = tempfile::tempdir().expect("home tempdir");
+        let rc = ensure_rustdroid_bashrc(dir.path()).expect("bashrc created");
+        let contents = std::fs::read_to_string(&rc).expect("bashrc readable");
+        assert!(contents.contains("unalias ls"), "neutralizes broken ls alias");
+        assert!(
+            contents.contains("command ls -d --color=auto ."),
+            "checks ls --color=auto safely"
+        );
+        assert!(
+            !contents.contains(r"\u") && !contents.contains(r"\h"),
+            "prompt omits username and hostname"
+        );
+        assert!(contents.contains(r"PS1='\[\e[36m\]\W"));
+    }
+
+    #[test]
+    #[cfg(unix)]
     fn test_detect_shell_falls_back_to_busybox_sh_when_bash_missing() {
         let dir = tempfile::tempdir().expect("tempdir");
         let bin = dir.path().join("bin");
         std::fs::create_dir_all(&bin).expect("bin dir");
-        write_exec_stub(&bin.join("busybox"));
+        write_elf64_stub(&bin.join("busybox"));
         // Even if `ash` exists, only `bash` and `busybox` are selected.
-        write_exec_stub(&bin.join("ash"));
+        write_elf64_stub(&bin.join("ash"));
 
         let cmd = detect_shell_command_in(Some(&bin), false);
         assert_eq!(cmd.display_path, bin.join("busybox").to_string_lossy());

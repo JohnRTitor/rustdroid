@@ -355,6 +355,105 @@ final class ToolchainMaxConcurrentDownloadsProvider
 String _$toolchainMaxConcurrentDownloadsHash() =>
     r'05556ca7945a927fd0597c6dd6abc66bdccd2094';
 
+/// Whether freshly downloaded toolchain archives should be kept on disk for
+/// offline repair/restore instead of deleted after extraction.
+
+@ProviderFor(toolchainKeepDownloadedArchives)
+final toolchainKeepDownloadedArchivesProvider =
+    ToolchainKeepDownloadedArchivesProvider._();
+
+/// Whether freshly downloaded toolchain archives should be kept on disk for
+/// offline repair/restore instead of deleted after extraction.
+
+final class ToolchainKeepDownloadedArchivesProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether freshly downloaded toolchain archives should be kept on disk for
+  /// offline repair/restore instead of deleted after extraction.
+  ToolchainKeepDownloadedArchivesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'toolchainKeepDownloadedArchivesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$toolchainKeepDownloadedArchivesHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return toolchainKeepDownloadedArchives(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$toolchainKeepDownloadedArchivesHash() =>
+    r'8fd43f2e190ad2ea25787c3eba36f230be31809e';
+
+@ProviderFor(toolchainFileHasher)
+final toolchainFileHasherProvider = ToolchainFileHasherProvider._();
+
+final class ToolchainFileHasherProvider
+    extends
+        $FunctionalProvider<
+          ToolchainFileHasher,
+          ToolchainFileHasher,
+          ToolchainFileHasher
+        >
+    with $Provider<ToolchainFileHasher> {
+  ToolchainFileHasherProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'toolchainFileHasherProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$toolchainFileHasherHash();
+
+  @$internal
+  @override
+  $ProviderElement<ToolchainFileHasher> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ToolchainFileHasher create(Ref ref) {
+    return toolchainFileHasher(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ToolchainFileHasher value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ToolchainFileHasher>(value),
+    );
+  }
+}
+
+String _$toolchainFileHasherHash() =>
+    r'6564c29ad74b2eff9430c9e8bf315cea2322fb5e';
+
 /// Manages the toolchain release and the parallel download / serialized
 /// extraction of its components.
 
@@ -395,7 +494,7 @@ final class ToolchainControllerProvider
 }
 
 String _$toolchainControllerHash() =>
-    r'8378bdcc4b215b108d7e7dff03a645224c675cf2';
+    r'72bd7048213ab54bddedebcddba1455a676ada56';
 
 /// Manages the toolchain release and the parallel download / serialized
 /// extraction of its components.

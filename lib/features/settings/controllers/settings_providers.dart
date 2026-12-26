@@ -12,6 +12,7 @@ import '../../../core/services/storage_permissions_bridge.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_ui_metrics.dart';
 import '../../../src/rust/api/lsp.dart' as lsp_api;
+import '../../../src/rust/api/settings.dart' as settings_model;
 import '../../toolchain/controllers/toolchain_controller.dart';
 import '../../toolchain/models/toolchain_release.dart';
 import '../../toolchain/services/toolchain_release_service.dart';
@@ -476,23 +477,35 @@ class TerminalSettingsState {
     required this.themeId,
     required this.cursorBlink,
     required this.showExtraKeys,
+    this.showPathStrip = SettingsStore.defaultShowPathStrip,
+    this.defaultCwd = '',
+    this.cwdPresets = const <settings_model.TerminalCwdPreset>[],
   });
 
   final double fontSize;
   final String themeId;
   final bool cursorBlink;
   final bool showExtraKeys;
+  final bool showPathStrip;
+  final String defaultCwd;
+  final List<settings_model.TerminalCwdPreset> cwdPresets;
 
   TerminalSettingsState copyWith({
     double? fontSize,
     String? themeId,
     bool? cursorBlink,
     bool? showExtraKeys,
+    bool? showPathStrip,
+    String? defaultCwd,
+    List<settings_model.TerminalCwdPreset>? cwdPresets,
   }) => TerminalSettingsState(
     fontSize: fontSize ?? this.fontSize,
     themeId: themeId ?? this.themeId,
     cursorBlink: cursorBlink ?? this.cursorBlink,
     showExtraKeys: showExtraKeys ?? this.showExtraKeys,
+    showPathStrip: showPathStrip ?? this.showPathStrip,
+    defaultCwd: defaultCwd ?? this.defaultCwd,
+    cwdPresets: cwdPresets ?? this.cwdPresets,
   );
 }
 
@@ -506,6 +519,9 @@ class TerminalSettings extends _$TerminalSettings {
       themeId: store.terminalTheme,
       cursorBlink: store.cursorBlink,
       showExtraKeys: store.showExtraKeys,
+      showPathStrip: store.showPathStrip,
+      defaultCwd: store.terminalDefaultCwd,
+      cwdPresets: store.terminalCwdPresets,
     );
   }
 
@@ -537,11 +553,72 @@ class TerminalSettings extends _$TerminalSettings {
     _persist((s) => s.setShowExtraKeys(value));
   }
 
+  void setShowPathStrip(bool value) {
+    state = state.copyWith(showPathStrip: value);
+    _persist((s) => s.setShowPathStrip(value));
+  }
+
+  void setDefaultCwd(String cwd) {
+    final trimmed = cwd.trim();
+    state = state.copyWith(defaultCwd: trimmed);
+    _persist((s) => s.setTerminalDefaultCwd(trimmed));
+  }
+
+  void addCwdPreset({required String label, required String path}) {
+    final trimmedLabel = label.trim();
+    final trimmedPath = path.trim();
+    if (trimmedLabel.isEmpty || trimmedPath.isEmpty) return;
+    final id = 'preset_${DateTime.now().microsecondsSinceEpoch}';
+    final next = List<settings_model.TerminalCwdPreset>.unmodifiable([
+      ...state.cwdPresets,
+      settings_model.TerminalCwdPreset(
+        id: id,
+        label: trimmedLabel,
+        path: trimmedPath,
+      ),
+    ]);
+    state = state.copyWith(cwdPresets: next);
+    _persist((s) => s.setTerminalCwdPresets(next));
+  }
+
+  void updateCwdPreset({
+    required String id,
+    required String label,
+    required String path,
+  }) {
+    final trimmedLabel = label.trim();
+    final trimmedPath = path.trim();
+    if (trimmedLabel.isEmpty || trimmedPath.isEmpty) return;
+    final next = List<settings_model.TerminalCwdPreset>.unmodifiable([
+      for (final preset in state.cwdPresets)
+        if (preset.id == id)
+          settings_model.TerminalCwdPreset(
+            id: id,
+            label: trimmedLabel,
+            path: trimmedPath,
+          )
+        else
+          preset,
+    ]);
+    state = state.copyWith(cwdPresets: next);
+    _persist((s) => s.setTerminalCwdPresets(next));
+  }
+
+  void removeCwdPreset(String id) {
+    final next = List<settings_model.TerminalCwdPreset>.unmodifiable([
+      for (final preset in state.cwdPresets)
+        if (preset.id != id) preset,
+    ]);
+    state = state.copyWith(cwdPresets: next);
+    _persist((s) => s.setTerminalCwdPresets(next));
+  }
+
   void resetDefaults() {
     setFontSize(SettingsStore.defaultTerminalFontSize);
     setThemeId(SettingsStore.defaultTerminalThemeId);
     setCursorBlink(SettingsStore.defaultCursorBlink);
     setShowExtraKeys(SettingsStore.defaultShowExtraKeys);
+    setShowPathStrip(SettingsStore.defaultShowPathStrip);
   }
 }
 
@@ -663,6 +740,7 @@ class ToolchainOverridesState {
     required this.installDir,
     required this.useGithubToken,
     this.maxConcurrentDownloads = SettingsStore.defaultMaxConcurrentDownloads,
+    this.keepDownloadedArchives = SettingsStore.defaultKeepDownloadedArchives,
     this.releases = const <ToolchainReleaseRef>[],
     this.loadedRepository,
     this.isLoading = false,
@@ -676,6 +754,7 @@ class ToolchainOverridesState {
   final String installDir;
   final bool useGithubToken;
   final int maxConcurrentDownloads;
+  final bool keepDownloadedArchives;
   final List<ToolchainReleaseRef> releases;
   final String? loadedRepository;
   final bool isLoading;
@@ -711,6 +790,7 @@ class ToolchainOverridesState {
     String? installDir,
     bool? useGithubToken,
     int? maxConcurrentDownloads,
+    bool? keepDownloadedArchives,
     List<ToolchainReleaseRef>? releases,
     Object? loadedRepository = _unset,
     bool? isLoading,
@@ -724,6 +804,8 @@ class ToolchainOverridesState {
     useGithubToken: useGithubToken ?? this.useGithubToken,
     maxConcurrentDownloads:
         maxConcurrentDownloads ?? this.maxConcurrentDownloads,
+    keepDownloadedArchives:
+        keepDownloadedArchives ?? this.keepDownloadedArchives,
     releases: releases ?? this.releases,
     loadedRepository: identical(loadedRepository, _unset)
         ? this.loadedRepository
@@ -756,6 +838,7 @@ class ToolchainOverrides extends _$ToolchainOverrides {
           : (AppPathsService.currentOrNull?.toolchainDir.path ?? ''),
       useGithubToken: store.useGithubTokenForReleases,
       maxConcurrentDownloads: store.maxConcurrentDownloads,
+      keepDownloadedArchives: store.keepDownloadedArchives,
     );
   }
 
@@ -852,6 +935,11 @@ class ToolchainOverrides extends _$ToolchainOverrides {
     );
     state = state.copyWith(maxConcurrentDownloads: clamped);
     _persist((s) => s.setMaxConcurrentDownloads(clamped));
+  }
+
+  void setKeepDownloadedArchives(bool value) {
+    state = state.copyWith(keepDownloadedArchives: value);
+    _persist((s) => s.setKeepDownloadedArchives(value));
   }
 
   Future<String?> loadReleases({String? pendingRepo}) async {

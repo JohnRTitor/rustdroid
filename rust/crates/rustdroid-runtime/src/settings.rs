@@ -113,9 +113,35 @@ impl Default for EditorSettings {
     }
 }
 
+/// A saved terminal working-directory preset.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TerminalCwdPreset {
+    /// Stable unique id of the preset.
+    pub id: String,
+    /// Human-readable label shown in the preset picker.
+    pub label: String,
+    /// Absolute directory path the preset jumps to.
+    pub path: String,
+}
+
+impl Default for TerminalCwdPreset {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            label: String::new(),
+            path: String::new(),
+        }
+    }
+}
+
 /// The terminal settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the flags mirror the persisted settings schema"
+)]
 pub struct TerminalSettings {
     /// The id of the terminal color scheme.
     pub theme_id: String,
@@ -125,6 +151,14 @@ pub struct TerminalSettings {
     pub show_extra_keys: bool,
     /// Whether the cursor blinks.
     pub cursor_blink: bool,
+    /// Whether the slim path/shell strip is shown below the unified terminal bar (Option A vs Option B).
+    pub show_path_strip: bool,
+    /// Optional default starting working directory for generic terminal opens.
+    ///
+    /// Empty means use the app projects root.
+    pub default_cwd: String,
+    /// User-defined working-directory presets for quick jumping in the terminal.
+    pub cwd_presets: Vec<TerminalCwdPreset>,
 }
 
 impl Default for TerminalSettings {
@@ -134,6 +168,9 @@ impl Default for TerminalSettings {
             font_size: 13.0,
             show_extra_keys: true,
             cursor_blink: true,
+            show_path_strip: true,
+            default_cwd: String::new(),
+            cwd_presets: Vec::new(),
         }
     }
 }
@@ -230,6 +267,8 @@ pub struct AdvancedSettings {
     pub use_github_token_for_releases: bool,
     /// Maximum number of toolchain archives downloaded in parallel (`1..=6`).
     pub max_concurrent_downloads: u32,
+    /// Whether downloaded toolchain archives are kept on disk for offline repair/restore.
+    pub keep_downloaded_archives: bool,
 }
 
 impl Default for AdvancedSettings {
@@ -240,6 +279,7 @@ impl Default for AdvancedSettings {
             toolchain_install_dir: String::new(),
             use_github_token_for_releases: false,
             max_concurrent_downloads: 2,
+            keep_downloaded_archives: false,
         }
     }
 }
@@ -718,6 +758,12 @@ define_settings_patch! {
     show_extra_keys: bool => "terminal.show_extra_keys" [terminal.show_extra_keys] false,
     /// A new "cursor blink" value.
     cursor_blink: bool => "terminal.cursor_blink" [terminal.cursor_blink] false,
+    /// A new "show path strip" value (Option A vs Option B terminal header).
+    show_path_strip: bool => "terminal.show_path_strip" [terminal.show_path_strip] false,
+    /// A new default starting PWD for generic terminal opens.
+    terminal_default_cwd: String => "terminal.default_cwd" [terminal.default_cwd] "/data/projects".to_string(),
+    /// The saved terminal working-directory presets.
+    terminal_cwd_presets: Vec<TerminalCwdPreset> => "terminal.cwd_presets" [terminal.cwd_presets] vec![TerminalCwdPreset { id: "preset".to_string(), label: "Docs".to_string(), path: "/data/docs".to_string() }],
     /// A new Git author name.
     git_author_name: String => "git.author_name" [git.author_name] "Ada".to_string(),
     /// A new Git author e-mail.
@@ -736,6 +782,8 @@ define_settings_patch! {
     use_github_token_for_releases: bool => "advanced.use_github_token_for_releases" [advanced.use_github_token_for_releases] true,
     /// A new maximum concurrent toolchain downloads count.
     max_concurrent_downloads: u32 => "advanced.max_concurrent_downloads" [advanced.max_concurrent_downloads] 4,
+    /// Whether downloaded toolchain archives are retained for offline repair/restore.
+    keep_downloaded_archives: bool => "advanced.keep_downloaded_archives" [advanced.keep_downloaded_archives] true,
     /// Global RUSTFLAGS.
     rustflags: String => "rust_cargo.rustflags" [rust_cargo.rustflags] "-D warnings".to_string(),
     /// Global parallel Cargo jobs.
@@ -1160,7 +1208,8 @@ mod tests {
         // The token switch is a boolean preference, not a secret.
         assert!(content.contains("use_github_token_for_releases = false"));
         // Secrets are never part of the file.
-        assert!(!content.contains("pat"));
+        assert!(!content.contains("github_pat"));
+        assert!(!content.contains("pat ="));
         assert!(!content.contains("password"));
         assert!(!content.contains("ghp_"));
     }

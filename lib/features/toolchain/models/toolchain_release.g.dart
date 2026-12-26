@@ -68,6 +68,9 @@ _ToolchainReleaseManifestEntry _$ToolchainReleaseManifestEntryFromJson(
     _readManifestDigest(json, 'sha256'),
   ),
   description: const TolerantStringConverter().fromJson(json['description']),
+  version: const TolerantStringConverter().fromJson(
+    _readManifestVersion(json, 'version'),
+  ),
   installPath: const TolerantStringConverter().fromJson(
     _readManifestInstallPath(json, 'installPath'),
   ),

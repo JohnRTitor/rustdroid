@@ -117,6 +117,24 @@ int toolchainMaxConcurrentDownloads(Ref ref) {
   }
 }
 
+/// Whether freshly downloaded toolchain archives should be kept on disk for
+/// offline repair/restore instead of deleted after extraction.
+@Riverpod(keepAlive: true)
+bool toolchainKeepDownloadedArchives(Ref ref) {
+  try {
+    return ref.watch(settingsStoreProvider).keepDownloadedArchives;
+  } catch (_) {
+    return SettingsStore.defaultKeepDownloadedArchives;
+  }
+}
+
+/// Computes the SHA-256 hex digest of a local file. Overridable in tests.
+typedef ToolchainFileHasher = Future<String> Function({required String path});
+
+@Riverpod(keepAlive: true)
+ToolchainFileHasher toolchainFileHasher(Ref ref) =>
+    ({required String path}) => hashToolchainArchive(path: path);
+
 /// The availability fields of [ToolchainState].
 typedef ToolchainAvailability = ({
   bool? rustc,
@@ -167,7 +185,35 @@ abstract class ToolchainState with _$ToolchainState {
     /// The ids of installed components for which the fetched release publishes
     /// a newer SHA-256 digest.
     @Default(<String>{}) Set<String> updateAvailableAssets,
+
+    /// Downloaded archive files and `.part` transfers currently in the
+    /// download cache directory.
+    @Default(<CachedToolchainArchive>[])
+    List<CachedToolchainArchive> cachedArchives,
   }) = _ToolchainState;
+
+  /// Total bytes occupied by downloaded archives & partial transfers.
+  int get cachedArchivesTotalBytes =>
+      cachedArchives.fold<int>(0, (sum, item) => sum + item.sizeBytes);
+
+  /// Total mebibytes occupied by downloaded archives & partial transfers.
+  double get cachedArchivesTotalMb => cachedArchivesTotalBytes / (1024 * 1024);
+
+  /// Returns the complete cached archive matching [asset], if present.
+  CachedToolchainArchive? cachedArchiveFor(ToolchainReleaseAsset asset) {
+    final target = asset.fileName.trim().toLowerCase();
+    if (target.isEmpty) return null;
+    for (final item in cachedArchives) {
+      if (!item.isPartial && item.fileName.toLowerCase() == target) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  /// Whether a complete cached archive exists locally for [asset].
+  bool hasCachedArchiveFor(ToolchainReleaseAsset asset) =>
+      cachedArchiveFor(asset) != null;
 
   /// Whether the release asset [assetId] is being downloaded or installed.
   bool isDownloadingReleaseAsset(String assetId) =>
@@ -333,6 +379,7 @@ class ToolchainController extends _$ToolchainController {
         info: info,
         release: cachedRelease,
       );
+      final cachedArchives = await _loadCachedArchives(cachedRelease);
 
       state = state.copyWith(
         toolchainInfo: info,
@@ -342,6 +389,7 @@ class ToolchainController extends _$ToolchainController {
         ),
         installedReleaseAssets: reconciled.installed,
         updateAvailableAssets: reconciled.updates,
+        cachedArchives: cachedArchives,
       );
     } catch (e) {
       _log.warning('Failed to query toolchain info: $e');
@@ -398,6 +446,7 @@ class ToolchainController extends _$ToolchainController {
       );
 
       await _saveCachedRelease(release);
+      final cachedArchives = await _loadCachedArchives(release);
       if (_isDisposed) return;
 
       state = state.copyWith(
@@ -407,6 +456,7 @@ class ToolchainController extends _$ToolchainController {
         ),
         installedReleaseAssets: reconciled.installed,
         updateAvailableAssets: reconciled.updates,
+        cachedArchives: cachedArchives,
         releaseError: null,
       );
     } on ToolchainReleaseException catch (error) {
@@ -769,6 +819,8 @@ class ToolchainController extends _$ToolchainController {
 
     File? archive;
     var phase = 'download';
+    var reusedCache = false;
+    var keepAfterFinish = _keepDownloadedArchives();
 
     try {
       final service = await _releaseService();
@@ -789,59 +841,93 @@ class ToolchainController extends _$ToolchainController {
         asset.installPath,
       );
 
-      _setStatus(asset, 'Downloading...');
-
       final throttle = _progressThrottles.putIfAbsent(
         asset.id,
         _ProgressThrottle.new,
       )..reset();
 
-      final int limit = service.downloadSizeLimit(asset);
       archive = File(p.join(downloadDirectory.path, safeArchiveFileName(asset)));
-      await for (final progress
-          in ref
-              .read(toolchainArchiveDownloaderProvider)
-              .call(
-                url: asset.downloadUrl,
-                destination: archive.path,
-                expectedSha256: digest,
-                maxBytes: BigInt.from(limit),
-              )) {
-        if (_isDisposed) break;
-        switch (progress.stage) {
-          case ToolchainStage.downloading:
-            final int received = progress.received.toInt();
-            final int total = progress.total.toInt();
-            final double fraction = total > 0
-                ? (received / total).clamp(0.0, 1.0)
-                : 0.0;
-            final int percent = (fraction * 100).toInt();
-            if (!throttle.shouldNotify(percent)) continue;
-            final String mb = (received / (1024 * 1024)).toStringAsFixed(1);
+
+      // Reuse an existing verified local archive if present on disk.
+      if (archive.existsSync()) {
+        _setStatus(asset, 'Checking cached archive...');
+        try {
+          final existingHash = await ref.read(toolchainFileHasherProvider)(
+            path: archive.path,
+          );
+          if (existingHash.trim().toLowerCase() == digest.toLowerCase()) {
+            reusedCache = true;
             _reportProgress(
               asset,
-              progress: fraction,
-              status: total > 0 ? '$mb MB ($percent%)' : '$mb MB',
+              progress: 1.0,
+              status: 'Restoring from cache...',
             );
-          case ToolchainStage.verifying:
-            _setStatus(asset, 'Verifying...');
-          case ToolchainStage.done:
-            _setStatus(asset, 'Waiting to install...');
+          } else {
+            _log.warning(
+              'Cached archive for "${asset.id}" failed checksum; re-downloading.',
+            );
+            await _deleteQuietly(archive);
+          }
+        } catch (error) {
+          _log.warning(
+            'Could not verify cached archive for "${asset.id}": $error; re-downloading.',
+          );
+          await _deleteQuietly(archive);
         }
       }
-      if (_isDisposed) return false;
-      if (!archive.existsSync()) {
-        return _failReleaseAsset(
-          asset,
-          'The download of ${asset.name} did not produce an archive.',
-        );
+
+      if (!reusedCache) {
+        _setStatus(asset, 'Downloading...');
+
+        final int limit = service.downloadSizeLimit(asset);
+        await for (final progress
+            in ref
+                .read(toolchainArchiveDownloaderProvider)
+                .call(
+                  url: asset.downloadUrl,
+                  destination: archive.path,
+                  expectedSha256: digest,
+                  maxBytes: BigInt.from(limit),
+                )) {
+          if (_isDisposed) break;
+          switch (progress.stage) {
+            case ToolchainStage.downloading:
+              final int received = progress.received.toInt();
+              final int total = progress.total.toInt();
+              final double fraction = total > 0
+                  ? (received / total).clamp(0.0, 1.0)
+                  : 0.0;
+              final int percent = (fraction * 100).toInt();
+              if (!throttle.shouldNotify(percent)) continue;
+              final String mb = (received / (1024 * 1024)).toStringAsFixed(1);
+              _reportProgress(
+                asset,
+                progress: fraction,
+                status: total > 0 ? '$mb MB ($percent%)' : '$mb MB',
+              );
+            case ToolchainStage.verifying:
+              _setStatus(asset, 'Verifying...');
+            case ToolchainStage.done:
+              _setStatus(asset, 'Waiting to install...');
+          }
+        }
+        if (_isDisposed) return false;
+        if (!archive.existsSync()) {
+          return _failReleaseAsset(
+            asset,
+            'The download of ${asset.name} did not produce an archive.',
+          );
+        }
       }
 
       phase = 'install';
       final archivePath = archive.path;
       return await _extractLock.synchronized(() async {
         if (_isDisposed || isAborted()) return false;
-        _setStatus(asset, 'Verifying & installing...');
+        _setStatus(
+          asset,
+          reusedCache ? 'Restoring from cache...' : 'Verifying & installing...',
+        );
         final ToolchainInfo info;
         try {
           info = await installToolchainArchive(
@@ -862,6 +948,7 @@ class ToolchainController extends _$ToolchainController {
           fileName: asset.fileName,
           sha256: digest.toLowerCase(),
           releaseTag: releaseTag,
+          version: asset.version,
           installedAt: clock.now().toUtc(),
         );
         _manifestComponents[asset.id] = record;
@@ -899,7 +986,7 @@ class ToolchainController extends _$ToolchainController {
           },
           releaseStatus: <String, String>{
             ...state.releaseStatus,
-            asset.id: 'Installed',
+            asset.id: reusedCache ? 'Restored from cache' : 'Installed',
           },
           releaseError: null,
         );
@@ -911,8 +998,12 @@ class ToolchainController extends _$ToolchainController {
       return _failReleaseAsset(asset, message);
     } finally {
       _progressThrottles.remove(asset.id);
-      if (archive != null) {
+      keepAfterFinish = _keepDownloadedArchives();
+      if (archive != null && !keepAfterFinish && !reusedCache) {
         await _deleteQuietly(archive);
+      }
+      if (!_isDisposed) {
+        await refreshCachedArchives();
       }
     }
   }
@@ -1013,6 +1104,91 @@ class ToolchainController extends _$ToolchainController {
     } catch (_) {
       return SettingsStore.defaultMaxConcurrentDownloads;
     }
+  }
+
+  bool _keepDownloadedArchives() {
+    try {
+      return ref.read(toolchainKeepDownloadedArchivesProvider);
+    } catch (_) {
+      return SettingsStore.defaultKeepDownloadedArchives;
+    }
+  }
+
+  String? _downloadDirectoryForInspection() {
+    final injected = ref.read(toolchainDownloadDirectoryProvider);
+    if (injected != null) return injected.path;
+    final paths = AppPathsService.currentOrNull;
+    if (paths != null) {
+      return p.join(paths.cacheDir.path, kToolchainDownloadDirectoryName);
+    }
+    return null;
+  }
+
+  Future<List<CachedToolchainArchive>> _loadCachedArchives(
+    ToolchainRelease? release,
+  ) async {
+    try {
+      final path = _downloadDirectoryForInspection();
+      if (path == null) return const <CachedToolchainArchive>[];
+      return await _installStore.listCachedArchives(path, release: release);
+    } catch (error) {
+      _log.warning('Could not inspect cached toolchain archives: $error');
+      return const <CachedToolchainArchive>[];
+    }
+  }
+
+  /// Refreshes the list of downloaded archive files in the cache directory.
+  Future<void> refreshCachedArchives() async {
+    if (_isDisposed) return;
+    final archives = await _loadCachedArchives(state.latestRelease);
+    if (_isDisposed) return;
+    state = state.copyWith(cachedArchives: archives);
+  }
+
+  /// Removes a single downloaded archive or `.part` file from the cache dir.
+  Future<bool> deleteCachedArchive(CachedToolchainArchive archive) async {
+    if (_isDisposed) return false;
+    try {
+      final dir = await _resolveDownloadDirectory();
+      final ok = await _installStore.deleteCachedArchive(
+        archive.path,
+        downloadDir: dir.path,
+      );
+      await refreshCachedArchives();
+      return ok;
+    } catch (error) {
+      _log.warning('Could not delete cached archive: $error');
+      return false;
+    }
+  }
+
+  /// Removes all downloaded archives and `.part` files from the cache dir.
+  Future<CachedArchivesClearReport> cleanUpDownloadedArchives() async {
+    if (_isDisposed) return const CachedArchivesClearReport();
+    try {
+      final dir = await _resolveDownloadDirectory();
+      final report = await _installStore.clearCachedArchives(dir.path);
+      await refreshCachedArchives();
+      return report;
+    } catch (error) {
+      _log.warning('Could not clean up cached archives: $error');
+      return CachedArchivesClearReport(errors: <String>['$error']);
+    }
+  }
+
+  /// Clears the installed manifest entry for [asset] and immediately restores
+  /// it, reusing a matching cached archive if present on disk.
+  Future<bool> repairAndRestoreComponent(
+    ToolchainReleaseAsset asset, {
+    String? installDirectory,
+  }) async {
+    if (_isDisposed) return false;
+    await repairComponent(asset.id, installDirectory: installDirectory);
+    if (_isDisposed) return false;
+    return downloadAndInstallReleaseAsset(
+      asset,
+      installDirectory: installDirectory,
+    );
   }
 
   Future<ToolchainRelease?> _loadCachedRelease() async {

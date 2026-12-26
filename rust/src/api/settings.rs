@@ -3,7 +3,7 @@ use anyhow::Result;
 pub use rustdroid_runtime::settings::{
     AdvancedSettings, AppearanceSettings, CustomTheme, EditorSettings, GitSettings, IdeSettings,
     LayoutSettings, RustAnalyzerSettings, RustCargoSettings, SettingsPatch, SshProfile,
-    SshSettings, StorageSettings, TerminalSettings,
+    SshSettings, StorageSettings, TerminalCwdPreset, TerminalSettings,
 };
 
 use rustdroid_runtime::settings;
@@ -52,12 +52,22 @@ pub struct _EditorSettings {
     pub auto_save_before_run: bool,
 }
 
+#[flutter_rust_bridge::frb(mirror(TerminalCwdPreset))]
+pub struct _TerminalCwdPreset {
+    pub id: String,
+    pub label: String,
+    pub path: String,
+}
+
 #[flutter_rust_bridge::frb(mirror(TerminalSettings))]
 pub struct _TerminalSettings {
     pub theme_id: String,
     pub font_size: f64,
     pub show_extra_keys: bool,
     pub cursor_blink: bool,
+    pub show_path_strip: bool,
+    pub default_cwd: String,
+    pub cwd_presets: Vec<TerminalCwdPreset>,
 }
 
 #[flutter_rust_bridge::frb(mirror(GitSettings))]
@@ -94,6 +104,7 @@ pub struct _AdvancedSettings {
     pub toolchain_install_dir: String,
     pub use_github_token_for_releases: bool,
     pub max_concurrent_downloads: u32,
+    pub keep_downloaded_archives: bool,
 }
 
 #[flutter_rust_bridge::frb(mirror(RustCargoSettings))]
@@ -212,6 +223,9 @@ pub struct _SettingsPatch {
     pub terminal_font_size: Option<f64>,
     pub show_extra_keys: Option<bool>,
     pub cursor_blink: Option<bool>,
+    pub show_path_strip: Option<bool>,
+    pub terminal_default_cwd: Option<String>,
+    pub terminal_cwd_presets: Option<Vec<TerminalCwdPreset>>,
     pub git_author_name: Option<String>,
     pub git_author_email: Option<String>,
     pub use_external_projects_root: Option<bool>,
@@ -221,6 +235,7 @@ pub struct _SettingsPatch {
     pub toolchain_install_dir: Option<String>,
     pub use_github_token_for_releases: Option<bool>,
     pub max_concurrent_downloads: Option<u32>,
+    pub keep_downloaded_archives: Option<bool>,
     pub rustflags: Option<String>,
     pub cargo_jobs: Option<u32>,
     pub cargo_offline: Option<bool>,
